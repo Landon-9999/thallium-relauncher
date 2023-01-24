@@ -6,8 +6,8 @@
     "order": 3,
     "libraries": [
         {
-            "name": "com.gtnewhorizons:lwjgl3ify:1.0:forgePatches",
-            "MMC-hint": "local"
+            "name": "com.gtnewhorizons:lwjgl3ify:1.1.2:forgePatches",
+            "url": "http://jenkins.usrv.eu:8081/nexus/content/groups/public/"
         }
     ]
 }
