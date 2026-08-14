@@ -1,6 +1,6 @@
 package me.eigenraven.lwjgl3ify.core;
 
-import java.util.*;
+import java.util.Map;
 
 import net.minecraft.launchwrapper.Launch;
 import net.minecraft.launchwrapper.LaunchClassLoader;
@@ -9,11 +9,11 @@ import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import zone.rong.mixinbooter.IEarlyMixinLoader;
+import fermiumbooter.FermiumRegistryAPI;
 
 @IFMLLoadingPlugin.MCVersion("1.12.2")
 @IFMLLoadingPlugin.SortingIndex(Integer.MAX_VALUE - 2)
-public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin, IEarlyMixinLoader {
+public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
 
     public static final Logger LOGGER = LogManager.getLogger("lwjgl3ify");
 
@@ -29,6 +29,7 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin, IEarlyMixinLoader {
                 e);
         }
         Config.loadConfig();
+        registerMixinConfigs();
         if (Launch.blackboard.get("lwjgl3ify:rfb-booted") != Boolean.TRUE) {
             return;
         }
@@ -58,31 +59,35 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin, IEarlyMixinLoader {
         return null;
     }
 
-    @Override
-    public List<String> getMixinConfigs() {
+    private static void registerMixinConfigs() {
+        FermiumRegistryAPI.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "mixins.lwjgl3ify.early.stb_tex.json",
+            () -> shouldEnableStbMixin(Config.MIXIN_STBI_TEXTURE_LOADING, "texture loading"));
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "mixins.lwjgl3ify.early.stb_stitch.json",
+            () -> shouldEnableStbMixin(Config.MIXIN_STBI_TEXTURE_STITCHING, "texture stitching"));
 
-        List<String> mixins = new ArrayList<>();
-        mixins.add("mixins.lwjgl3ify.early.json");
-        // Check if VintageFix is loaded
-        try {
-            Launch.classLoader.findClass("org.embeddedt.vintagefix.core.VintageFixCore");
-            LOGGER.warn("VintageFix loaded! STB texture loading and stitching mixins will NOT be loaded");
-        } catch (ClassNotFoundException e) {
-            // STB replacements for vanilla functions
-            if (Config.MIXIN_STBI_TEXTURE_LOADING) {
-                LOGGER.info("Enabling STB texture loading mixin");
-                mixins.add("mixins.lwjgl3ify.early.stb_tex.json");
-            } else {
-                LOGGER.info("Disabling STB texture loading mixin");
-            }
+        enqueueLateMixin("custommainmenu", "mixins.lwjgl3ify.late.cmm.json");
+        enqueueLateMixin("solarflux", "mixins.lwjgl3ify.late.sfr.json");
+        enqueueLateMixin("plustic", "mixins.lwjgl3ify.late.plustic.json");
+        enqueueLateMixin("logisticspipes", "mixins.lwjgl3ify.late.lp.json");
+        enqueueLateMixin("athenaeum", "mixins.lwjgl3ify.late.athenaeum.json");
+        enqueueLateMixin("gravisuite", "mixins.lwjgl3ify.late.gravisuite.json");
+    }
 
-            if (Config.MIXIN_STBI_TEXTURE_STITCHING) {
-                LOGGER.info("Enabling STB texture stitching mixin");
-                mixins.add("mixins.lwjgl3ify.early.stb_stitch.json");
-            } else {
-                LOGGER.info("Disabling STB texture stitching mixin");
-            }
+    private static boolean shouldEnableStbMixin(boolean configured, String name) {
+        if (FermiumRegistryAPI.isModPresent("vintagefix")) {
+            LOGGER.warn("VintageFix loaded! STB {} mixin will NOT be loaded", name);
+            return false;
         }
-        return mixins;
+        LOGGER.info("{} STB {} mixin", configured ? "Enabling" : "Disabling", name);
+        return configured;
+    }
+
+    private static void enqueueLateMixin(String modId, String config) {
+        FermiumRegistryAPI.enqueueMixin(true, config, () -> FermiumRegistryAPI.isModPresent(modId));
     }
 }

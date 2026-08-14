@@ -39,6 +39,7 @@ public class SettingsDialog {
     public JCheckBox optDebugAgent;
     public JCheckBox optDebugSuspend;
     public JCheckBox optForwardLogs;
+    public JCheckBox optShowLogWindow;
     public JSlider optMaxMemory;
     public JCheckBox optMixinDebug;
     public JCheckBox optMixinExport;
@@ -81,6 +82,7 @@ public class SettingsDialog {
         buttonPreviewJavaOpts.setText(translations.getString(TranslationsBundle.KEY_PREVIEW_JAVA_OPTS));
 
         optForwardLogs.setText(translations.getString(TranslationsBundle.KEY_FORWARD_LOGS));
+        optShowLogWindow.setText(translations.getString(TranslationsBundle.KEY_SHOW_LOG_WINDOW));
         optDebugAgent.setText(translations.getString(TranslationsBundle.KEY_ALLOW_DEBUGGER));
         optDebugSuspend.setText(translations.getString(TranslationsBundle.KEY_WAIT_FOR_DEBUGGER));
         optMixinDebug.setText(translations.getString(TranslationsBundle.KEY_MIXIN_DEBUG));
@@ -307,7 +309,7 @@ public class SettingsDialog {
         final JPanel spacer4 = new JPanel();
         gbc = new GridBagConstraints();
         gbc.gridx = 0;
-        gbc.gridy = 9;
+        gbc.gridy = 10;
         gbc.weighty = 1.0;
         gbc.fill = GridBagConstraints.VERTICAL;
         panelAdvanced.add(spacer4, gbc);
@@ -377,6 +379,14 @@ public class SettingsDialog {
         gbc.anchor = GridBagConstraints.WEST;
         gbc.insets = new Insets(4, 0, 0, 0);
         panelAdvanced.add(optFmlDebugAts, gbc);
+        optShowLogWindow = new JCheckBox();
+        optShowLogWindow.setText("KEY_SHOW_LOG_WINDOW");
+        gbc = new GridBagConstraints();
+        gbc.gridx = 0;
+        gbc.gridy = 9;
+        gbc.anchor = GridBagConstraints.WEST;
+        gbc.insets = new Insets(4, 0, 0, 0);
+        panelAdvanced.add(optShowLogWindow, gbc);
         buttonRun = new JButton();
         buttonRun.setText("KEY_RUN_GAME");
         gbc = new GridBagConstraints();

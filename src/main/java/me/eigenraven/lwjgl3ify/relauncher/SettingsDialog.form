@@ -215,7 +215,7 @@
               </hspacer>
               <vspacer id="55f1a">
                 <constraints>
-                  <grid row="9" column="0" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
+                  <grid row="10" column="0" row-span="1" col-span="1" vsize-policy="6" hsize-policy="1" anchor="0" fill="2" indent="0" use-parent-layout="false"/>
                   <gridbag weightx="0.0" weighty="1.0"/>
                 </constraints>
               </vspacer>
@@ -291,6 +291,15 @@
                 </constraints>
                 <properties>
                   <text value="KEY_FML_DEBUG_AT"/>
+                </properties>
+              </component>
+              <component id="b913a" class="javax.swing.JCheckBox" binding="optShowLogWindow">
+                <constraints>
+                  <grid row="9" column="0" row-span="1" col-span="1" vsize-policy="0" hsize-policy="3" anchor="8" fill="0" indent="0" use-parent-layout="false"/>
+                  <gridbag top="4" left="0" bottom="0" right="0" weightx="0.0" weighty="0.0"/>
+                </constraints>
+                <properties>
+                  <text value="KEY_SHOW_LOG_WINDOW"/>
                 </properties>
               </component>
             </children>

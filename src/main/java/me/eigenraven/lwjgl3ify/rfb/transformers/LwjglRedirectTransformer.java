@@ -129,6 +129,9 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
         if (typeName == null) {
             return null;
         }
+        if (typeName.startsWith("org/lwjgl/glfw/")) {
+            return typeName;
+        }
         calls++;
         for (int pfx = 0; pfx < fromPrefixes.length; pfx++) {
             if (typeName.startsWith(fromPrefixes[pfx])) {

@@ -1,5 +1,6 @@
 package me.eigenraven.lwjgl3ify.relauncherstub;
 
+import java.io.File;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 
@@ -23,6 +24,7 @@ public class RelauncherStubMain {
         final boolean showConsole = Boolean.parseBoolean(args[1]);
         final String javaBinary = args[2];
         final String javaArgFile = args[3];
+        new File(javaArgFile).deleteOnExit();
         final String[] javaCmdline = new String[] { javaBinary, "@" + javaArgFile };
         final ProcessHandle myProcess = ProcessHandle.current();
         final ProcessHandle parentProcess = ProcessHandle.of(parentPid)

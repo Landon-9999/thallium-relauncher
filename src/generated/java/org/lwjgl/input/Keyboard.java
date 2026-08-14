@@ -4,6 +4,8 @@ import org.lwjglx.LWJGLException;
 
 public class Keyboard {
 
+    private static final java.nio.ByteBuffer keyDownBuffer = org.lwjglx.input.Keyboard.getKeyDownBuffer();
+
     public static final int CHAR_NONE = (int) 0;
     public static final int EVENT_SIZE = (int) 18;
     public static final int KEYBOARD_SIZE = (int) 256;

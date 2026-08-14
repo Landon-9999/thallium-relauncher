@@ -26,6 +26,7 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
 
             { KEY_FORWARD_LOGS, "Przekaż konsolę gry do programu uruchamiającego (zużywa więcej pamięci)" },
             { KEY_FORWARD_LOGS_TIP, "Wymaga podtrzymania istniejącej instancji Javy równolegle z nową instancją Javy. Bez zmniejszenia alokacji pamięci w programie uruchamiającym może zużyć podwojoną ilość pamięci, lub więcej." },
+            { KEY_SHOW_LOG_WINDOW, "Pokaż graficzne okno dziennika" },
             { KEY_ALLOW_DEBUGGER, "Pozwól na dołączanie debugera" },
             { KEY_WAIT_FOR_DEBUGGER, "Poczekaj na debugera" },
             { KEY_MIXIN_DEBUG, "Mixin: Debugowanie" },

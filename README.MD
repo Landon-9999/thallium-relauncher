@@ -5,7 +5,7 @@ Bundles [RetroFuturaBootstrap](https://github.com/GTNewHorizons/RetroFuturaBoots
 
 # Usage
 
-Lwjgl3ify depends on MixinBooter (<https://github.com/CleanroomMC/MixinBooter>).
+Lwjgl3ify depends on FermiumBooter 1.4.1 (fixed upload) or newer (<https://github.com/FermiumModding/FermiumBooter>).
 
 ## Client
 
@@ -17,8 +17,6 @@ Copy the contents of `lwjgl3ify-VERSION-multimc.zip` to `instances/My Modpack/`.
 Reload the launcher, and it should show up modified versions of Forge, Minecraft and LWJGL3 in the instance window.
 Put the mod jar (`lwjgl3ify-VERSION.jar`) in `mods/` in your instance's minecraft folder, it will get loaded as a coremod.
 The forgePatches jar will get automatically downloaded by the launcher.
-
-Make sure you have installed the UniMixins GTNHMixins and Mixin modules, or the all modules combined jar.
 
 Change the instance java version to 17.0.6, 19.0.2, 20 or 21 (or newer), these are the currently supported versions.
 
@@ -39,9 +37,8 @@ If you want to tweak your default window size, OpenGL context properties or othe
 
 ## Server
 First, install a working 1.12.2 Forge server, from a modpack zip or using forge's installer.
-Then, install the mod jar (and mixinbooter as needed) in `mods/`, and download the `forgePatches` jar. Put the forgePatches jar in the same folder as your forge-universal and minecraft server jars.
+Then, install the mod jar and FermiumBooter in `mods/`, and download the `forgePatches` jar. Put the forgePatches jar in the same folder as your forge-universal and minecraft server jars.
 **Thermos/Crucible/Hybrid servers are not supported!**.
-Lwjgl3ify also depends on MixinBooter (<https://github.com/CleanroomMC/MixinBooter>).
 Rename the forgePatches jar to just `lwjgl3ify-forgePatches.jar`. Create a file named `java9args.txt` with the contents of [the file in this repository](java9args.txt).
 You can now launch the server with a command like the following, assuming the first java executable on your PATH is java 11/17/newer:
 ```

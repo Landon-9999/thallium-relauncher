@@ -27,6 +27,7 @@ public class TranslationsBundle extends ListResourceBundle {
     public static final String KEY_CUSTOM_OPTIONS = "customOptions";
     public static final String KEY_SKIP_IN_FUTURE = "skipInFuture";
     public static final String KEY_FORWARD_LOGS = "forwardLogs";
+    public static final String KEY_SHOW_LOG_WINDOW = "showLogWindow";
     public static final String KEY_ALLOW_DEBUGGER = "allowDebugger";
     public static final String KEY_WAIT_FOR_DEBUGGER = "waitForDebugger";
     public static final String KEY_MIXIN_DEBUG = "mixinDebug";
@@ -62,6 +63,7 @@ public class TranslationsBundle extends ListResourceBundle {
 
             { KEY_FORWARD_LOGS, "Forward logs to the parent launcher (uses more memory)" },
             { KEY_FORWARD_LOGS_TIP, "Requires you to keep running this old java instance in parallel with the new java instance, so if you didn't configure your launcher to use less memory, the game might use double the memory or more." },
+            { KEY_SHOW_LOG_WINDOW, "Show graphical log window" },
             { KEY_ALLOW_DEBUGGER, "Allow attaching a debugger" },
             { KEY_WAIT_FOR_DEBUGGER, "Wait for debugger" },
             { KEY_MIXIN_DEBUG, "Mixin: Debug" },

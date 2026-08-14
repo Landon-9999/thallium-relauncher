@@ -1,7 +1,9 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
 import java.net.URISyntaxException;
@@ -228,14 +230,6 @@ public class Relauncher {
                 "net.minecraftforge.fml.common.launcher.FMLTweaker"));
         cmd.addAll(Arrays.asList(args));
 
-        final Path argFile = Files.createTempFile("lwjgl3ify-relaunch-", ".arg");
-        Files.write(
-            argFile,
-            cmd.stream()
-                .map(c -> '"' + StringEscapeUtils.escapeJava(c) + '"')
-                .collect(Collectors.toList()),
-            StandardCharsets.UTF_8);
-
         final List<String> bootstrapCmd = new ArrayList<>();
         final String[] javas = RelauncherConfig.config.javaInstallationsCache;
         final int javaIdx = RelauncherConfig.config.javaInstallation;
@@ -245,6 +239,18 @@ public class Relauncher {
         } else {
             javaPath = javas[javaIdx];
         }
+        if (!JvmLocator.isSupportedJavaExecutable(javaPath)) {
+            throw new IOException("Selected Java executable is missing or is older than Java 17: " + javaPath);
+        }
+
+        final Path argFile = Files.createTempFile("lwjgl3ify-relaunch-", ".arg");
+        Files.write(
+            argFile,
+            cmd.stream()
+                .map(c -> '"' + StringEscapeUtils.escapeJava(c) + '"')
+                .collect(Collectors.toList()),
+            StandardCharsets.UTF_8);
+
         bootstrapCmd.add(javaPath);
         if (RelauncherConfig.config.forwardLogs) {
             bootstrapCmd.add("@" + argFile);
@@ -255,7 +261,7 @@ public class Relauncher {
             bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + myJarPath);
             bootstrapCmd.add("me.eigenraven.lwjgl3ify.relauncherstub.RelauncherStubMain");
             bootstrapCmd.add(Long.toString(getCurrentPid()));
-            bootstrapCmd.add("true");
+            bootstrapCmd.add(Boolean.toString(RelauncherConfig.config.showLogWindow));
             bootstrapCmd.add(javaPath);
             bootstrapCmd.add(argFile.toString());
         }
@@ -276,14 +282,29 @@ public class Relauncher {
                     continue;
                 }
             }
+            try {
+                Files.deleteIfExists(argFile);
+            } catch (IOException e) {
+                logger.warn("Could not delete temporary relaunch argument file {}", argFile, e);
+            }
             runtimeExit(p.exitValue());
         } else {
             // Wait for the "quit" message from the child process
-            try {
-                p.getInputStream()
-                    .read(new byte[6]);
-            } catch (IOException e) {
-                // ignored
+            final String signal;
+            try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                signal = reader.readLine();
+            }
+            if (!"quit".equals(signal)) {
+                final int stubExitCode;
+                try {
+                    stubExitCode = p.waitFor();
+                } catch (InterruptedException e) {
+                    Thread.currentThread()
+                        .interrupt();
+                    throw new IOException("Interrupted while starting relaunched process", e);
+                }
+                throw new IOException("Relauncher stub failed before starting the game, exit code " + stubExitCode);
             }
             runtimeExit(0);
         }

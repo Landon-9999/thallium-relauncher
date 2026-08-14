@@ -167,7 +167,6 @@ public class RelauncherUserInterface {
 
     public void startSettingsIfNeeded() {
         if (RelauncherConfig.config.hideSettingsOnLaunch) {
-            // TODO: Show a countdown and add a way to show settings again
             return;
         }
         invokeOnSwingThread(true, () -> {
@@ -220,6 +219,7 @@ public class RelauncherUserInterface {
                 .putProperty(DefaultEditorKit.EndOfLineStringProperty, "\n");
             contents.optCustom.setText(initCfg.customOptionsToQuotedString());
             contents.optForwardLogs.setSelected(initCfg.forwardLogs);
+            contents.optShowLogWindow.setSelected(initCfg.showLogWindow);
             contents.optDebugAgent.setSelected(initCfg.allowDebugger);
             contents.optDebugSuspend.setSelected(initCfg.waitForDebugger);
             contents.optMixinDebug.setSelected(initCfg.mixinDebug);
@@ -335,6 +335,7 @@ public class RelauncherUserInterface {
             contents.optCustom.getText()
                 .replace("\r\n", "\n"));
         initCfg.forwardLogs = contents.optForwardLogs.isSelected();
+        initCfg.showLogWindow = contents.optShowLogWindow.isSelected();
         initCfg.allowDebugger = contents.optDebugAgent.isSelected();
         initCfg.waitForDebugger = contents.optDebugSuspend.isSelected();
         initCfg.mixinDebug = contents.optMixinDebug.isSelected();

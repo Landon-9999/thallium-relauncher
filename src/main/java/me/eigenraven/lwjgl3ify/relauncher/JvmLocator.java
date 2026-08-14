@@ -1,12 +1,18 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,6 +33,9 @@ import com.google.common.collect.Sets;
  */
 public final class JvmLocator {
 
+    private static final int MIN_JAVA_MAJOR = 17;
+    private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
+
     private JvmLocator() {}
 
     /** @return List of paths to executable java(w.exe) binaries */
@@ -34,9 +43,16 @@ public final class JvmLocator {
         final ArrayList<Path> out = new ArrayList<>();
 
         for (final String cacheEntry : cache) {
-            final Path p = Paths.get(cacheEntry);
-            if (Files.isRegularFile(p)) {
-                out.add(p);
+            if (cacheEntry == null) {
+                continue;
+            }
+            try {
+                final Path p = Paths.get(cacheEntry);
+                if (Files.isRegularFile(p)) {
+                    out.add(p);
+                }
+            } catch (InvalidPathException e) {
+                Relauncher.logger.warn("Ignoring invalid cached Java path {}", cacheEntry);
             }
         }
 
@@ -58,12 +74,19 @@ public final class JvmLocator {
 
         if (SystemUtils.IS_OS_WINDOWS) {
             try {
+                searchWindowsPaths(out);
                 searchWindowsRegistry(out);
             } catch (Throwable t) {
                 Relauncher.logger.warn("Could not scan JVM homes", t);
             }
         }
 
+        for (final Iterator<Path> it = out.iterator(); it.hasNext();) {
+            final Path path = it.next();
+            if (!isSupportedJavaExecutable(path)) {
+                it.remove();
+            }
+        }
         Collections.sort(out);
         return Lists.newArrayList(Sets.newLinkedHashSet(out));
     }
@@ -143,9 +166,92 @@ public final class JvmLocator {
         }
     }
 
+    private static void searchWindowsPaths(List<Path> out) {
+        addWindowsJavaHome(out, System.getenv("JAVA_HOME"));
+        addWindowsJavaHome(out, System.getProperty("java.home"));
+
+        final String path = System.getenv("PATH");
+        if (path == null) {
+            return;
+        }
+        for (String pathEntry : path.split(Pattern.quote(File.pathSeparator))) {
+            pathEntry = pathEntry.trim();
+            if (pathEntry.length() >= 2 && pathEntry.startsWith("\"") && pathEntry.endsWith("\"")) {
+                pathEntry = pathEntry.substring(1, pathEntry.length() - 1);
+            }
+            try {
+                addWindowsJavaExecutables(out, Paths.get(pathEntry));
+            } catch (InvalidPathException e) {
+                Relauncher.logger.warn("Ignoring invalid Windows PATH entry {}", pathEntry);
+            }
+        }
+    }
+
+    private static void addWindowsJavaHome(List<Path> out, String javaHome) {
+        if (javaHome == null || javaHome.isEmpty()) {
+            return;
+        }
+        try {
+            final Path home = Paths.get(javaHome);
+            final Path bin = home.resolve("bin");
+            addWindowsJavaExecutables(out, Files.isDirectory(bin) ? bin : home);
+        } catch (InvalidPathException e) {
+            Relauncher.logger.warn("Ignoring invalid Java home {}", javaHome);
+        }
+    }
+
+    private static void addWindowsJavaExecutables(List<Path> out, Path directory) {
+        final Path javaw = directory.resolve("javaw.exe");
+        if (Files.isRegularFile(javaw)) {
+            out.add(javaw);
+        } else if (Files.isRegularFile(directory.resolve("java.exe"))) {
+            final Path java = directory.resolve("java.exe");
+            out.add(java);
+        }
+    }
+
+    static boolean isSupportedJavaExecutable(Path candidate) {
+        if (candidate == null || !Files.isRegularFile(candidate)) {
+            return false;
+        }
+        return isSupportedJavaExecutable(candidate.toString());
+    }
+
+    static boolean isSupportedJavaExecutable(String candidate) {
+        if (candidate == null || candidate.isEmpty()) {
+            return false;
+        }
+        try {
+            final Process process = new ProcessBuilder(candidate, "-version").redirectErrorStream(true)
+                .start();
+            if (!process.waitFor(10, TimeUnit.SECONDS)) {
+                process.destroyForcibly();
+                return false;
+            }
+            final String versionOutput;
+            try (InputStream stream = process.getInputStream()) {
+                versionOutput = IOUtils.toString(stream);
+            }
+            final Matcher matcher = JAVA_VERSION_PATTERN.matcher(versionOutput);
+            if (!matcher.find()) {
+                return false;
+            }
+            final int first = Integer.parseInt(matcher.group(1));
+            final int major = first == 1 && matcher.group(2) != null ? Integer.parseInt(matcher.group(2)) : first;
+            return process.exitValue() == 0 && major >= MIN_JAVA_MAJOR;
+        } catch (InterruptedException e) {
+            Thread.currentThread()
+                .interrupt();
+            return false;
+        } catch (IOException | NumberFormatException e) {
+            return false;
+        }
+    }
+
     private static List<String> scanRegistryJvms(String sdkSubkey, String path, String value) {
         return getRegistrySubkeys("HKLM\\" + sdkSubkey).stream()
             .map(withVersion -> getRegistryKey(withVersion + path, value))
+            .filter(Objects::nonNull)
             .collect(Collectors.toList());
     }
 

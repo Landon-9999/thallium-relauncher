@@ -4,6 +4,7 @@ import static org.lwjgl.glfw.GLFW.GLFW_KEY_UNKNOWN;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.ByteBuffer;
 import java.util.Map;
 import java.util.Queue;
 import java.util.concurrent.ArrayBlockingQueue;
@@ -184,6 +185,7 @@ public class Keyboard {
 
     public static final int KEYBOARD_SIZE = Short.MAX_VALUE;
     public static Queue<KeyEvent> eventQueue = new ArrayBlockingQueue<>(256);
+    private static final ByteBuffer keyDownBuffer = ByteBuffer.allocateDirect(256);
     private static final String[] unlocalizedKeyNameMiniLut = new String[Short.MAX_VALUE];
 
     static {
@@ -227,6 +229,9 @@ public class Keyboard {
     }
 
     public static void addRawKeyEvent(KeyEvent event) {
+        if (event != null && event.key >= 0 && event.key < keyDownBuffer.capacity()) {
+            keyDownBuffer.put(event.key, (byte) (event.state.isPressed ? 1 : 0));
+        }
         if (event == null || (event.state == KeyState.REPEAT && !doRepeatEvents)) {
             return;
         }
@@ -264,6 +269,10 @@ public class Keyboard {
     }
 
     public static void create() throws LWJGLException {}
+
+    public static ByteBuffer getKeyDownBuffer() {
+        return keyDownBuffer.asReadOnlyBuffer();
+    }
 
     public static boolean isKeyDown(int key) {
         if (key == KEY_NONE) {
