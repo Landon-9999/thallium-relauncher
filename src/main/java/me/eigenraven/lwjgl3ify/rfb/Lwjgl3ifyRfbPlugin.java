@@ -57,7 +57,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         return new RfbClassTransformer[] { new LwjglRedirectTransformer(), new ExtensibleEnumTransformer(),
             new UnfinalizeObjectHoldersTransformer(), new ForgePatchTransformer(), new LagGogglesTransformer(),
             new EnderCoreTransformer(), new ZenUtilsTransformer(), new LPTransformer(), new ChiselAndBitsTransformer(),
-            new AllASMTransformer(), new LadyLibTransformer() };
+            new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer() };
     }
 
     private void verifyJavaVersion() {

@@ -10,6 +10,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import fermiumbooter.FermiumRegistryAPI;
+import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 @IFMLLoadingPlugin.MCVersion("1.12.2")
 @IFMLLoadingPlugin.SortingIndex(Integer.MAX_VALUE - 2)
@@ -60,6 +61,14 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     private static void registerMixinConfigs() {
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "distanthorizons.default.mixin.json",
+            () -> EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons"));
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "distanthorizons.mod.mixin.json",
+            () -> EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons"));
         FermiumRegistryAPI.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
         FermiumRegistryAPI.enqueueMixin(
             false,

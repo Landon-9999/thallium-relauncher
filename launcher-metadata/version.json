@@ -347,12 +347,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "149070a5480900347071b7074779531f25a6e3dc",
-                    "size": 1245129,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-linux.jar"
+                    "sha1": "38f27c9a0fbe000bfb38b295c32944d699e246e9",
+                    "size": 1385284,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -365,12 +365,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "b0a8c9baa9d1f54ac61e1ab9640c7659e7fa700c",
-                    "size": 1040981,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "2b6c33ec08fe2950de44bd40f6f3ff45ffa2e53e",
+                    "size": 1088629,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -389,12 +389,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "1e9b635b5c16b515527b905749be59223e338c4d",
-                    "size": 1142682,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-macos.jar"
+                    "sha1": "6787804906997dcc4f22c99f0235f0f07bdd2559",
+                    "size": 1180849,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -407,12 +407,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "82028265a0a2ff33523ca75137ada7dc176e5210",
-                    "size": 886068,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "c611e83aea59f960d621c79c78de06745bc95a9e",
+                    "size": 1010096,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -431,12 +431,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "15a8c1de7f51d07a92eae7ce1222557073a0c0c3",
-                    "size": 877480,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-windows-x86.jar"
+                    "sha1": "adc2db6b6f03612f908604ea6abd97220e23a2bc",
+                    "size": 964093,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -449,12 +449,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "81091b006dbb43fab04c8c638e9ac87c51b4096d",
-                    "size": 1035586,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3-natives-windows.jar"
+                    "sha1": "0c01f319d5eeebaa143feb143cc746687c88075a",
+                    "size": 1152710,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-freetype-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -467,22 +467,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a0db6c84a8becc8ca05f9dbfa985edc348a824c7",
-                    "size": 450896,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-freetype/3.3.3/lwjgl-freetype-3.3.3.jar"
+                    "sha1": "d2b12961d44f92860fb1ab501f9c69b7a2975236",
+                    "size": 468438,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-freetype/3.4.3/lwjgl-freetype-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype:3.3.3"
+            "name": "org.lwjgl:lwjgl-freetype:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a03684c5e4b1b1dbbe0d29dbbdc27b985b6840f2",
-                    "size": 118478,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-linux.jar"
+                    "sha1": "1f1f2686de3fa8daf190b91ed6ef4acacc1547ed",
+                    "size": 142186,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -495,12 +495,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "ee8cc78d0a4a5b3b4600fade6d927c9fc320c858",
-                    "size": 138288,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "e1fceba2af4b5e993dfd774ad68903ea0f7e25df",
+                    "size": 148045,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -519,12 +519,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a1bf400f6bc64e6195596cb1430dafda46090751",
-                    "size": 140884,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-macos.jar"
+                    "sha1": "17f77075b1323f632e31662201da5457ac04c950",
+                    "size": 153909,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -537,12 +537,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "f27018dc74f6289574502b46cce55d52817554e2",
-                    "size": 141970,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "9fbbac6a6f57b530271d620eaa0c08e16a0da647",
+                    "size": 154282,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -561,12 +561,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "32334f3fd5270a59bad9939a93115acb6de36dcf",
-                    "size": 157123,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-windows-x86.jar"
+                    "sha1": "4b2c9f17625f6aad250bb5b68b0d8cec9f22759f",
+                    "size": 166247,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -579,12 +579,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "e449e28b4891fc423c54c85fbc5bb0b9efece67a",
-                    "size": 166368,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3-natives-windows.jar"
+                    "sha1": "c01f7ecbbe1b7cfa8b867c18006c19301967dcec",
+                    "size": 173421,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-glfw-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -597,22 +597,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "efa1eb78c5ccd840e9f329717109b5e892d72f8e",
-                    "size": 135546,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-glfw/3.3.3/lwjgl-glfw-3.3.3.jar"
+                    "sha1": "06ef4a0ab443924a1efb5dd6afdaa7bb25d36b44",
+                    "size": 152633,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-glfw/3.4.3/lwjgl-glfw-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw:3.3.3"
+            "name": "org.lwjgl:lwjgl-glfw:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "4f86728bf449b1dd61251c4e0ac01df1389cb51e",
-                    "size": 206779,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-linux.jar"
+                    "sha1": "ca21b4b4c6d223907de645a18436ef6f677a5d4f",
+                    "size": 224040,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -625,12 +625,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "e9412c3ff8cb3a3bad1d3f52909ad74d8a5bdad1",
-                    "size": 141418,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "e3b0e4bb74f9ff9c9165638cebe8efb49af3d599",
+                    "size": 136030,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -649,12 +649,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "2906637657a57579847238c9c72d2c4bde7083f8",
-                    "size": 153131,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-macos.jar"
+                    "sha1": "ea839adbed91b7423f7e0cbe7dfaabcb922f1a64",
+                    "size": 146288,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -667,12 +667,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "ba1f3fed0ee4be0217eaa41c5bbfb4b9b1383c33",
-                    "size": 154415,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "7362dcccaf4ee997e9af3e267d5beacb4771e93e",
+                    "size": 157515,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -691,12 +691,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "f6063b6e0f23be483c5c88d84ce51b39dc69126c",
-                    "size": 148612,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-windows-x86.jar"
+                    "sha1": "95a8412e95214edb7d6f65a55ac45b0d77dda69c",
+                    "size": 151249,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -709,12 +709,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "426222fc027602a5f21b9c0fe79cde6a4c7a011f",
-                    "size": 180344,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3-natives-windows.jar"
+                    "sha1": "d329f1d23bdb18e504f2f5900a93d24b2454bd05",
+                    "size": 184467,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -727,22 +727,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "b543467b7ff3c6920539a88ee602d34098628be5",
-                    "size": 43896,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-jemalloc/3.3.3/lwjgl-jemalloc-3.3.3.jar"
+                    "sha1": "350f317eaf5295b1e53f6664ef5fdeeaaa7dcbf0",
+                    "size": 48061,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-jemalloc/3.4.3/lwjgl-jemalloc-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc:3.3.3"
+            "name": "org.lwjgl:lwjgl-jemalloc:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "1713758e3660ba66e1e954396fd18126038b33c0",
-                    "size": 114627,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-linux.jar"
+                    "sha1": "2800e134537db1a175eba41c430b1018eddc48f0",
+                    "size": 137717,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -755,12 +755,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "226246e75f6bd8d4e1895bdce8638ef87808d114",
-                    "size": 48620,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "9e41227b9e0aca9510f3196d45b3c6dd4048bd78",
+                    "size": 54330,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -779,12 +779,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "33a6efa288390490ce6eb6c3df47ac21ecf648cf",
-                    "size": 60543,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-macos.jar"
+                    "sha1": "ca43c26e86ed9805f3b3e2ffdb9ccb965aabd083",
+                    "size": 84421,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -797,12 +797,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "e9aca8c5479b520a2a7f0d542a118140e812c5e8",
-                    "size": 133378,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "cedd8fc68a4955a26e9ffdf3dc7d4d31c35e5194",
+                    "size": 152235,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -821,12 +821,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "9e670718e050aeaeea0c2d5b907cffb142f2e58f",
-                    "size": 139653,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows-x86.jar"
+                    "sha1": "e22da735c9368bcc8e9c6a54b82f80dcc14cf6ec",
+                    "size": 150942,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -839,12 +839,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a5ed18a2b82fc91b81f40d717cb1f64c9dcb0540",
-                    "size": 165442,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3-natives-windows.jar"
+                    "sha1": "27e3d2f08b2bcf4fb56a58b836d9437419b980d7",
+                    "size": 178848,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -857,12 +857,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "3037360cc4595079bea240af250b6d1a527e0905",
-                    "size": 573224,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-linux.jar"
+                    "sha1": "7daa62f9f7b38b30e8a3d3bc7069e9b2e3cd52f0",
+                    "size": 1159799,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -875,12 +875,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "0c78b078de2fb52f45aa55d04db889a560f3544f",
-                    "size": 471012,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "12ab2b7de803ea315a56f39aebfcf148823ffe01",
+                    "size": 646627,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -899,12 +899,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "8df8338bfa77f2ebabef4e58964bd04d24805cbf",
-                    "size": 519824,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-macos.jar"
+                    "sha1": "7aaf1d333ee024867c7a55790d568f1435d9c3f2",
+                    "size": 689297,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -917,12 +917,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "8e0615235116b9e4160dfe87bec90f5f6378bf72",
-                    "size": 630410,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "6198ef79d4c7a220fb65689b584e8e3a148c81b7",
+                    "size": 897409,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -941,12 +941,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "87b8d5050e3adb46bb58fe1cb2669a4a48fce10d",
-                    "size": 638424,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-windows-x86.jar"
+                    "sha1": "0dda193b8ded0dd2298e5e9b048f061f50b4c208",
+                    "size": 917639,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -959,12 +959,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "cf83862ae95d98496b26915024c7e666d8ab1c8f",
-                    "size": 698720,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3-natives-windows.jar"
+                    "sha1": "097c14cc0c264d64e4200fc319d86f559f8a6931",
+                    "size": 992735,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-openal-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -977,22 +977,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "daada81ceb5fc0c291fbfdd4433cb8d9423577f2",
-                    "size": 110586,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-openal/3.3.3/lwjgl-openal-3.3.3.jar"
+                    "sha1": "32b52cda5af6937a4e4bd321bdb83082025cb332",
+                    "size": 154573,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-openal/3.4.3/lwjgl-openal-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal:3.3.3"
+            "name": "org.lwjgl:lwjgl-openal:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "62c70a4b00ca5391882b0f4b787c1588d24f1c86",
-                    "size": 80463,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-linux.jar"
+                    "sha1": "ec6fb42167943e94f7f0b14707c1737653c4044b",
+                    "size": 82244,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1005,12 +1005,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "d213ddef27637b1af87961ffa94d6b27036becc8",
-                    "size": 42487,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "102115f47189fbdaecce4f6e1bbff60f0435284b",
+                    "size": 43491,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1029,12 +1029,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "1bd45997551ae8a28469f3a2b678f4b7289e12c0",
-                    "size": 41484,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-macos.jar"
+                    "sha1": "fa2d57d9983c89503ee63d6d508f87c25e40a1cd",
+                    "size": 54960,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1047,12 +1047,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "65e956d3735a1abdc82eff4baec1b61174697d4b",
-                    "size": 83095,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "f49d3b795fb4ea9b33c2b8403411eab8620879a1",
+                    "size": 84838,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1071,12 +1071,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "0d32d833dcaa2f355a886eaf21f0408b5f03241d",
-                    "size": 88612,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-windows-x86.jar"
+                    "sha1": "6659f87c921d236202dfddbdbf72746f3b8b6380",
+                    "size": 90652,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1089,12 +1089,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "e6c1eec8be8a71951b830a4d69efc01c6531900c",
-                    "size": 101535,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3-natives-windows.jar"
+                    "sha1": "8f46f873190aa1d89f0f59818afcf125bd88adde",
+                    "size": 98282,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-opengl-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1107,22 +1107,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "02f6b0147078396a58979125a4c947664e98293a",
-                    "size": 929192,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-opengl/3.3.3/lwjgl-opengl-3.3.3.jar"
+                    "sha1": "b81769ee48050f8c71e70839505f350bf9219d90",
+                    "size": 953649,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-opengl/3.4.3/lwjgl-opengl-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl:3.3.3"
+            "name": "org.lwjgl:lwjgl-opengl:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "fd1271ccd9d85eff2fa31f3fd543e02ccfaf5041",
-                    "size": 231820,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-linux.jar"
+                    "sha1": "3878e44ce27c12791e570b5c8754ef3b68401dd3",
+                    "size": 286507,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1135,12 +1135,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "51c6955571fbcdb7bb538c6aa589b953b584c6af",
-                    "size": 183628,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "fbbcc42d384898287f92689e65c35e8969d820c0",
+                    "size": 191327,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1159,12 +1159,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "472792c98fb2c1557c060cb9da5fca6a9773621f",
-                    "size": 216456,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-macos.jar"
+                    "sha1": "3b4a6438e19f79f4a065f231731fcd37263e7296",
+                    "size": 221810,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1177,12 +1177,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a584ab44de569708871f0a79561f4d8c37487f2c",
-                    "size": 219511,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "094ff1f4b128a8224fbef93d4b8b9b503c65b402",
+                    "size": 241161,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1201,12 +1201,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "b5c874687b9aac1a936501d4ed2c49567fd1b575",
-                    "size": 227800,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-windows-x86.jar"
+                    "sha1": "d54c9488ffb09c946e519976cc9dc50fd0b5c3ab",
+                    "size": 254377,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1219,12 +1219,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "1d9facdf6541de114b0f963be33505b7679c78cb",
-                    "size": 261297,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3-natives-windows.jar"
+                    "sha1": "0ada47b3ce6917bd113759f5caad20f2cca06d4c",
+                    "size": 293076,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-stb-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1237,22 +1237,22 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "25dd6161988d7e65f71d5065c99902402ee32746",
-                    "size": 120283,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-stb/3.3.3/lwjgl-stb-3.3.3.jar"
+                    "sha1": "cdce54785bd3758e44a81f345d6260774d921c78",
+                    "size": 143041,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-stb/3.4.3/lwjgl-stb-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb:3.3.3"
+            "name": "org.lwjgl:lwjgl-stb:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "d8d58daa0c3e5fd906fee96f5fddbcbc07cc308b",
-                    "size": 44192,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-linux.jar"
+                    "sha1": "ec7519cfa18378a456180709e0a17d05b05420c0",
+                    "size": 45099,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-linux.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1265,12 +1265,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "406feedb977372085a61eb0fee358183f4f4c67a",
-                    "size": 42498,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-macos-arm64.jar"
+                    "sha1": "6640bf3f07af80d53042f622e51852df5c807370",
+                    "size": 34315,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-macos-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-macos-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-macos-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1289,12 +1289,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "6598081e346a03038a8be68eb2de614a1c2eac68",
-                    "size": 45865,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-macos.jar"
+                    "sha1": "5b9184a2cf488421beaa79fd0d18afc6aa80a618",
+                    "size": 37150,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-macos.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-macos:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-macos:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1307,12 +1307,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a88c494f3006eb91a7433b12a3a55a9a6c20788b",
-                    "size": 110867,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-windows-arm64.jar"
+                    "sha1": "61575767ecd270b7fbe506bee01956afcc9b5ea5",
+                    "size": 114046,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-windows-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows-arm64:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows-arm64:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1331,12 +1331,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "c336c84ee88cccb495c6ffa112395509e7378e8a",
-                    "size": 111797,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-windows-x86.jar"
+                    "sha1": "03b016ab90ba18f31671e5c83d42d5242f15e4f1",
+                    "size": 113381,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-windows-x86.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows-x86:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows-x86:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1349,12 +1349,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "a6697981b0449a5087c1d546fc08b4f73e8f98c9",
-                    "size": 130253,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3-natives-windows.jar"
+                    "sha1": "1cca6d63619d9fd0109e4fa3cc8bb5c37d88f2a6",
+                    "size": 131218,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3-natives-windows.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows:3.3.3",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-windows:3.4.3",
             "rules": [
                 {
                     "action": "allow",
@@ -1367,32 +1367,32 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "82d755ca94b102e9ca77283b9e2dc46d1b15fbe5",
-                    "size": 13400,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl-tinyfd/3.3.3/lwjgl-tinyfd-3.3.3.jar"
+                    "sha1": "6ca8a0675eb70bf5b0bc200e320bfdfb5a3d8139",
+                    "size": 15925,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl-tinyfd/3.4.3/lwjgl-tinyfd-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd:3.3.3"
+            "name": "org.lwjgl:lwjgl-tinyfd:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "29589b5f87ed335a6c7e7ee6a5775f81f97ecb84",
-                    "size": 785029,
-                    "url": "https://libraries.minecraft.net/org/lwjgl/lwjgl/3.3.3/lwjgl-3.3.3.jar"
+                    "sha1": "7ab5265a73d8a959ed62332d546536ae6be2f0d5",
+                    "size": 1255440,
+                    "url": "https://repo.maven.apache.org/maven2/org/lwjgl/lwjgl/3.4.3/lwjgl-3.4.3.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl:3.3.3"
+            "name": "org.lwjgl:lwjgl:3.4.3"
         },
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "498965aac06c4a0d42df1fbef6bacd05bde7f974",
-                    "size": 1093516,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-freetype/lwjgl-freetype-natives-linux-arm64.jar"
+                    "sha1": "6babd5ddf9b4850e91a952d494cfd22b895ce200",
+                    "size": 1300898,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-freetype/lwjgl-freetype-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-freetype-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1405,12 +1405,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "7dd3b1f751571adaf2c4dc882bc675a5d1e796e6",
-                    "size": 942636,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-freetype/lwjgl-freetype-natives-linux-arm32.jar"
+                    "sha1": "f82afc37ae859522411571b4c4e736c6378da3c8",
+                    "size": 1062807,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-freetype/lwjgl-freetype-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-freetype-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-freetype-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1423,12 +1423,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "492a0f11f85b85899a6568f07511160c1b87cd38",
-                    "size": 122159,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-glfw/lwjgl-glfw-natives-linux-arm64.jar"
+                    "sha1": "e2f84903e71f7f2c5fe11a0f6de9576da270c503",
+                    "size": 144552,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-glfw/lwjgl-glfw-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-glfw-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1441,12 +1441,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "d9af485c32545b37dd5359b163161d42d7534dcf",
-                    "size": 112560,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-glfw/lwjgl-glfw-natives-linux-arm32.jar"
+                    "sha1": "ad6ff064ad2ee878ecdf70abb0a87e962fb015cb",
+                    "size": 122715,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-glfw/lwjgl-glfw-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-glfw-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-glfw-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1459,12 +1459,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "eff8b86798191192fe2cba2dc2776109f30c239d",
-                    "size": 209315,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-jemalloc/lwjgl-jemalloc-natives-linux-arm64.jar"
+                    "sha1": "b558d38d8eaa32831bb66835aae163428fe69646",
+                    "size": 235928,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-jemalloc/lwjgl-jemalloc-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1477,12 +1477,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "109b6931880d02d4e65ced38928a16e41d19873e",
-                    "size": 178324,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-jemalloc/lwjgl-jemalloc-natives-linux-arm32.jar"
+                    "sha1": "18f09dbc78d06f1209a256b32488db4526828d09",
+                    "size": 187432,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-jemalloc/lwjgl-jemalloc-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-jemalloc-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1495,12 +1495,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "ad8f302118a65bb8d615f8a2a680db58fb8f835e",
-                    "size": 592963,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-openal/lwjgl-openal-natives-linux-arm64.jar"
+                    "sha1": "f2083556a7d8a02e4abeb2b933642250ef06c61d",
+                    "size": 866036,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-openal/lwjgl-openal-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-openal-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1513,12 +1513,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "e1702aa09d20359d6cf5cb2999fa7685a785eca7",
-                    "size": 505618,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-openal/lwjgl-openal-natives-linux-arm32.jar"
+                    "sha1": "2aafe713dbd026dbc3775d27b8258898607380a1",
+                    "size": 797825,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-openal/lwjgl-openal-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-openal-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-openal-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1531,12 +1531,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "2096f6b94b2d68745d858fbfe53aacf5f0c8074c",
-                    "size": 58625,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-opengl/lwjgl-opengl-natives-linux-arm64.jar"
+                    "sha1": "84f229d793388be57ae5555b0cfee09b5990fa20",
+                    "size": 80850,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-opengl/lwjgl-opengl-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-opengl-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1549,12 +1549,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "dbba17fc5ac0985d14a57c11f9537617d67b9952",
-                    "size": 59263,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-opengl/lwjgl-opengl-natives-linux-arm32.jar"
+                    "sha1": "beb372b0a56c3b747ef2a518d5517b33a5e35bb6",
+                    "size": 59341,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-opengl/lwjgl-opengl-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-opengl-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-opengl-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1567,12 +1567,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "ddc177afc2be1ee8d93684b11363b80589a13fe1",
-                    "size": 207418,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-stb/lwjgl-stb-natives-linux-arm64.jar"
+                    "sha1": "74f1cd22ccf4fd7432b982372b8a34c93cd9aacf",
+                    "size": 258996,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-stb/lwjgl-stb-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-stb-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1585,12 +1585,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "1ae28ff044699ff29b0e980ffabd73fba8a664b3",
-                    "size": 154931,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-stb/lwjgl-stb-natives-linux-arm32.jar"
+                    "sha1": "d048de698db91eacef92c90ce919bb67ec958eb1",
+                    "size": 197476,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-stb/lwjgl-stb-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-stb-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-stb-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1603,12 +1603,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "2823a8c955c758d0954d282888075019ef99cec7",
-                    "size": 43864,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-tinyfd/lwjgl-tinyfd-natives-linux-arm64.jar"
+                    "sha1": "97296e394d3d7dfebcc68754ab8273d44d8e9602",
+                    "size": 45345,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-tinyfd/lwjgl-tinyfd-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1621,12 +1621,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "c2a0a05c82c4b9f69ded0b6ad5f417addea78ce2",
-                    "size": 49495,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl-tinyfd/lwjgl-tinyfd-natives-linux-arm32.jar"
+                    "sha1": "58a3072739a259d7263bbd808cde0cbd4b137e42",
+                    "size": 49902,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl-tinyfd/lwjgl-tinyfd-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-tinyfd-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1639,12 +1639,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "f35d8b6ffe1ac1e3a5eb1d4e33de80f044ad5fd8",
-                    "size": 91294,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl/lwjgl-natives-linux-arm64.jar"
+                    "sha1": "101c753b129dbdeed565798d259b2b9544ef3878",
+                    "size": 126343,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl/lwjgl-natives-linux-arm64.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-linux-arm64:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-natives-linux-arm64:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",
@@ -1657,12 +1657,12 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "2075c51a80f0ef0f22ba616ba54007ac2b0debd4",
-                    "size": 89565,
-                    "url": "https://build.lwjgl.org/release/3.3.3/bin/lwjgl/lwjgl-natives-linux-arm32.jar"
+                    "sha1": "627a61d4be8e5119b934826c407471942bc2b509",
+                    "size": 99435,
+                    "url": "https://build.lwjgl.org/release/3.4.3/bin/lwjgl/lwjgl-natives-linux-arm32.jar"
                 }
             },
-            "name": "org.lwjgl:lwjgl-natives-linux-arm32:3.3.3-lwjgl.1",
+            "name": "org.lwjgl:lwjgl-natives-linux-arm32:3.4.3-lwjgl.1",
             "rules": [
                 {
                     "action": "allow",

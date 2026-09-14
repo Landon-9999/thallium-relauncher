@@ -369,7 +369,7 @@
     "releaseTime": "2017-09-18T08:39:46+00:00",
     "requires": [
         {
-            "suggests": "3.3.3",
+            "suggests": "3.4.3",
             "uid": "org.lwjgl3"
         }
     ],

@@ -17,6 +17,7 @@ package org.lwjglx.util.glu;
 
 import static java.nio.ByteBuffer.allocateDirect;
 import static org.lwjgl.opengl.GL11.*;
+import static org.lwjgl.opengl.GL12.*;
 import static org.lwjgl.stb.STBImageResize.*;
 import static org.lwjglx.util.glu.GLU.*;
 
@@ -129,10 +130,23 @@ public class MipMap extends Util {
         int heightOut, int typeOut, ByteBuffer dataOut) {
 
         final int components = compPerPix(format);
-        final int alphaIdx = formatAlphaIndex(format);
         if (components == -1) return GLU_INVALID_ENUM;
         final int strideIn = widthIn * components;
         final int strideOut = widthOut * components;
+        final int pixelLayout = switch (format) {
+            case GL_BGR -> STBIR_BGR;
+            case GL_RGB -> STBIR_RGB;
+            case GL_LUMINANCE_ALPHA -> STBIR_RA;
+            case GL_RGBA -> STBIR_RGBA;
+            case GL_BGRA -> STBIR_BGRA;
+            default -> switch (components) {
+                case 1 -> STBIR_1CHANNEL;
+                case 2 -> STBIR_2CHANNEL;
+                case 3 -> STBIR_RGB;
+                case 4 -> STBIR_4CHANNEL;
+                default -> throw new IllegalStateException("Unsupported component count: " + components);
+            };
+        };
 
         if (typein != typeOut) {
             // We don't care about float->int resizing unless proven otherwise
@@ -142,7 +156,7 @@ public class MipMap extends Util {
         // Determine bytes per input type
         switch (typein) {
             case GL_UNSIGNED_BYTE -> {
-                if (!stbir_resize_uint8_srgb(
+                if (stbir_resize_uint8_srgb(
                     dataIn,
                     widthIn,
                     heightIn,
@@ -151,14 +165,12 @@ public class MipMap extends Util {
                     widthOut,
                     heightOut,
                     strideOut,
-                    components,
-                    alphaIdx,
-                    0)) {
+                    pixelLayout) == null) {
                     throw new RuntimeException("Couldn't resize image with stbir");
                 }
             }
             case GL_FLOAT -> {
-                if (!stbir_resize_float(
+                if (stbir_resize_float_linear(
                     dataIn.asFloatBuffer(),
                     widthIn,
                     heightIn,
@@ -167,7 +179,7 @@ public class MipMap extends Util {
                     widthOut,
                     heightOut,
                     strideOut * 4,
-                    components)) {
+                    pixelLayout) == null) {
                     throw new RuntimeException("Couldn't resize image with stbir");
                 }
             }

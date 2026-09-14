@@ -43,6 +43,17 @@ public class RelauncherStubMain {
         }
 
         final ProcessBuilder childBuilder = new ProcessBuilder(javaCmdline);
+        final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
+        if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && renderDocLibrary != null && !renderDocLibrary.isBlank()) {
+            final String existingPreload = childBuilder.environment()
+                .get("LD_PRELOAD");
+            childBuilder.environment()
+                .put(
+                    "LD_PRELOAD",
+                    existingPreload == null || existingPreload.isBlank()
+                        ? renderDocLibrary
+                        : renderDocLibrary + File.pathSeparator + existingPreload);
+        }
 
         if (showConsole) {
             childBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);

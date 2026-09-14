@@ -25,6 +25,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
 import me.eigenraven.lwjgl3ify.api.Lwjgl3Aware;
 import me.eigenraven.lwjgl3ify.core.Lwjgl3ifyCoremod;
+import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 public class LwjglRedirectTransformer extends Remapper implements RfbClassTransformer {
 
@@ -70,6 +71,10 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
         @NotNull RfbClassTransformer.Context context, @Nullable Manifest manifest, @NotNull String className,
         @NotNull ClassNodeHandle nodeHandle) {
         if (!nodeHandle.isPresent()) {
+            return false;
+        }
+        if (EarlyConfig.DISTANT_HORIZONS_COMPAT && className != null
+            && className.startsWith("com.seibel.distanthorizons.")) {
             return false;
         }
         if (manifest != null && "true".equals(

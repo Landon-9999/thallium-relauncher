@@ -1,6 +1,6 @@
 minecraft {
     mainLwjglVersion = 3
-    lwjgl3Version = "3.3.3"
+    lwjgl3Version = "3.4.3"
 }
 def asmVersion = '9.8'
 def rfbVersion = '1.0.11'

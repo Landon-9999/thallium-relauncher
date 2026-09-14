@@ -267,6 +267,17 @@ public class Relauncher {
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
+        if (RelauncherConfig.config.forwardLogs) {
+            final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
+            if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
+                final String existingPreload = pb.environment().get("LD_PRELOAD");
+                pb.environment().put(
+                    "LD_PRELOAD",
+                    StringUtils.isBlank(existingPreload)
+                        ? renderDocLibrary
+                        : renderDocLibrary + File.pathSeparator + existingPreload);
+            }
+        }
         pb.inheritIO();
         if (!RelauncherConfig.config.forwardLogs) {
             pb.redirectOutput(ProcessBuilder.Redirect.PIPE);

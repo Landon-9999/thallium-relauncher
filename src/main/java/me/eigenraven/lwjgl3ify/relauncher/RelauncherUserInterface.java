@@ -167,6 +167,7 @@ public class RelauncherUserInterface {
 
     public void startSettingsIfNeeded() {
         if (RelauncherConfig.config.hideSettingsOnLaunch) {
+            runClicked = true;
             return;
         }
         invokeOnSwingThread(true, () -> {
