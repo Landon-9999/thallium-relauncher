@@ -14,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 
 import com.google.common.base.Throwables;
 import com.gtnewhorizons.retrofuturabootstrap.api.PluginContext;
+import com.gtnewhorizons.retrofuturabootstrap.api.RetroFuturaBootstrap;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbPlugin;
 
@@ -57,7 +58,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         return new RfbClassTransformer[] { new LwjglRedirectTransformer(), new ExtensibleEnumTransformer(),
             new UnfinalizeObjectHoldersTransformer(), new ForgePatchTransformer(), new LagGogglesTransformer(),
             new EnderCoreTransformer(), new ZenUtilsTransformer(), new LPTransformer(), new ChiselAndBitsTransformer(),
-            new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer() };
+            new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer(),
+            new MixinBooterBridgeTransformer() };
     }
 
     private void verifyJavaVersion() {

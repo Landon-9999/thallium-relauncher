@@ -1554,3 +1554,4 @@ def getLastTag() {
         (githubTag.isPresent() ? runShell('git rev-list --tags --skip=1 --max-count=1') : ''))
 }
 
+apply from: 'gradle/startup-dialog.gradle'
