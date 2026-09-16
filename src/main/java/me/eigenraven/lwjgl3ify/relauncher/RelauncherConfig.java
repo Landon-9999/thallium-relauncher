@@ -21,6 +21,7 @@ public class RelauncherConfig {
         G1GC(new String[] { "-XX:+UseG1GC" }),
         ZGC(new String[] { "-XX:+UseZGC" }),
         Shenandoah(new String[] { "-XX:+UseShenandoahGC" }),
+        GenerationalShenandoah(new String[] { "-XX:+UseShenandoahGC", "-XX:ShenandoahGCMode=generational" }),
         GenerationalZGC(new String[] { "-XX:+UseZGC", "-XX:+ZGenerational" }),
         Custom(new String[] {});
 
@@ -109,7 +110,18 @@ public class RelauncherConfig {
             if (maxMemoryMB > 0) {
                 out.add("-Xmx" + maxMemoryMB + "M");
             }
-            out.addAll(Arrays.asList(garbageCollector.FLAGS));
+            if (garbageCollector == GCOption.GenerationalZGC || garbageCollector == GCOption.GenerationalShenandoah) {
+                int major = javaInstallation >= 0 && javaInstallation < javaInstallationsCache.length
+                    ? JvmLocator.javaMajor(javaInstallationsCache[javaInstallation]) : 0;
+                if (garbageCollector == GCOption.GenerationalShenandoah && major < 25)
+                    throw new IllegalArgumentException("Generational Shenandoah requires Java 25+ with Shenandoah support.");
+                if (garbageCollector == GCOption.GenerationalZGC && major < 21)
+                    throw new IllegalArgumentException("Generational ZGC requires Java 21+.");
+                out.addAll(Arrays.asList(garbageCollector.FLAGS));
+                if (garbageCollector == GCOption.GenerationalZGC && major >= 23) out.remove("-XX:+ZGenerational");
+            } else {
+                out.addAll(Arrays.asList(garbageCollector.FLAGS));
+            }
             if (allowDebugger) {
                 out.add(
                     "-agentlib:jdwp=transport=dt_socket,server=y,suspend=" + (waitForDebugger ? 'y' : 'n')

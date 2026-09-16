@@ -33,7 +33,7 @@ import com.google.common.collect.Sets;
  */
 public final class JvmLocator {
 
-    private static final int MIN_JAVA_MAJOR = 17;
+    private static final int MIN_JAVA_MAJOR = 21;
     private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
 
     private JvmLocator() {}
@@ -41,6 +41,7 @@ public final class JvmLocator {
     /** @return List of paths to executable java(w.exe) binaries */
     public static List<Path> detectJavaInstalls(List<String> cache) {
         final ArrayList<Path> out = new ArrayList<>();
+        searchAdditionalHomes(out);
 
         for (final String cacheEntry : cache) {
             if (cacheEntry == null) {
@@ -81,6 +82,12 @@ public final class JvmLocator {
             }
         }
 
+        final java.util.LinkedHashSet<Path> canonical = new java.util.LinkedHashSet<>();
+        for (Path candidate : out) {
+            try { canonical.add(candidate.toRealPath()); } catch (IOException ignored) {}
+        }
+        out.clear();
+        out.addAll(canonical);
         for (final Iterator<Path> it = out.iterator(); it.hasNext();) {
             final Path path = it.next();
             if (!isSupportedJavaExecutable(path)) {
@@ -95,7 +102,64 @@ public final class JvmLocator {
     private static final Function<Path, Path> BIN_JAVA_RESOLVER = IS_UNIXY ? (p -> p.resolve("bin")
         .resolve("java"))
         : (p -> p.resolve("bin")
-            .resolve("javaw.exe"));
+            .resolve("java.exe"));
+
+    private static void searchAdditionalHomes(List<Path> out) {
+        searchHomeTree(out, System.getProperty("java.home"), 1);
+        searchHomeTree(out, System.getenv("JAVA_HOME"), 1);
+        searchHomeTree(out, System.getenv("JDK_HOME"), 1);
+        String user = System.getProperty("user.home");
+        for (String relative : new String[] { ".jdks", ".sdkman/candidates/java", ".gradle/jdks", ".jabba/jdk" }) {
+            if (user != null) searchHomeTree(out, Paths.get(user, relative).toString(), 3);
+        }
+        if (SystemUtils.IS_OS_WINDOWS) {
+            for (String root : new String[] { System.getenv("ProgramFiles"), System.getenv("ProgramW6432"), System.getenv("LOCALAPPDATA") }) {
+                if (root == null) continue;
+                for (String vendor : new String[] { "Java", "Eclipse Adoptium", "Eclipse Foundation", "AdoptOpenJDK", "Microsoft", "Amazon Corretto", "Zulu", "BellSoft", "Semeru", "Programs/Eclipse Adoptium", "Programs/Java" }) {
+                    searchHomeTree(out, Paths.get(root, vendor).toString(), 3);
+                }
+            }
+        } else {
+            String path = System.getenv("PATH");
+            if (path != null) for (String entry : path.split(Pattern.quote(File.pathSeparator))) {
+                try {
+                    Path executable = Paths.get(entry, "java");
+                    if (Files.isRegularFile(executable)) out.add(executable);
+                } catch (InvalidPathException ignored) {}
+            }
+        }
+    }
+
+    public static void searchHomeTree(List<Path> out, String root, int depth) {
+        if (root == null || root.isEmpty()) return;
+        try {
+            Path directory = Paths.get(root);
+            if (!Files.isDirectory(directory)) return;
+            try (Stream<Path> paths = Files.walk(directory, depth)) {
+                paths.filter(p -> p.getFileName().toString().equals("bin"))
+                    .forEach(bin -> {
+                        Path java = bin.resolve(SystemUtils.IS_OS_WINDOWS ? "java.exe" : "java");
+                        if (Files.isRegularFile(java)) out.add(java);
+                    });
+            }
+        } catch (IOException | java.io.UncheckedIOException | InvalidPathException ignored) {}
+    }
+
+    public static String installationLabel(Path executable) {
+        try {
+            Path home = executable.toRealPath().getParent().getParent();
+            java.util.Properties release = new java.util.Properties();
+            try (InputStream input = Files.newInputStream(home.resolve("release"))) { release.load(input); }
+            String version = release.getProperty("JAVA_VERSION", "?").replace("\"", "");
+            String vendor = release.getProperty("IMPLEMENTOR", home.getFileName().toString()).replace("\"", "")
+                .replace("Eclipse Adoptium", "Temurin").replace("Amazon.com Inc.", "Corretto").replace("Azul Systems, Inc.", "Zulu");
+            String arch = release.getProperty("OS_ARCH", "").replace("\"", "");
+            if (release.containsKey("GRAALVM_VERSION") || release.getProperty("IMPLEMENTOR_VERSION", "").contains("GraalVM")) vendor = "GraalVM";
+            return vendor + " " + version + (arch.isEmpty() ? "" : " (" + arch + ")");
+        } catch (Exception ignored) {
+            return "Java " + javaMajor(executable.toString()) + " (" + executable.toAbsolutePath().getParent() + ")";
+        }
+    }
 
     // Finds subdirectories with bin/java executables
     private static void searchDirs(List<Path> out, String... dirs) {
@@ -202,11 +266,11 @@ public final class JvmLocator {
 
     private static void addWindowsJavaExecutables(List<Path> out, Path directory) {
         final Path javaw = directory.resolve("javaw.exe");
-        if (Files.isRegularFile(javaw)) {
-            out.add(javaw);
-        } else if (Files.isRegularFile(directory.resolve("java.exe"))) {
+        if (Files.isRegularFile(directory.resolve("java.exe"))) {
             final Path java = directory.resolve("java.exe");
             out.add(java);
+        } else if (Files.isRegularFile(javaw)) {
+            out.add(javaw);
         }
     }
 
@@ -218,15 +282,23 @@ public final class JvmLocator {
     }
 
     static boolean isSupportedJavaExecutable(String candidate) {
+        return javaMajor(candidate) >= MIN_JAVA_MAJOR;
+    }
+
+    public static int javaMajor(String candidate) {
         if (candidate == null || candidate.isEmpty()) {
-            return false;
+            return 0;
         }
         try {
+            Path executable = Paths.get(candidate);
+            if (executable.getFileName().toString().equalsIgnoreCase("javaw.exe") && Files.isRegularFile(executable.resolveSibling("java.exe"))) {
+                candidate = executable.resolveSibling("java.exe").toString();
+            }
             final Process process = new ProcessBuilder(candidate, "-version").redirectErrorStream(true)
                 .start();
             if (!process.waitFor(10, TimeUnit.SECONDS)) {
                 process.destroyForcibly();
-                return false;
+                return 0;
             }
             final String versionOutput;
             try (InputStream stream = process.getInputStream()) {
@@ -234,17 +306,17 @@ public final class JvmLocator {
             }
             final Matcher matcher = JAVA_VERSION_PATTERN.matcher(versionOutput);
             if (!matcher.find()) {
-                return false;
+                return 0;
             }
             final int first = Integer.parseInt(matcher.group(1));
             final int major = first == 1 && matcher.group(2) != null ? Integer.parseInt(matcher.group(2)) : first;
-            return process.exitValue() == 0 && major >= MIN_JAVA_MAJOR;
+            return process.exitValue() == 0 ? major : 0;
         } catch (InterruptedException e) {
             Thread.currentThread()
                 .interrupt();
-            return false;
+            return 0;
         } catch (IOException | NumberFormatException e) {
-            return false;
+            return 0;
         }
     }
 
