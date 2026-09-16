@@ -170,6 +170,11 @@ public class RelauncherUserInterface {
             runClicked = true;
             return;
         }
+        Boolean swtResult = SwtSettingsBridge.show();
+        if (swtResult != null) {
+            runClicked = swtResult;
+            return;
+        }
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
             final JDialog settingsDialog = new JDialog(

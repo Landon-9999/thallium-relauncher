@@ -1,0 +1,247 @@
+package me.eigenraven.lwjgl3ify.relauncher;
+
+import java.io.File;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.lang.reflect.Field;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Properties;
+import java.util.ResourceBundle;
+import java.util.concurrent.TimeUnit;
+
+import me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog;
+
+public final class SwtSettingsBridge {
+
+    private SwtSettingsBridge() {}
+
+    public static Boolean show() {
+        String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
+        if (platform == null) return null;
+        Path directory = null;
+        Process helper = null;
+        boolean opened = false;
+        try {
+            RelauncherConfig.ConfigObject config = RelauncherConfig.config;
+            List<Path> installs = JvmLocator.detectJavaInstalls(Arrays.asList(config.javaInstallationsCache));
+            if (installs.isEmpty()) return null;
+            String selected = config.javaInstallation >= 0
+                && config.javaInstallation < config.javaInstallationsCache.length
+                    ? config.javaInstallationsCache[config.javaInstallation]
+                    : installs.get(0)
+                        .toString();
+            String java = installs.stream()
+                .map(Path::toString)
+                .filter(selected::equals)
+                .findFirst()
+                .orElse(
+                    installs.get(0)
+                        .toString());
+            directory = Files.createTempDirectory("lwjgl3ify-settings-");
+            extract("startup-dialog.zip", directory.resolve("dialog.jar"));
+            extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
+            Properties initial = snapshot(config);
+            setInstalls(initial, installs, selected);
+            ResourceBundle translations = ResourceBundle
+                .getBundle("me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle");
+            for (String key : translations.keySet()) initial.setProperty("label." + key, translations.getString(key));
+            write(directory.resolve("initial"), initial);
+            List<String> command = new ArrayList<>();
+            command.add(java);
+            if (platform.startsWith("macos")) command.add("-XstartOnFirstThread");
+            command.add("-cp");
+            command.add(directory.resolve("dialog.jar") + File.pathSeparator + directory.resolve("swt.jar"));
+            command.add("me.eigenraven.lwjgl3ify.startupdialog.SettingsDialogMain");
+            command.add(directory.toString());
+            Path log = new File("logs/relauncher-settings.log").toPath()
+                .toAbsolutePath();
+            Files.createDirectories(log.getParent());
+            ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
+            if (platform.startsWith("linux") && System.getenv("WAYLAND_DISPLAY") != null) {
+                builder.environment()
+                    .put("GDK_BACKEND", "wayland");
+            }
+            helper = builder.start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
+            Boolean result = false;
+            while (helper.isAlive()) {
+                opened |= Files.exists(directory.resolve("ready"));
+                if (!opened && System.nanoTime() > deadline)
+                    throw new IllegalStateException("Settings dialog did not open; see " + log);
+                Path request = directory.resolve("request");
+                if (Files.exists(request)) {
+                    Properties values = read(request);
+                    Files.delete(request);
+                    Properties response = new Properties();
+                    try {
+                        String action = values.getProperty("action");
+                        if ("refresh".equals(action)) {
+                            List<String> candidates = new ArrayList<>();
+                            for (int i = 0; i < Integer.parseInt(values.getProperty("java.count")); i++)
+                                candidates.add(values.getProperty("java." + i));
+                            setInstalls(
+                                response,
+                                JvmLocator.detectJavaInstalls(candidates),
+                                values.getProperty("java.selected"));
+                        } else {
+                            RelauncherConfig.ConfigObject updated = new RelauncherConfig.ConfigObject();
+                            apply(snapshot(config), updated);
+                            apply(values, updated);
+                            if (updated.minMemoryMB < 1 || updated.maxMemoryMB < updated.minMemoryMB) {
+                                throw new IllegalArgumentException(
+                                    "Maximum memory must be at least the minimum memory.");
+                            }
+                            if ("preview".equals(action)) {
+                                response.setProperty("preview", String.join("\n", updated.toJvmArgs()));
+                            } else if ("run".equals(action) || "save".equals(action)) {
+                                List<Path> valid = JvmLocator
+                                    .detectJavaInstalls(Arrays.asList(updated.javaInstallationsCache));
+                                String choice = values.getProperty("java.selected");
+                                if (valid.stream()
+                                    .noneMatch(
+                                        p -> p.toString()
+                                            .equals(choice)))
+                                    throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
+                                updated.toJvmArgs();
+                                RelauncherConfig.config = updated;
+                                config = updated;
+                                RelauncherConfig.save();
+                                result = "run".equals(action);
+                                response.setProperty("close", "true");
+                            }
+                        }
+                    } catch (Exception failure) {
+                        response.setProperty(
+                            "error",
+                            failure.getMessage() == null ? failure.toString() : failure.getMessage());
+                    }
+                    write(directory.resolve("response"), response);
+                }
+                helper.waitFor(100, TimeUnit.MILLISECONDS);
+            }
+            if (helper.exitValue() != 0) throw new IllegalStateException("Settings helper failed; see " + log);
+            return opened ? result : null;
+        } catch (InterruptedException failure) {
+            Thread.currentThread()
+                .interrupt();
+            return false;
+        } catch (Exception | LinkageError failure) {
+            Relauncher.logger.warn("SWT settings unavailable", failure);
+            return opened ? false : null;
+        } finally {
+            if (helper != null && helper.isAlive()) {
+                helper.destroyForcibly();
+                try {
+                    helper.waitFor(2, TimeUnit.SECONDS);
+                } catch (InterruptedException ignored) {
+                    Thread.currentThread()
+                        .interrupt();
+                }
+            }
+            if (directory != null) {
+                for (String name : new String[] { "dialog.jar", "swt.jar", "initial", "initial.tmp", "ready", "request",
+                    "request.tmp", "response", "response.tmp" }) {
+                    try {
+                        Files.deleteIfExists(directory.resolve(name));
+                    } catch (Exception ignored) {}
+                }
+                try {
+                    Files.deleteIfExists(directory);
+                } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    public static Properties snapshot(RelauncherConfig.ConfigObject config) throws Exception {
+        Properties values = new Properties();
+        for (Field field : RelauncherConfig.ConfigObject.class.getFields()) {
+            if (field.getType() == boolean.class || field.getType() == int.class
+                || field.getType()
+                    .isEnum())
+                values.setProperty(field.getName(), String.valueOf(field.get(config)));
+        }
+        values.setProperty("customOptions", config.customOptionsToQuotedString());
+        values.setProperty("java.count", Integer.toString(config.javaInstallationsCache.length));
+        for (int i = 0; i < config.javaInstallationsCache.length; i++)
+            values.setProperty("java." + i, config.javaInstallationsCache[i]);
+        values.setProperty(
+            "java.selected",
+            config.javaInstallation >= 0 && config.javaInstallation < config.javaInstallationsCache.length
+                ? config.javaInstallationsCache[config.javaInstallation]
+                : "");
+        return values;
+    }
+
+    public static void apply(Properties values, RelauncherConfig.ConfigObject config) throws Exception {
+        for (Field field : RelauncherConfig.ConfigObject.class.getFields()) {
+            String value = values.getProperty(field.getName());
+            if (value == null) continue;
+            if (field.getType() == boolean.class) field.setBoolean(config, Boolean.parseBoolean(value));
+            else if (field.getType() == int.class) field.setInt(config, Integer.parseInt(value));
+        }
+        config.garbageCollector = RelauncherConfig.GCOption
+            .valueOf(values.getProperty("garbageCollector", config.garbageCollector.name()));
+        if (values.containsKey("customOptions"))
+            config.setCustomOptionsFromQuotedString(values.getProperty("customOptions"));
+        if (values.containsKey("java.count")) {
+            int count = Integer.parseInt(values.getProperty("java.count"));
+            if (count < 0 || count > 1024) throw new IllegalArgumentException("Invalid Java installation count");
+            config.javaInstallationsCache = new String[count];
+            config.javaInstallation = -1;
+            for (int i = 0; i < count; i++) {
+                config.javaInstallationsCache[i] = values.getProperty("java." + i);
+                if (config.javaInstallationsCache[i].equals(values.getProperty("java.selected")))
+                    config.javaInstallation = i;
+            }
+        }
+    }
+
+    private static void setInstalls(Properties values, List<Path> installs, String selected) {
+        try { selected = java.nio.file.Paths.get(selected).toRealPath().toString(); } catch (Exception ignored) {}
+        final String selection = selected;
+        values.setProperty("java.count", Integer.toString(installs.size()));
+        for (int i = 0; i < installs.size(); i++) {
+            values.setProperty("java." + i, installs.get(i).toString());
+            values.setProperty("java.label." + i, JvmLocator.installationLabel(installs.get(i)));
+        }
+        values.setProperty(
+            "java.selected",
+            installs.stream()
+                .map(Path::toString)
+                .filter(selection::equals)
+                .findFirst()
+                .orElse(
+                    installs.isEmpty() ? ""
+                        : installs.get(0)
+                            .toString()));
+    }
+
+    private static Properties read(Path path) throws Exception {
+        Properties values = new Properties();
+        try (InputStream input = Files.newInputStream(path)) {
+            values.load(input);
+        }
+        return values;
+    }
+
+    private static void write(Path path, Properties values) throws Exception {
+        Path temporary = path.resolveSibling(path.getFileName() + ".tmp");
+        try (OutputStream output = Files.newOutputStream(temporary)) {
+            values.store(output, null);
+        }
+        Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
+    }
+
+    private static void extract(String name, Path path) throws Exception {
+        try (InputStream input = StartupWarningDialog.class.getResourceAsStream(name)) {
+            if (input == null) throw new IllegalStateException("Missing settings resource " + name);
+            Files.copy(input, path);
+        }
+    }
+}
