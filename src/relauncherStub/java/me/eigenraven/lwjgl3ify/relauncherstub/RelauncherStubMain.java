@@ -58,8 +58,16 @@ public class RelauncherStubMain {
         if (showConsole) {
             childBuilder.redirectOutput(ProcessBuilder.Redirect.PIPE);
             childBuilder.redirectError(ProcessBuilder.Redirect.PIPE);
-            final Process child = childBuilder.start();
-            new GraphicalConsole(child.getInputStream(), child.getErrorStream(), child);
+            java.nio.file.Path gateDirectory = java.nio.file.Files.createTempDirectory("lwjgl3ify-console-gate-");
+            java.nio.file.Path gate = gateDirectory.resolve("state");
+            childBuilder.environment().put("LWJGL3IFY_CONSOLE_GATE", gate.toString());
+            try {
+                final Process child = childBuilder.start();
+                new GraphicalConsole(child.getInputStream(), child.getErrorStream(), child, gate);
+            } finally {
+                java.nio.file.Files.deleteIfExists(gate);
+                java.nio.file.Files.deleteIfExists(gateDirectory);
+            }
         } else {
             childBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             childBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);

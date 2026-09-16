@@ -36,6 +36,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             throw Throwables.propagate(e);
         }
         verifyJavaVersion();
+        signalConsole("ready");
         Launch.classLoader.addClassLoaderExclusion("org.openjdk.nashorn");
         Launch.classLoader.addClassLoaderExclusion("jakarta.xml.bind.");
         Launch.classLoader.addClassLoaderExclusion("org.glassfish.jaxb.");
@@ -57,6 +58,16 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             new EnderCoreTransformer(), new ZenUtilsTransformer(), new LPTransformer(), new ChiselAndBitsTransformer(),
             new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer(),
             new MixinBooterBridgeTransformer(), new MixinCompatibilityDefaultsTransformer() };
+    }
+
+    private static void signalConsole(String state) {
+        String gate = System.getenv("LWJGL3IFY_CONSOLE_GATE");
+        if (gate == null) return;
+        try {
+            java.nio.file.Files.write(java.nio.file.Paths.get(gate), state.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        } catch (java.io.IOException failure) {
+            org.apache.logging.log4j.LogManager.getLogger("lwjgl3ify").warn("Could not signal startup console", failure);
+        }
     }
 
     private void verifyJavaVersion() {

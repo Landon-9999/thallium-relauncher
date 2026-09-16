@@ -255,6 +255,7 @@ public class Relauncher {
         if (RelauncherConfig.config.forwardLogs) {
             bootstrapCmd.add("@" + argFile);
         } else {
+            if (SystemUtils.IS_OS_MAC) bootstrapCmd.add("-XstartOnFirstThread");
             bootstrapCmd.add("-Xms16M");
             bootstrapCmd.add("-Xmx256M");
             bootstrapCmd.add("-cp");
@@ -267,6 +268,9 @@ public class Relauncher {
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
+        if (!RelauncherConfig.config.forwardLogs && System.getenv("WAYLAND_DISPLAY") != null) {
+            pb.environment().put("GDK_BACKEND", "wayland");
+        }
         if (RelauncherConfig.config.forwardLogs) {
             final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
             if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
