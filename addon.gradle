@@ -408,10 +408,12 @@ tasks.runObfServer {
 //tasks.runServer21 { enabled = false }
 
 tasks.jar {
+    archiveBaseName.set('!lwjgl3ify')
     manifest.attributes.put("TweakClass", "me.eigenraven.lwjgl3ify.relauncher.Lwjgl3ifyRelauncherTweaker")
 }
 
 tasks.shadowJar {
+    archiveBaseName.set('!lwjgl3ify')
     manifest.attributes.put("TweakClass", "me.eigenraven.lwjgl3ify.relauncher.Lwjgl3ifyRelauncherTweaker")
 }
 
