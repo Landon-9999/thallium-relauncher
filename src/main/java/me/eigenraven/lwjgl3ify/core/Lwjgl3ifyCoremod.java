@@ -64,11 +64,11 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
         FermiumRegistryAPI.enqueueMixin(
             false,
             "distanthorizons.default.mixin.json",
-            () -> EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons"));
+            () -> shouldEnableDistantHorizonsMixin("distanthorizons.default.mixin.json"));
         FermiumRegistryAPI.enqueueMixin(
             false,
             "distanthorizons.mod.mixin.json",
-            () -> EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons"));
+            () -> shouldEnableDistantHorizonsMixin("distanthorizons.mod.mixin.json"));
         FermiumRegistryAPI.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
         FermiumRegistryAPI.enqueueMixin(
             false,
@@ -94,6 +94,11 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
         }
         LOGGER.info("{} STB {} mixin", configured ? "Enabling" : "Disabling", name);
         return configured;
+    }
+
+    private static boolean shouldEnableDistantHorizonsMixin(String config) {
+        return EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons")
+            && Launch.classLoader.getResource(config) != null;
     }
 
     private static void enqueueLateMixin(String modId, String config) {
