@@ -187,7 +187,7 @@ public class Downloader {
 
             final ExecutorService executor = Executors.newFixedThreadPool(4, r -> {
                 final Thread t = new Thread(r);
-                t.setName("Lwjgl3ify downloader");
+                t.setName("Thallium Relauncher downloader");
                 t.setDaemon(true);
                 return t;
             });

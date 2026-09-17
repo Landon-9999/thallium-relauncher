@@ -7,9 +7,9 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
         return new Object[][] {
             // spotless:off
             { KEY_CANCEL, "Anuluj" },
-            { KEY_PROGRESS_DOWNLOADING_HEADER, "Ściąganie bibliotek lwjgl3ify..." },
+            { KEY_PROGRESS_DOWNLOADING_HEADER, "Ściąganie bibliotek Thallium Relauncher..." },
 
-            { KEY_SETTINGS_HEADER, "Ustawienia ponownego uruchamiania Javy przez lwjgl3ify" },
+            { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
             { KEY_REFRESH, "Odśwież" },
             { KEY_ADD_JAVA, "Dodaj" },
             { KEY_RUN_GAME, "Uruchom" },

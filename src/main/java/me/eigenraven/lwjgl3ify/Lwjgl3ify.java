@@ -20,14 +20,14 @@ import me.eigenraven.lwjgl3ify.core.Config;
 
 @Mod(
     modid = "lwjgl3ify",
-    name = "Lwjgl3ify",
+    name = "Thallium Relauncher",
     version = Tags.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",
     acceptableRemoteVersions = "*",
     guiFactory = "me.eigenraven.lwjgl3ify.client.GuiFactory")
 public class Lwjgl3ify {
 
-    public static Logger LOG = LogManager.getLogger("lwjgl3ify");
+    public static Logger LOG = LogManager.getLogger("Thallium Relauncher");
 
     @Mod.Instance
     public static Lwjgl3ify INSTANCE;
@@ -40,7 +40,7 @@ public class Lwjgl3ify {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         PROXY.runCompatHooks();
-        LOG.info("Lwjgl3ify preInit - Java version {}", System.getProperty("java.specification.version"));
+        LOG.info("Thallium Relauncher preInit - Java version {}", System.getProperty("java.specification.version"));
 
         // Test that ConfigUtils works as expected
         ConfigUtils utils = new ConfigUtils(LOG);

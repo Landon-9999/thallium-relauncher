@@ -25,7 +25,7 @@ import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 public class ExtensibleEnumTransformer implements RfbClassTransformer {
 
-    private static final Logger LOGGER = LogManager.getLogger("lwjgl3ify");
+    private static final Logger LOGGER = LogManager.getLogger("Thallium Relauncher/Extensible Enums");
     private static final Type MARKER_IFACE = Type.getType("Lme/eigenraven/lwjgl3ify/IExtensibleEnum;");
     private static final Type MARKER_ANNOTATION = Type.getType("Lme/eigenraven/lwjgl3ify.api/MakeEnumExtensible;");
     private static final Type VALUES_MARKER_ANNOTATION = Type.getType("Lme/eigenraven/lwjgl3ify/EnumValuesField;");

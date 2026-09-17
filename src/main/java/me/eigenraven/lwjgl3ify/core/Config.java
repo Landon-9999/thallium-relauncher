@@ -68,7 +68,7 @@ public class Config {
         if (!configDir.isDirectory()) {
             configDir.mkdirs();
         }
-        final File configFile = new File(configDir, "lwjgl3ify.cfg");
+        final File configFile = new File(configDir, "thalliumrelauncher.cfg");
         config = new Configuration(configFile);
 
         reloadConfigObject();

@@ -43,7 +43,7 @@ public class ConfigUtils {
         } catch (ReflectiveOperationException e) {
             configClass = null;
             if (logger != null) {
-                logger.warn("Could not find lwjgl3ify in the classpath", e);
+                logger.warn("Could not find Thallium Relauncher (mod ID lwjgl3ify) in the classpath", e);
             }
         }
     }

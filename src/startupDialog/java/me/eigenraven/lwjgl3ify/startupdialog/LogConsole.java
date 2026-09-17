@@ -60,7 +60,7 @@ public final class LogConsole {
         AtomicBoolean dropped = new AtomicBoolean();
         AtomicInteger readers = new AtomicInteger(2);
         CountDownLatch readersFinished = new CountDownLatch(2);
-        Path transcriptPath = Path.of("logs", "lwjgl3ify-console.log")
+        Path transcriptPath = Path.of("logs", "thallium-relauncher-console.log")
             .toAbsolutePath();
         Transcript transcript = Transcript.open(transcriptPath);
         pump(stdout, false, queue, closed, dropped, readers, readersFinished, transcript);
@@ -127,7 +127,7 @@ public final class LogConsole {
         Display display = new Display();
         try {
             Shell shell = new Shell(display, SWT.SHELL_TRIM);
-            shell.setText("Minecraft log");
+            shell.setText("Thallium Relauncher log");
             GridLayout layout = new GridLayout(1, false);
             layout.marginWidth = 20;
             layout.marginHeight = 20;
@@ -235,7 +235,7 @@ public final class LogConsole {
                             upload.setEnabled(true);
                         });
                     }
-                }, "lwjgl3ify log uploader");
+                }, "thallium relauncher log uploader");
                 uploader.setDaemon(true);
                 uploader.start();
             });
@@ -424,7 +424,7 @@ public final class LogConsole {
 
     private static String uploadLog(Path path) throws Exception {
         String content = uploadContent(path);
-        String body = "{\"content\":\"" + escapeJson(content) + "\",\"source\":\"lwjgl3ify\"}";
+        String body = "{\"content\":\"" + escapeJson(content) + "\",\"source\":\"Thallium Relauncher\"}";
         HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.mclo.gs/1/log"))
             .timeout(Duration.ofSeconds(30))
             .header("Content-Type", "application/json")
@@ -467,7 +467,7 @@ public final class LogConsole {
             content = content.substring(cut);
             shortened = true;
         }
-        return shortened ? "[Earlier output omitted by lwjgl3ify]\n" + content : content;
+        return shortened ? "[Earlier output omitted by Thallium Relauncher]\n" + content : content;
     }
 
     private static String escapeJson(String value) {
@@ -627,7 +627,7 @@ public final class LogConsole {
                 readers.decrementAndGet();
                 readersFinished.countDown();
             }
-        }, "lwjgl3ify console reader");
+        }, "thallium relauncher console reader");
         thread.setDaemon(true);
         thread.start();
     }

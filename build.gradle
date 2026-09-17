@@ -790,6 +790,7 @@ tasks.register('apiJar', Jar) {
 // Configure shadow jar task
 if (usesShadowedDependencies.toBoolean()) {
     tasks.named('shadowJar', ShadowJar).configure {
+        archiveBaseName.set(modArchivesBaseName)
         manifest {
             attributes(getManifestAttributes())
         }
@@ -816,6 +817,7 @@ if (usesShadowedDependencies.toBoolean()) {
         finalizedBy(tasks.shadowJar)
     }
     tasks.named('reobfJar', ReobfuscatedJar) {
+        archiveBaseName.set("!${modArchivesBaseName}")
         inputJar.set(tasks.named('shadowJar', ShadowJar).flatMap({it.archiveFile}))
     }
     AdhocComponentWithVariants javaComponent = (AdhocComponentWithVariants) project.components.findByName('java')

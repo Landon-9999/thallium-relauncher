@@ -86,7 +86,7 @@ public class RelauncherStubMain {
                 JOptionPane.showMessageDialog(
                     null,
                     e.toString() + "\n" + traceWriter.toString(),
-                    "Relauncher crash",
+                    "Thallium Relauncher",
                     JOptionPane.ERROR_MESSAGE);
             });
         }

@@ -66,7 +66,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             java.nio.file.Files
                 .write(java.nio.file.Paths.get(gate), state.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException failure) {
-            org.apache.logging.log4j.LogManager.getLogger("lwjgl3ify")
+            org.apache.logging.log4j.LogManager.getLogger("Thallium Relauncher")
                 .warn("Could not signal startup console", failure);
         }
     }
@@ -75,7 +75,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         if (!Boolean.getBoolean("lwjgl3ify.skipjavacheck")) {
             final String specVer = System.getProperty("java.specification.version");
             if (Integer.parseInt(specVer) < 21)
-                throw new IllegalStateException("lwjgl3ify requires Java 21 or newer; found " + specVer);
+                throw new IllegalStateException("Thallium Relauncher requires Java 21 or newer; found " + specVer);
         }
     }
 }

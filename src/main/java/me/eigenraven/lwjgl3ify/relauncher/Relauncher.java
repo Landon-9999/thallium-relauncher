@@ -37,7 +37,7 @@ import me.eigenraven.lwjgl3ify.Tags;
 
 public class Relauncher {
 
-    static final Logger logger = LogManager.getLogger("Lwjgl3ify/Relauncher");
+    static final Logger logger = LogManager.getLogger("Thallium Relauncher");
     static final String[] SYSTEM_PROPERTY_PREFIXES = new String[] { "java.", "os.", "path.", "file.", "line.", "user.",
         "native.", "com.sun.", "sun.", "awt.", };
     static final String[] RECOMMENDED_JAVA_ARGS = Tags.RECOMMENDED_JAVA_ARGS.split("\t");
@@ -89,7 +89,7 @@ public class Relauncher {
                 cacheDir = Paths.get(userHome, ".cache", "lwjgl3ify");
             }
             logger.warn(
-                "An error occurred while the lwjgl3ify relauncher cache path was created. The environment variable TEMP or LOCALAPPDATA could be set incorrectly. Using the default cache location: {}",
+                "Thallium Relauncher could not create its cache path. TEMP or LOCALAPPDATA may be set incorrectly. Using the default cache location: {}",
                 cacheDir,
                 e);
         }
@@ -322,7 +322,7 @@ public class Relauncher {
                         .interrupt();
                     throw new IOException("Interrupted while starting relaunched process", e);
                 }
-                throw new IOException("Relauncher stub failed before starting the game, exit code " + stubExitCode);
+                throw new IOException("Thallium Relauncher failed before starting the game, exit code " + stubExitCode);
             }
             runtimeExit(0);
         }

@@ -52,7 +52,7 @@ public class Lwjgl3ifyRelauncherTweaker implements ITweaker {
             final String coreModName = myFile.getName();
             boolean isReparseable = !System.getProperty("java.class.path")
                 .contains(coreModName);
-            FMLLog.log.info("Lwjgl3ify reparseable status: {} (name: {})", isReparseable, coreModName);
+            FMLLog.log.info("Thallium Relauncher reparseable status: {} (name: {})", isReparseable, coreModName);
             // If this tweaker is loaded, FML skips loading the coremod by default.
             Launch.classLoader.addTransformerExclusion("me.eigenraven.lwjgl3ify.core.Lwjgl3ifyCoremod");
             final Class<CoreModManager> cmmClass = (Class<CoreModManager>) Class
@@ -65,7 +65,7 @@ public class Lwjgl3ifyRelauncherTweaker implements ITweaker {
                 final List<String> ignoredMods = (List<String>) cmmGetIgnoredMods.invoke(null);
                 if (ignoredMods.remove(coreModName)) {
                     FMLRelaunchLog.log.getLogger()
-                        .info("Removed lwjgl3ify from the list of non-mod coremods");
+                        .info("Removed Thallium Relauncher from the list of non-mod coremods");
                 }
                 if (!reparseableCoremods.contains(coreModName)) {
                     reparseableCoremods.add(coreModName);
@@ -95,7 +95,7 @@ public class Lwjgl3ifyRelauncherTweaker implements ITweaker {
                 .isServer()) {
                 LogManager.getLogger()
                     .fatal(
-                        "lwjgl3ify relauncher does not support server launches, install according to lwjgl3ify's README.");
+                        "Thallium Relauncher does not support server launches. Follow the server installation instructions instead.");
                 FMLCommonHandler.instance()
                     .exitJava(1, false);
             }

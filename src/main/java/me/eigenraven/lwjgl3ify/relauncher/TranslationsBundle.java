@@ -46,9 +46,9 @@ public class TranslationsBundle extends ListResourceBundle {
             // spotless:off
             { KEY_CANCEL, "Cancel" },
             { KEY_SAVE, "Save and close" },
-            { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading lwjgl3ify libraries..." },
+            { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading Thallium Relauncher libraries..." },
 
-            { KEY_SETTINGS_HEADER, "Lwjgl3ify launch settings" },
+            { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
             { KEY_REFRESH, "Refresh" },
             { KEY_ADD_JAVA, "Add Java..." },
             { KEY_RUN_GAME, "Launch" },

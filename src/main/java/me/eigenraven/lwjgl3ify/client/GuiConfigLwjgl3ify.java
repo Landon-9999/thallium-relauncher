@@ -28,7 +28,7 @@ public class GuiConfigLwjgl3ify extends GuiConfig {
             "config",
             false,
             false,
-            "LWJGL3ify");
+            "Thallium Relauncher");
     }
 
     @Override

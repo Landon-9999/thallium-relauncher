@@ -73,7 +73,7 @@ public class RelauncherUserInterface {
             final int totalTasks = dler.remainingTasks();
             final JDialog progressDialog = new JDialog(
                 null,
-                "Lwjgl3ify Library Downloader",
+                "Thallium Relauncher",
                 Dialog.ModalityType.APPLICATION_MODAL);
             progressDialog.setMinimumSize(new Dimension(400, 128));
             progressDialog.setSize(new Dimension(400, 128));
@@ -165,13 +165,13 @@ public class RelauncherUserInterface {
     private void showSettingsUnavailable() {
         Path log = Paths.get("logs", "relauncher-settings.log")
             .toAbsolutePath();
-        String message = "Lwjgl3ify could not open its settings window.\n\nLog: " + log
-            + "\n\nIf your saved settings are correct, set hideSettingsOnLaunch to true in config/lwjgl3ify-relauncher.json.";
+        String message = "Thallium Relauncher could not open its settings window.\n\nLog: " + log
+            + "\n\nIf your saved settings are correct, set hideSettingsOnLaunch to true in the relauncher config.";
         Relauncher.logger.error(message.replace('\n', ' '));
         if (GraphicsEnvironment.isHeadless()) return;
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
-            JOptionPane.showMessageDialog(null, message, "Lwjgl3ify settings unavailable", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(null, message, "Thallium Relauncher", JOptionPane.ERROR_MESSAGE);
         });
     }
 }

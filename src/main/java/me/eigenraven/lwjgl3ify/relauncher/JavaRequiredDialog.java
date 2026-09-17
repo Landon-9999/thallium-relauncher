@@ -28,7 +28,7 @@ import javax.swing.SwingWorker;
 public final class JavaRequiredDialog {
 
     private static final String DOWNLOAD_URL = "https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html";
-    private final JDialog dialog = new JDialog(null, "Java required", Dialog.ModalityType.APPLICATION_MODAL);
+    private final JDialog dialog = new JDialog(null, "Thallium Relauncher", Dialog.ModalityType.APPLICATION_MODAL);
     private final JTextArea status = new JTextArea("After installing Java, choose Rescan to continue.");
     private final JButton choose = new JButton("Choose existing Java");
     private final JButton rescan = new JButton("Rescan");

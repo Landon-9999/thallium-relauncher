@@ -17,7 +17,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
 public class ForgePatchTransformer implements RfbClassTransformer {
 
-    final Logger logger = LogManager.getLogger("Lwjgl3ifyForgePatches");
+    final Logger logger = LogManager.getLogger("Thallium Relauncher/Forge Patches");
 
     @Override
     public @NotNull String id() {

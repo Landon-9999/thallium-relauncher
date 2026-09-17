@@ -18,6 +18,7 @@ import com.google.gson.JsonParser;
 public class RelauncherConfig {
 
     private static final int CURRENT_CONFIG_VERSION = 2;
+    private static final String CONFIG_FILE = "thalliumrelauncher.json";
 
     public enum GCOption {
 
@@ -137,12 +138,12 @@ public class RelauncherConfig {
 
     public static void load() {
         final Path gamePath = (Launch.minecraftHome == null) ? Paths.get(".") : Launch.minecraftHome.toPath();
-        final Path earlyConfigPath = gamePath.resolve("config")
-            .resolve("lwjgl3ify-relauncher.json");
+        final Path configPath = gamePath.resolve("config")
+            .resolve(CONFIG_FILE);
 
-        if (Files.exists(earlyConfigPath)) {
+        if (Files.exists(configPath)) {
             try {
-                final String configContents = new String(Files.readAllBytes(earlyConfigPath), StandardCharsets.UTF_8);
+                final String configContents = new String(Files.readAllBytes(configPath), StandardCharsets.UTF_8);
                 JsonObject stored = new JsonParser().parse(configContents)
                     .getAsJsonObject();
                 config = gson.fromJson(configContents, ConfigObject.class);
@@ -167,13 +168,13 @@ public class RelauncherConfig {
 
     public static void save() {
         final Path gamePath = (Launch.minecraftHome == null) ? Paths.get(".") : Launch.minecraftHome.toPath();
-        final Path earlyConfigPath = gamePath.resolve("config")
-            .resolve("lwjgl3ify-relauncher.json");
+        final Path configPath = gamePath.resolve("config")
+            .resolve(CONFIG_FILE);
 
         final String jsonCfg = gson.toJson(config);
         try {
-            Files.createDirectories(earlyConfigPath.getParent());
-            Files.write(earlyConfigPath, jsonCfg.getBytes(StandardCharsets.UTF_8));
+            Files.createDirectories(configPath.getParent());
+            Files.write(configPath, jsonCfg.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new RuntimeException(e);
         }

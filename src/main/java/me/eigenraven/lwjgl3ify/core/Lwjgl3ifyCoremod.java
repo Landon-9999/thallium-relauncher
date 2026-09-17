@@ -16,7 +16,7 @@ import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 @IFMLLoadingPlugin.SortingIndex(Integer.MAX_VALUE - 2)
 public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
 
-    public static final Logger LOGGER = LogManager.getLogger("lwjgl3ify");
+    public static final Logger LOGGER = LogManager.getLogger("Thallium Relauncher/Coremod");
 
     public Lwjgl3ifyCoremod() {
         try {

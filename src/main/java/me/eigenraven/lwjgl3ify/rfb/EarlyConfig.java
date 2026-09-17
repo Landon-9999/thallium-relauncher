@@ -89,7 +89,7 @@ public class EarlyConfig {
 
         final Path gamePath = RetroFuturaBootstrap.API.gameDirectory();
         final Path earlyConfigPath = gamePath.resolve("config")
-            .resolve("lwjgl3ify-early.json");
+            .resolve("thalliumrelauncher-early.json");
         final Gson gson = new GsonBuilder().disableJdkUnsafe()
             .setPrettyPrinting()
             .create();
