@@ -89,16 +89,21 @@ public final class SwtSettingsBridge {
                                 response,
                                 JvmLocator.detectJavaInstalls(candidates),
                                 values.getProperty("java.selected"));
+                        } else if ("dismissMemoryTip".equals(action)) {
+                            config.showMemoryTips = false;
+                            RelauncherConfig.save();
                         } else {
                             RelauncherConfig.ConfigObject updated = new RelauncherConfig.ConfigObject();
                             apply(snapshot(config), updated);
                             apply(values, updated);
-                            if (updated.minMemoryMB < 1 || updated.maxMemoryMB < updated.minMemoryMB) {
-                                throw new IllegalArgumentException(
-                                    "Maximum memory must be at least the minimum memory.");
-                            }
                             if ("preview".equals(action)) {
-                                response.setProperty("preview", String.join("\n", updated.toJvmArgs()));
+                                JvmFlags.EffectiveArguments effective = updated.effectiveJvmArguments();
+                                String preview = String.join("\n", effective.arguments);
+                                if (!effective.ignoredOptions.isEmpty()) {
+                                    preview += "\n\nIgnored managed custom options: "
+                                        + String.join(" ", effective.ignoredOptions);
+                                }
+                                response.setProperty("preview", preview);
                             } else if ("run".equals(action) || "save".equals(action)) {
                                 List<Path> valid = JvmLocator
                                     .detectJavaInstalls(Arrays.asList(updated.javaInstallationsCache));
@@ -133,7 +138,7 @@ public final class SwtSettingsBridge {
             return false;
         } catch (Exception | LinkageError failure) {
             Relauncher.logger.warn("SWT settings unavailable", failure);
-            return opened ? false : null;
+            return null;
         } finally {
             if (helper != null && helper.isAlive()) {
                 helper.destroyForcibly();
@@ -203,12 +208,24 @@ public final class SwtSettingsBridge {
     }
 
     private static void setInstalls(Properties values, List<Path> installs, String selected) {
-        try { selected = java.nio.file.Paths.get(selected).toRealPath().toString(); } catch (Exception ignored) {}
+        try {
+            selected = JvmLocator.resolveExecutable(java.nio.file.Paths.get(selected))
+                .toString();
+        } catch (Exception ignored) {}
         final String selection = selected;
         values.setProperty("java.count", Integer.toString(installs.size()));
         for (int i = 0; i < installs.size(); i++) {
-            values.setProperty("java." + i, installs.get(i).toString());
+            values.setProperty(
+                "java." + i,
+                installs.get(i)
+                    .toString());
             values.setProperty("java.label." + i, JvmLocator.installationLabel(installs.get(i)));
+            values.setProperty(
+                "java.major." + i,
+                Integer.toString(
+                    JvmLocator.javaMajor(
+                        installs.get(i)
+                            .toString())));
         }
         values.setProperty(
             "java.selected",

@@ -10,6 +10,8 @@ def platforms = [
 sourceSets.create('startupDialog')
 dependencies.add('startupDialogCompileOnly', "org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64:${swtVersion}") { transitive = false }
 tasks.named('compileStartupDialogJava', JavaCompile) {
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/JvmFlags.java'
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SystemMemory.java'
     javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
     options.release = 17
     options.compilerArgs = ['-proc:none']

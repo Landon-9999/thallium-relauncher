@@ -257,7 +257,8 @@ public class Relauncher {
         } else {
             if (SystemUtils.IS_OS_MAC) bootstrapCmd.add("-XstartOnFirstThread");
             bootstrapCmd.add("-Xms16M");
-            bootstrapCmd.add("-Xmx256M");
+            bootstrapCmd.add("-Xmx128M");
+            bootstrapCmd.add("-XX:+UseSerialGC");
             bootstrapCmd.add("-cp");
             bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + myJarPath);
             bootstrapCmd.add("me.eigenraven.lwjgl3ify.relauncherstub.RelauncherStubMain");
@@ -269,17 +270,19 @@ public class Relauncher {
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
         if (!RelauncherConfig.config.forwardLogs && System.getenv("WAYLAND_DISPLAY") != null) {
-            pb.environment().put("GDK_BACKEND", "wayland");
+            pb.environment()
+                .put("GDK_BACKEND", "wayland");
         }
         if (RelauncherConfig.config.forwardLogs) {
             final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
             if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
-                final String existingPreload = pb.environment().get("LD_PRELOAD");
-                pb.environment().put(
-                    "LD_PRELOAD",
-                    StringUtils.isBlank(existingPreload)
-                        ? renderDocLibrary
-                        : renderDocLibrary + File.pathSeparator + existingPreload);
+                final String existingPreload = pb.environment()
+                    .get("LD_PRELOAD");
+                pb.environment()
+                    .put(
+                        "LD_PRELOAD",
+                        StringUtils.isBlank(existingPreload) ? renderDocLibrary
+                            : renderDocLibrary + File.pathSeparator + existingPreload);
             }
         }
         pb.inheritIO();

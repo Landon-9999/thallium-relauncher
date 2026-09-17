@@ -9,6 +9,7 @@ import java.util.ListResourceBundle;
 public class TranslationsBundle extends ListResourceBundle {
 
     public static final String KEY_CANCEL = "cancel";
+    public static final String KEY_SAVE = "save";
 
     public static final String KEY_PROGRESS_DOWNLOADING_HEADER = "progressDownloading";
 
@@ -44,20 +45,21 @@ public class TranslationsBundle extends ListResourceBundle {
         return new Object[][] {
             // spotless:off
             { KEY_CANCEL, "Cancel" },
+            { KEY_SAVE, "Save and close" },
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading lwjgl3ify libraries..." },
 
-            { KEY_SETTINGS_HEADER, "Lwjgl3ify Modern Java Relaunch Settings" },
+            { KEY_SETTINGS_HEADER, "Lwjgl3ify launch settings" },
             { KEY_REFRESH, "Refresh" },
-            { KEY_ADD_JAVA, "Add" },
-            { KEY_RUN_GAME, "Run" },
-            { KEY_JAVA_EXECUTABLE, "Java executable: " },
+            { KEY_ADD_JAVA, "Add Java..." },
+            { KEY_RUN_GAME, "Launch" },
+            { KEY_JAVA_EXECUTABLE, "Java installation (21+ required, Corretto 25 recommended)" },
             { KEY_MIN_MOD_JAVA, "Minimum Java version required by your mods: %s" },
             { KEY_TAB_BASIC, "Basic" },
             { KEY_TAB_ADVANCED, "Advanced" },
             { KEY_JAVA_OPTIONS, "Java options: " },
-            { KEY_MIN_MEMORY_MB, "Min memory [MB]" },
-            { KEY_MAX_MEMORY_MB, "Max memory [MB]" },
-            { KEY_GARBAGE_COLLECTOR, "Garbage collector" },
+            { KEY_MIN_MEMORY_MB, "Starting memory (MiB)" },
+            { KEY_MAX_MEMORY_MB, "Maximum memory (MiB)" },
+            { KEY_GARBAGE_COLLECTOR, "Manual garbage collector" },
             { KEY_CUSTOM_OPTIONS, "Custom options" },
             { KEY_SKIP_IN_FUTURE, "Skip the settings window in the future" },
 

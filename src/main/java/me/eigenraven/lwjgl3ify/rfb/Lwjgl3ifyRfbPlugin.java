@@ -3,7 +3,6 @@ package me.eigenraven.lwjgl3ify.rfb;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 
-
 import net.minecraft.launchwrapper.Launch;
 
 import org.jetbrains.annotations.NotNull;
@@ -64,9 +63,11 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         String gate = System.getenv("LWJGL3IFY_CONSOLE_GATE");
         if (gate == null) return;
         try {
-            java.nio.file.Files.write(java.nio.file.Paths.get(gate), state.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            java.nio.file.Files
+                .write(java.nio.file.Paths.get(gate), state.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         } catch (java.io.IOException failure) {
-            org.apache.logging.log4j.LogManager.getLogger("lwjgl3ify").warn("Could not signal startup console", failure);
+            org.apache.logging.log4j.LogManager.getLogger("lwjgl3ify")
+                .warn("Could not signal startup console", failure);
         }
     }
 

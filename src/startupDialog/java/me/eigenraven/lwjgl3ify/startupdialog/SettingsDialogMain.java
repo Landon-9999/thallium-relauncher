@@ -5,9 +5,16 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+
+import me.eigenraven.lwjgl3ify.relauncher.JvmFlags;
+import me.eigenraven.lwjgl3ify.relauncher.SystemMemory;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.layout.GridData;
@@ -20,21 +27,44 @@ public final class SettingsDialogMain {
     private final Properties values;
     private final Map<String, Button> flags = new LinkedHashMap<>();
     private Shell shell;
+    private org.eclipse.swt.custom.ScrolledComposite basicScroll;
+    private Composite basicContent;
     private Combo java;
     private final java.util.List<String> javaPaths = new java.util.ArrayList<>();
     private Combo gc;
+    private Button recommended;
+    private final Map<String, Integer> javaVersions = new LinkedHashMap<>();
     private Spinner minimum;
     private Spinner maximum;
-    private Combo memoryPreset;
+    private Scale maximumSlider;
+    private Label maximumValue;
+    private Label systemMemory;
+    private Canvas memoryMeter;
+    private Label allocationEstimate;
+    private Label modpackRecommendation;
+    private long maximumAllocation;
+    private int allocationWarningLevel;
+    private String allocationWarningMessage = "";
+    private SystemMemory memorySnapshot;
     private Label guidance;
     private Composite guidancePanel;
     private Label guidanceIcon;
     private Label guidanceHeading;
+    private Button dismissMemoryTip;
     private org.eclipse.swt.graphics.Color warningBackground;
     private org.eclipse.swt.graphics.Color warningForeground;
+    private org.eclipse.swt.graphics.Color criticalBackground;
+    private org.eclipse.swt.graphics.Color criticalForeground;
+    private Button refresh;
+    private Button addJava;
+    private Button preview;
+    private Button save;
     private Button run;
+    private Label customLabel;
     private Text custom;
     private Label status;
+    private String requestError = "";
+    private boolean settingsValid;
     private boolean pending;
 
     private SettingsDialogMain(Path directory) throws Exception {
@@ -54,21 +84,18 @@ public final class SettingsDialogMain {
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
-            shell = new Shell(display, SWT.DIALOG_TRIM);
+            shell = new Shell(display, SWT.DIALOG_TRIM | SWT.RESIZE);
             shell.setText(label("settingsHeader"));
             shell.setLayout(layout(1, 24));
-            Label heading = new Label(shell, SWT.WRAP);
-            heading.setText(String.format(label("minModJava"), 21));
-            heading.setLayoutData(fill());
             TabFolder tabs = new TabFolder(shell, SWT.NONE);
             tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-            Composite basic = tab(tabs, "tabBasic", 3);
+            Composite basic = scrollingTab(tabs, "tabBasic", 3);
             textLabel(basic, "javaExecutable", 3);
             java = new Combo(basic, SWT.READ_ONLY);
             java.setLayoutData(fill());
             updateInstalls(values);
-            button(basic, "refresh", () -> request("refresh"));
-            button(basic, "addJava", () -> {
+            refresh = button(basic, "refresh", () -> request("refresh"));
+            addJava = button(basic, "addJava", () -> {
                 FileDialog picker = new FileDialog(shell, SWT.OPEN);
                 picker.setText(label("javaExecutable"));
                 String path = picker.open();
@@ -81,84 +108,183 @@ public final class SettingsDialogMain {
                     request("refresh");
                 }
             });
-            textLabel(basic, "Initial heap (-Xms, MiB)", 1);
-            minimum = memory(basic, "minMemoryMB");
-            textLabel(basic, "Maximum heap (-Xmx, MiB)", 1);
-            maximum = memory(basic, "maxMemoryMB");
-            textLabel(basic, "Maximum-memory preset", 1);
-            memoryPreset = new Combo(basic, SWT.READ_ONLY);
-            memoryPreset.setItems("Custom", "2 GiB", "4 GiB", "6 GiB", "8 GiB", "12 GiB", "16 GiB", "24 GiB", "32 GiB");
-            memoryPreset.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
-            memoryPreset.addListener(SWT.Selection, event -> {
-                int index = memoryPreset.getSelectionIndex();
-                if (index > 0) maximum.setSelection(new int[] { 2, 4, 6, 8, 12, 16, 24, 32 }[index - 1] * 1024);
-                updateGuidance();
+            Composite memoryControls = new Composite(basic, SWT.NONE);
+            memoryControls.setLayout(layout(3, 0));
+            memoryControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
+            Label maximumLabel = textLabel(memoryControls, "Maximum memory", 1);
+            maximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            maximumSlider = new Scale(memoryControls, SWT.HORIZONTAL);
+            maximumSlider.setMinimum(2);
+            maximumSlider.setMaximum(64);
+            maximumSlider.setIncrement(1);
+            maximumSlider.setPageIncrement(2);
+            GridData sliderData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
+            sliderData.widthHint = 280;
+            maximumSlider.setLayoutData(sliderData);
+            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. Exact values are available in Advanced.");
+            maximumValue = textLabel(memoryControls, "", 1);
+            maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            maximumSlider.addListener(SWT.Selection, event -> {
+                maximum.setSelection(maximumSlider.getSelection() * 512);
+                settingsChanged();
             });
-            textLabel(
-                basic,
-                "1 GiB = 1024 MiB. Xms is the starting heap; Xmx is its limit, not total game RAM.\nLeave memory for the OS, other apps, and Minecraft's native allocations.",
-                3);
-            textLabel(basic, "garbageCollector", 1);
-            gc = new Combo(basic, SWT.READ_ONLY);
+            systemMemory = textLabel(basic, "", 3);
+            memoryMeter = new Canvas(basic, SWT.DOUBLE_BUFFERED);
+            GridData meterData = new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1);
+            meterData.heightHint = 16;
+            memoryMeter.setLayoutData(meterData);
+            org.eclipse.swt.graphics.Color usedColor = new org.eclipse.swt.graphics.Color(display, 59, 130, 246);
+            org.eclipse.swt.graphics.Color allocationColor = new org.eclipse.swt.graphics.Color(display, 245, 158, 11);
+            org.eclipse.swt.graphics.Color overallocatedColor = new org.eclipse.swt.graphics.Color(display, 239, 68, 68);
+            org.eclipse.swt.graphics.Color remainingColor = new org.eclipse.swt.graphics.Color(display, 148, 148, 148);
+            memoryMeter.addDisposeListener(event -> {
+                usedColor.dispose();
+                allocationColor.dispose();
+                overallocatedColor.dispose();
+                remainingColor.dispose();
+            });
+            memoryMeter.addPaintListener(event -> {
+                org.eclipse.swt.graphics.Rectangle area = memoryMeter.getClientArea();
+                event.gc.setBackground(display.getSystemColor(SWT.COLOR_WIDGET_BACKGROUND));
+                event.gc.fillRectangle(area);
+                if (memorySnapshot == null || memorySnapshot.total <= 0 || memorySnapshot.available < 0) return;
+                int used = area.width * memorySnapshot.usedPercent() / 100;
+                int allocated = area.width * memorySnapshot.allocationEndPercent(maximumAllocation) / 100;
+                event.gc.setBackground(usedColor);
+                event.gc.fillRectangle(0, 0, used, area.height);
+                event.gc.setBackground(memorySnapshot.remainingAfterAllocation(maximumAllocation) < 0 ? overallocatedColor : allocationColor);
+                event.gc.fillRectangle(used, 0, allocated - used, area.height);
+                event.gc.setBackground(remainingColor);
+                event.gc.fillRectangle(allocated, 0, area.width - allocated, area.height);
+            });
+            allocationEstimate = textLabel(basic, "", 3);
+            modpackRecommendation = textLabel(basic, "", 3);
+            modpackRecommendation.setVisible(false);
+            ((GridData) modpackRecommendation.getLayoutData()).exclude = true;
+            recommended = new Button(basic, SWT.CHECK);
+            recommended.setText("Use recommended JVM flags");
+            recommended.setSelection(Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags", "true")));
+            recommended.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+            flags.put("useRecommendedJvmFlags", recommended);
+            recommended.addListener(SWT.Selection, event -> {
+                if (!recommended.getSelection()) {
+                    MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                    warning.setText("Override recommended JVM flags");
+                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection and custom options?");
+                    if (warning.open() != SWT.YES) recommended.setSelection(true);
+                }
+                settingsChanged();
+            });
+            Composite advanced = tab(tabs, "tabAdvanced", 1);
+            Composite startingMemory = new Composite(advanced, SWT.NONE);
+            startingMemory.setLayout(layout(4, 0));
+            startingMemory.setLayoutData(fill());
+            String startingTip = "Memory Java starts with. It can grow up to Maximum memory as needed.\nYou usually don't need to make these values equal. 1024 MiB = 1 GiB.";
+            Label startingLabel = textLabel(startingMemory, "Starting memory (MiB)", 1);
+            startingLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            startingLabel.setToolTipText(startingTip);
+            minimum = memory(startingMemory, "minMemoryMB");
+            GridData minimumData = (GridData) minimum.getLayoutData();
+            minimumData.widthHint = 110;
+            minimumData.grabExcessHorizontalSpace = false;
+            minimumData.horizontalSpan = 1;
+            minimum.setToolTipText(startingTip);
+            String maximumTip = "The most memory Java can use for game objects. Minecraft also uses memory outside this limit.\nLeave room for your operating system and other apps. 1024 MiB = 1 GiB.";
+            Label advancedMaximumLabel = textLabel(startingMemory, "Maximum memory (MiB)", 1);
+            advancedMaximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            advancedMaximumLabel.setToolTipText(maximumTip);
+            maximum = memory(startingMemory, "maxMemoryMB");
+            GridData maximumData = (GridData) maximum.getLayoutData();
+            maximumData.widthHint = 110;
+            maximumData.grabExcessHorizontalSpace = false;
+            maximumData.horizontalSpan = 1;
+            maximum.setToolTipText(maximumTip);
+            updateSystemMemory();
+            Composite collectorRow = new Composite(advanced, SWT.NONE);
+            collectorRow.setLayout(layout(2, 0));
+            collectorRow.setLayoutData(fill());
+            Label collectorLabel = textLabel(collectorRow, "Manual garbage collector", 1);
+            collectorLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            gc = new Combo(collectorRow, SWT.READ_ONLY);
             gc.setItems("G1GC", "ZGC", "Shenandoah", "GenerationalZGC", "GenerationalShenandoah", "Custom");
             gc.select(Math.max(0, gc.indexOf(values.getProperty("garbageCollector", "G1GC"))));
-            GridData gcData = fill();
-            gcData.horizontalSpan = 2;
-            gc.setLayoutData(gcData);
-            textLabel(
-                basic,
-                "Preferred for this setup: Generational ZGC on Java 21–24; Generational Shenandoah on Java 25+.\nShenandoah must be included in your Java build. Existing GC selections are not changed automatically.",
-                3);
-            Composite advanced = tab(tabs, "tabAdvanced", 1);
-            textLabel(advanced, "customOptions", 1);
-            custom = new Text(advanced, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
+            GridData collectorData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
+            collectorData.widthHint = 220;
+            gc.setLayoutData(collectorData);
+            gc.setToolTipText("Turn off Use recommended JVM flags on the Basic tab to choose your own collector.");
+            customLabel = textLabel(advanced, "customOptions", 1);
+            org.eclipse.swt.custom.SashForm optionsSplit = new org.eclipse.swt.custom.SashForm(advanced, SWT.VERTICAL | SWT.SMOOTH);
+            GridData optionsData = new GridData(SWT.FILL, SWT.FILL, true, true);
+            optionsData.heightHint = 380;
+            optionsSplit.setLayoutData(optionsData);
+            optionsSplit.setSashWidth(8);
+            optionsSplit.setToolTipText("Drag the divider below Custom options to resize the box.");
+            custom = new Text(optionsSplit, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             custom.setText(values.getProperty("customOptions", ""));
-            GridData customData = new GridData(SWT.FILL, SWT.FILL, true, false);
-            customData.heightHint = 60;
-            custom.setLayoutData(customData);
+            custom.setToolTipText("Drag the divider below this box to change its height.");
+            org.eclipse.swt.custom.ScrolledComposite optionsScroll = new org.eclipse.swt.custom.ScrolledComposite(optionsSplit, SWT.V_SCROLL);
+            optionsScroll.setExpandHorizontal(true);
+            optionsScroll.setExpandVertical(true);
+            Composite advancedFlags = new Composite(optionsScroll, SWT.NONE);
+            advancedFlags.setLayout(layout(2, 0));
+            optionsScroll.setContent(advancedFlags);
+            optionsSplit.setWeights(60, 40);
             warningBackground = new org.eclipse.swt.graphics.Color(display, 255, 243, 214);
             warningForeground = new org.eclipse.swt.graphics.Color(display, 91, 57, 0);
+            criticalBackground = new org.eclipse.swt.graphics.Color(display, 255, 229, 229);
+            criticalForeground = new org.eclipse.swt.graphics.Color(display, 139, 0, 0);
             guidancePanel = new Composite(basic, SWT.NONE);
-            guidancePanel.setLayout(layout(2, 14));
+            guidancePanel.setLayout(layout(3, 14));
             guidancePanel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             guidanceIcon = new Label(guidancePanel, SWT.NONE);
             guidanceIcon.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, false, false, 1, 2));
             guidanceHeading = new Label(guidancePanel, SWT.NONE);
             guidanceHeading.setLayoutData(fill());
+            dismissMemoryTip = button(guidancePanel, "Dismiss tip", () -> {
+                if (pending) return;
+                values.setProperty("showMemoryTips", "false");
+                updateGuidance();
+                request("dismissMemoryTip");
+            });
+            dismissMemoryTip.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false, false));
             org.eclipse.swt.graphics.FontData[] headingData = guidanceHeading.getFont().getFontData();
             for (org.eclipse.swt.graphics.FontData data : headingData) data.setStyle(SWT.BOLD);
             org.eclipse.swt.graphics.Font headingFont = new org.eclipse.swt.graphics.Font(display, headingData);
             guidanceHeading.setFont(headingFont);
             guidance = new Label(guidancePanel, SWT.WRAP);
-            guidance.setLayoutData(fill());
+            guidance.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
             shell.addListener(SWT.Dispose, event -> {
                 headingFont.dispose();
                 warningBackground.dispose();
                 warningForeground.dispose();
+                criticalBackground.dispose();
+                criticalForeground.dispose();
             });
-            minimum.addListener(SWT.Modify, event -> updateGuidance());
-            maximum.addListener(SWT.Modify, event -> updateGuidance());
-            gc.addListener(SWT.Selection, event -> updateGuidance());
-            java.addListener(SWT.Selection, event -> updateGuidance());
-            custom.addListener(SWT.Modify, event -> updateGuidance());
-            flag(advanced, "forwardLogs", "forwardLogs");
-            flag(advanced, "showLogWindow", "showLogWindow");
-            flag(advanced, "allowDebugger", "allowDebugger");
-            flag(advanced, "waitForDebugger", "waitForDebugger");
-            flag(advanced, "mixinDebug", "mixinDebug");
-            flag(advanced, "mixinDebugExport", "mixinExportClasses");
-            flag(advanced, "mixinDebugCount", "mixinCountInjections");
-            flag(advanced, "fmlDebugAts", "fmlDebugAT");
-            flag(advanced, "rfbDumpClasses", "rfbDumpClasses");
-            flag(advanced, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
+            minimum.addListener(SWT.Modify, event -> settingsChanged());
+            maximum.addListener(SWT.Modify, event -> settingsChanged());
+            gc.addListener(SWT.Selection, event -> settingsChanged());
+            java.addListener(SWT.Selection, event -> settingsChanged());
+            custom.addListener(SWT.Modify, event -> settingsChanged());
+            flag(advancedFlags, "forwardLogs", "forwardLogs");
+            flag(advancedFlags, "showLogWindow", "showLogWindow");
+            flag(advancedFlags, "allowDebugger", "allowDebugger");
+            flag(advancedFlags, "waitForDebugger", "waitForDebugger");
+            flag(advancedFlags, "mixinDebug", "mixinDebug");
+            flag(advancedFlags, "mixinDebugExport", "mixinExportClasses");
+            flag(advancedFlags, "mixinDebugCount", "mixinCountInjections");
+            flag(advancedFlags, "fmlDebugAts", "fmlDebugAT");
+            flag(advancedFlags, "rfbDumpClasses", "rfbDumpClasses");
+            flag(advancedFlags, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
+            optionsScroll.setMinSize(advancedFlags.computeSize(SWT.DEFAULT, SWT.DEFAULT));
             status = new Label(shell, SWT.WRAP);
             GridData statusData = fill();
             statusData.heightHint = 36;
             status.setLayoutData(statusData);
             Composite actions = new Composite(shell, SWT.NONE);
-            actions.setLayout(layout(3, 0));
+            actions.setLayout(layout(4, 0));
             actions.setLayoutData(fill());
-            button(actions, "previewJavaOpts", () -> request("preview"));
+            preview = button(actions, "previewJavaOpts", () -> request("preview"));
+            save = button(actions, "save", () -> request("save"));
             Button cancel = button(actions, "cancel", shell::dispose);
             cancel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, true, false));
             run = button(actions, "runGame", () -> request("run"));
@@ -167,11 +293,11 @@ public final class SettingsDialogMain {
             run.setLayoutData(runData);
             shell.setDefaultButton(run);
             updateGuidance();
-            shell.addListener(SWT.Close, event -> {
-                event.doit = false;
-                request("save");
-            });
-            shell.setSize(760, shell.computeSize(760, SWT.DEFAULT).y);
+            updateBasicScroll();
+            org.eclipse.swt.graphics.Rectangle workArea = shell.getMonitor().getClientArea();
+            int preferredHeight = shell.computeSize(760, SWT.DEFAULT).y;
+            shell.setSize(Math.min(760, workArea.width), Math.min(preferredHeight, workArea.height - 48));
+            shell.setMinimumSize(Math.min(640, workArea.width), Math.min(520, workArea.height));
             shell.open();
             Files.write(directory.resolve("ready"), new byte[0]);
             System.out.println(
@@ -188,13 +314,23 @@ public final class SettingsDialogMain {
 
     private void request(String action) {
         if (pending) return;
-        if ("run".equals(action) && SettingsAdvice.highHeapWarning(maximum.getSelection(), gc.getText())) {
-            MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
-            warning.setText("High heap allocation");
-            warning.setMessage("Xmx is above 8 GiB without ZGC or Shenandoah selected.\n\nPreferred: Generational ZGC on Java 21–24, or Generational Shenandoah on Java 25+.\n\nRun with these settings anyway?");
-            if (warning.open() != SWT.YES) return;
-        }
+        requestError = "";
         try {
+            JvmFlags.EffectiveArguments effective = "run".equals(action) || "preview".equals(action)
+                || "save".equals(action) ? effectiveArguments() : null;
+            if ("run".equals(action)) {
+                List<String> confirmations = new ArrayList<>();
+                if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector))
+                    confirmations.add("Maximum memory is above 8 GB without ZGC or Shenandoah.");
+                if (allocationWarningLevel == 2)
+                    confirmations.add("Maximum memory plus estimated overhead exceeds usable system RAM.");
+                if (!confirmations.isEmpty()) {
+                MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                    warning.setText("Review memory settings");
+                    warning.setMessage(String.join("\n", confirmations) + "\n\nRun with these settings anyway?");
+                if (warning.open() != SWT.YES) return;
+                }
+            }
             values.setProperty("action", action);
             values.setProperty("java.count", Integer.toString(java.getItemCount()));
             for (int i = 0; i < javaPaths.size(); i++) values.setProperty("java." + i, javaPaths.get(i));
@@ -210,34 +346,127 @@ public final class SettingsDialogMain {
             }
             Files.move(temporary, directory.resolve("request"), StandardCopyOption.REPLACE_EXISTING);
             pending = true;
-            status.setText("");
+            status.setText(pendingMessage(action));
+            updateActionButtons();
         } catch (Exception failure) {
-            status.setText(failure.toString());
+            requestError = failure.getMessage() == null ? failure.toString() : failure.getMessage();
+            status.setText("");
+            updateGuidance();
         }
     }
 
     private void updateGuidance() {
         if (java != null) java.setToolTipText(selectedJavaPath().isEmpty() ? null : selectedJavaPath());
         if (guidance == null) return;
-        int max = maximum.getSelection();
-        String preset = max % 1024 == 0 ? (max / 1024) + " GiB" : "Custom";
-        memoryPreset.select(Math.max(0, memoryPreset.indexOf(preset)));
-        guidance.setText(SettingsAdvice.describe(minimum.getSelection(), max, gc.getText(), custom.getText()).replace("WARNING: ", ""));
-        boolean warning = SettingsAdvice.highHeapWarning(max, gc.getText()) || minimum.getSelection() > max;
-        guidanceHeading.setText(warning ? "Warning" : "Memory");
-        guidanceIcon.setImage(shell.getDisplay().getSystemImage(warning ? SWT.ICON_WARNING : SWT.ICON_INFORMATION));
-        org.eclipse.swt.graphics.Color background = warning ? warningBackground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND);
-        org.eclipse.swt.graphics.Color foreground = warning ? warningForeground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_FOREGROUND);
+        updateAllocationWarning();
+        boolean automatic = recommended.getSelection();
+        gc.setEnabled(!automatic);
+        customLabel.setEnabled(!automatic);
+        custom.setEnabled(!automatic);
+        int recommendedMinimum = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
+        modpackRecommendation.setText(SystemMemory.modpackRecommendation(recommendedMinimum));
+        modpackRecommendation.setVisible(recommendedMinimum > 0);
+        ((GridData) modpackRecommendation.getLayoutData()).exclude = recommendedMinimum <= 0;
+        updateMaximumSlider();
+        JvmFlags.EffectiveArguments effective;
+        try {
+            effective = effectiveArguments();
+        } catch (IllegalArgumentException failure) {
+            settingsValid = false;
+            showGuidance(2, "Invalid settings", failure.getMessage(), false);
+            updateActionButtons();
+            updateBasicScroll();
+            return;
+        }
+        settingsValid = true;
+        boolean belowRecommendation = recommendedMinimum > 0 && effective.maximumMiB() < recommendedMinimum;
+        List<String> warnings = new ArrayList<>();
+        int warningLevel = allocationWarningLevel;
+        if (!allocationWarningMessage.isEmpty()) warnings.add(allocationWarningMessage);
+        if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector)) {
+            warnings.add(
+                "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21-24 or Generational Shenandoah on Java 25+, or lower Maximum memory.");
+            warningLevel = Math.max(warningLevel, 1);
+        }
+        if (!effective.ignoredOptions.isEmpty()) {
+            warnings.add("Recommended settings ignore these custom flags: " + String.join(" ", effective.ignoredOptions));
+            warningLevel = Math.max(warningLevel, 1);
+        }
+        if (belowRecommendation) {
+            warnings.add("Maximum memory is below this modpack's recommendation.");
+            warningLevel = Math.max(warningLevel, 1);
+        }
+        if (!requestError.isEmpty()) {
+            showGuidance(2, "Could not apply settings", requestError, false);
+        } else if (!warnings.isEmpty()) {
+            String message = warnings.size() == 1 ? warnings.get(0) : "• " + String.join("\n• ", warnings);
+            showGuidance(warningLevel, warnings.size() == 1 ? "Warning" : "Warnings", message, false);
+        } else if (Boolean.parseBoolean(values.getProperty("showMemoryTips", "true"))) {
+            showGuidance(
+                0,
+                "Memory tip",
+                "More memory isn't always faster. Raise Maximum memory only when your modpack needs it.",
+                true);
+        } else {
+            hideGuidance();
+        }
+        updateActionButtons();
+        updateBasicScroll();
+    }
+
+    private void showGuidance(int level, String heading, String message, boolean dismissible) {
+        guidance.setText(message);
+        guidanceHeading.setText(heading);
+        guidanceIcon.setImage(
+            shell.getDisplay()
+                .getSystemImage(level == 2 ? SWT.ICON_ERROR : level == 1 ? SWT.ICON_WARNING : SWT.ICON_INFORMATION));
+        org.eclipse.swt.graphics.Color background = level == 2 ? criticalBackground
+            : level == 1 ? warningBackground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND);
+        org.eclipse.swt.graphics.Color foreground = level == 2 ? criticalForeground
+            : level == 1 ? warningForeground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_FOREGROUND);
         guidancePanel.setBackground(background);
         for (Control control : guidancePanel.getChildren()) {
             control.setBackground(background);
             control.setForeground(foreground);
         }
-        if (shell.isVisible()) {
-            shell.setSize(shell.getSize().x, shell.computeSize(shell.getSize().x, SWT.DEFAULT).y);
-            shell.layout(true, true);
-        }
-        if (run != null) run.setEnabled(minimum.getSelection() <= max && java.getSelectionIndex() >= 0);
+        guidancePanel.setVisible(true);
+        ((GridData) guidancePanel.getLayoutData()).exclude = false;
+        dismissMemoryTip.setVisible(dismissible);
+        ((GridData) dismissMemoryTip.getLayoutData()).exclude = !dismissible;
+        if (shell.isVisible()) shell.layout(true, true);
+    }
+
+    private void hideGuidance() {
+        guidancePanel.setVisible(false);
+        ((GridData) guidancePanel.getLayoutData()).exclude = true;
+        if (shell.isVisible()) shell.layout(true, true);
+    }
+
+    private void updateSystemMemory() {
+        if (shell.isDisposed()) return;
+        SystemMemory memory = SystemMemory.read();
+        memorySnapshot = memory;
+        systemMemory.setText(memory.description());
+        systemMemory.setToolTipText(memory.tooltip());
+        memoryMeter.setEnabled(memory.total > 0 && memory.available >= 0);
+        memoryMeter.setToolTipText(memory.allocationTooltip());
+        allocationEstimate.setToolTipText(memory.allocationTooltip());
+        if (guidance == null) updateAllocationWarning();
+        else updateGuidance();
+        shell.getDisplay().timerExec(2000, this::updateSystemMemory);
+    }
+
+    private void updateAllocationWarning() {
+        if (memorySnapshot == null || warningBackground == null) return;
+        long maximumBytes = maximum.getSelection() * 1024L * 1024;
+        try {
+            maximumBytes = effectiveArguments().maximumBytes;
+        } catch (IllegalArgumentException ignored) {}
+        maximumAllocation = maximumBytes;
+        allocationEstimate.setText(memorySnapshot.allocationDescription(maximumBytes));
+        memoryMeter.redraw();
+        allocationWarningLevel = memorySnapshot.allocationWarningLevel(maximumBytes);
+        allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes).replace("Warning: ", "");
     }
 
     private void poll() {
@@ -249,7 +478,8 @@ public final class SettingsDialogMain {
                 Files.delete(response);
                 pending = false;
                 if (result.containsKey("java.count")) updateInstalls(result);
-                if (result.containsKey("error")) status.setText(result.getProperty("error"));
+                requestError = result.getProperty("error", "");
+                status.setText("");
                 if (result.containsKey("preview")) {
                     Shell preview = new Shell(shell, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
                     preview.setText(label("previewJavaOpts"));
@@ -257,7 +487,7 @@ public final class SettingsDialogMain {
                     Text text = new Text(preview, SWT.READ_ONLY | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL | SWT.BORDER);
                     text.setText(result.getProperty("preview"));
                     text.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-                    button(preview, "cancel", preview::dispose);
+                    button(preview, "Close", preview::dispose);
                     preview.setSize(640, 360);
                     preview.open();
                 }
@@ -265,10 +495,13 @@ public final class SettingsDialogMain {
                     shell.dispose();
                     return;
                 }
+                updateGuidance();
             }
         } catch (Exception failure) {
             pending = false;
-            status.setText(failure.toString());
+            requestError = failure.getMessage() == null ? failure.toString() : failure.getMessage();
+            status.setText("");
+            updateGuidance();
         }
         shell.getDisplay()
             .timerExec(100, this::poll);
@@ -277,19 +510,93 @@ public final class SettingsDialogMain {
     private void updateInstalls(Properties source) {
         java.removeAll();
         javaPaths.clear();
+        javaVersions.clear();
         int count = Integer.parseInt(source.getProperty("java.count", "0"));
         for (int i = 0; i < count; i++) {
             String path = source.getProperty("java." + i);
             javaPaths.add(path);
+            javaVersions.put(path, Integer.parseInt(source.getProperty("java.major." + i, "21")));
             java.add(source.getProperty("java.label." + i, "Java installation " + (i + 1)));
         }
         java.select(javaPaths.indexOf(source.getProperty("java.selected", "")));
         updateGuidance();
     }
 
+    private void settingsChanged() {
+        requestError = "";
+        updateGuidance();
+    }
+
+    private void updateActionButtons() {
+        boolean available = !pending;
+        boolean ready = available && settingsValid && java != null && java.getSelectionIndex() >= 0;
+        if (refresh != null) refresh.setEnabled(available);
+        if (addJava != null) addJava.setEnabled(available);
+        if (preview != null) preview.setEnabled(ready);
+        if (save != null) save.setEnabled(ready);
+        if (run != null) run.setEnabled(ready);
+    }
+
+    private void updateMaximumSlider() {
+        int maximumMiB = maximum.getSelection();
+        int halfGigabytes = (int) Math.round(maximumMiB / 512.0);
+        maximumSlider.setSelection(Math.max(maximumSlider.getMinimum(), Math.min(maximumSlider.getMaximum(), halfGigabytes)));
+        boolean exactStep = maximumMiB % 512 == 0 && halfGigabytes >= maximumSlider.getMinimum()
+            && halfGigabytes <= maximumSlider.getMaximum();
+        maximumValue.setText((exactStep ? "" : "Custom: ") + formatGigabytes(maximumMiB));
+        maximumValue.getParent()
+            .layout(true, true);
+    }
+
+    private static String formatGigabytes(int mebibytes) {
+        if (mebibytes % 1024 == 0) return (mebibytes / 1024) + " GB";
+        if (mebibytes % 512 == 0) return String.format(Locale.ROOT, "%.1f GB", mebibytes / 1024.0);
+        return String.format(Locale.ROOT, "%.2f GB", mebibytes / 1024.0);
+    }
+
+    private String pendingMessage(String action) {
+        if ("refresh".equals(action)) return "Refreshing Java installations...";
+        if ("preview".equals(action)) return "Preparing Java options...";
+        if ("save".equals(action)) return "Saving settings...";
+        if ("run".equals(action)) return "Starting Minecraft...";
+        return "Working...";
+    }
+
+    private void updateBasicScroll() {
+        if (basicScroll == null || basicScroll.isDisposed() || basicContent == null || basicContent.isDisposed()) return;
+        int width = basicScroll.getClientArea().width;
+        basicScroll.setMinSize(basicContent.computeSize(width > 0 ? width : 720, SWT.DEFAULT));
+    }
+
     private String selectedJavaPath() {
         int index = java.getSelectionIndex();
         return index >= 0 && index < javaPaths.size() ? javaPaths.get(index) : "";
+    }
+
+    private JvmFlags.EffectiveArguments effectiveArguments() {
+        int major = javaVersions.getOrDefault(selectedJavaPath(), 21);
+        return JvmFlags.resolve(
+            major,
+            minimum.getSelection(),
+            maximum.getSelection(),
+            gc.getText(),
+            recommended.getSelection(),
+            JvmFlags.parseOptions(custom.getText()),
+            Collections.emptyList());
+    }
+
+    private Composite scrollingTab(TabFolder tabs, String key, int columns) {
+        TabItem item = new TabItem(tabs, SWT.NONE);
+        item.setText(label(key));
+        basicScroll = new org.eclipse.swt.custom.ScrolledComposite(tabs, SWT.V_SCROLL);
+        basicScroll.setExpandHorizontal(true);
+        basicScroll.setExpandVertical(true);
+        basicContent = new Composite(basicScroll, SWT.NONE);
+        basicContent.setLayout(layout(columns, 16));
+        basicScroll.setContent(basicContent);
+        basicScroll.addListener(SWT.Resize, event -> updateBasicScroll());
+        item.setControl(basicScroll);
+        return basicContent;
     }
 
     private Composite tab(TabFolder tabs, String key, int columns) {
@@ -301,17 +608,19 @@ public final class SettingsDialogMain {
         return content;
     }
 
-    private void textLabel(Composite parent, String key, int span) {
+    private Label textLabel(Composite parent, String key, int span) {
         Label text = new Label(parent, SWT.WRAP);
         text.setText(label(key));
         text.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, span, 1));
+        return text;
     }
 
     private Spinner memory(Composite parent, String key) {
         Spinner spinner = new Spinner(parent, SWT.BORDER);
         spinner.setMinimum(1);
         spinner.setMaximum(Integer.MAX_VALUE);
-        spinner.setIncrement(256);
+        spinner.setIncrement(128);
+        spinner.setPageIncrement(128);
         spinner.setSelection(Integer.parseInt(values.getProperty(key)));
         spinner.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
         return spinner;

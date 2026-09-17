@@ -6,15 +6,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 import net.minecraft.launchwrapper.Launch;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 public class RelauncherConfig {
+
+    private static final int CURRENT_CONFIG_VERSION = 2;
 
     public enum GCOption {
 
@@ -37,10 +40,14 @@ public class RelauncherConfig {
         public ConfigObject() {}
 
         // Basic
+        public int configVersion = CURRENT_CONFIG_VERSION;
         public String[] javaInstallationsCache = new String[0];
         public int javaInstallation = 0;
-        public int minMemoryMB = 512;
+        public int minMemoryMB = 1024;
         public int maxMemoryMB = 4096;
+        public int recommendedMinMemoryMB = 0;
+        public boolean showMemoryTips = true;
+        public boolean useRecommendedJvmFlags = true;
         public GCOption garbageCollector = GCOption.G1GC;
         public String[] customOptions = new String[0];
         public boolean hideSettingsOnLaunch = false;
@@ -57,31 +64,7 @@ public class RelauncherConfig {
         public boolean rfbDumpPerTransformer = false;
 
         public void setCustomOptionsFromQuotedString(final String input) {
-            final List<String> tokens = new ArrayList<>();
-            final StringBuilder tokenBuilder = new StringBuilder();
-            boolean inQuotes = false;
-            for (int i = 0; i < input.length(); i++) {
-                final char c = input.charAt(i);
-                final char peek = (i == input.length() - 1) ? '\0' : input.charAt(i + 1);
-                if (!inQuotes && Character.isWhitespace(c)) {
-                    if (tokenBuilder.length() != 0) {
-                        tokens.add(tokenBuilder.toString());
-                        tokenBuilder.delete(0, tokenBuilder.length());
-                    }
-                } else if (c == '\\' && peek != '\0') {
-                    tokenBuilder.append(peek);
-                    i++;
-                } else if (c == '"') {
-                    inQuotes = !inQuotes;
-                } else {
-                    tokenBuilder.append(c);
-                }
-            }
-            if (tokenBuilder.length() != 0) {
-                tokens.add(tokenBuilder.toString());
-                tokenBuilder.delete(0, tokenBuilder.length());
-            }
-            this.customOptions = tokens.toArray(new String[0]);
+            customOptions = JvmFlags.parseOptions(input);
         }
 
         public String customOptionsToQuotedString() {
@@ -102,57 +85,49 @@ public class RelauncherConfig {
             return out.toString();
         }
 
-        public List<String> toJvmArgs() {
-            final List<String> out = new ArrayList<>();
-            if (minMemoryMB > 0) {
-                out.add("-Xms" + minMemoryMB + "M");
-            }
-            if (maxMemoryMB > 0) {
-                out.add("-Xmx" + maxMemoryMB + "M");
-            }
-            if (garbageCollector == GCOption.GenerationalZGC || garbageCollector == GCOption.GenerationalShenandoah) {
-                int major = javaInstallation >= 0 && javaInstallation < javaInstallationsCache.length
-                    ? JvmLocator.javaMajor(javaInstallationsCache[javaInstallation]) : 0;
-                if (garbageCollector == GCOption.GenerationalShenandoah && major < 25)
-                    throw new IllegalArgumentException("Generational Shenandoah requires Java 25+ with Shenandoah support.");
-                if (garbageCollector == GCOption.GenerationalZGC && major < 21)
-                    throw new IllegalArgumentException("Generational ZGC requires Java 21+.");
-                out.addAll(Arrays.asList(garbageCollector.FLAGS));
-                if (garbageCollector == GCOption.GenerationalZGC && major >= 23) out.remove("-XX:+ZGenerational");
-            } else {
-                out.addAll(Arrays.asList(garbageCollector.FLAGS));
-            }
+        public JvmFlags.EffectiveArguments effectiveJvmArguments() {
+            final List<String> additional = new ArrayList<>();
+            String java = javaInstallation >= 0 && javaInstallation < javaInstallationsCache.length
+                ? javaInstallationsCache[javaInstallation]
+                : "";
+            int major = JvmLocator.javaMajor(java);
             if (allowDebugger) {
-                out.add(
+                additional.add(
                     "-agentlib:jdwp=transport=dt_socket,server=y,suspend=" + (waitForDebugger ? 'y' : 'n')
                         + ",address=5005");
             }
             if (mixinDebug) {
-                out.add("-Dmixin.debug=true");
+                additional.add("-Dmixin.debug=true");
             }
             if (mixinDebugExport) {
-                out.add("-Dmixin.debug.export=true");
+                additional.add("-Dmixin.debug.export=true");
             }
             if (mixinDebugCount) {
-                out.add("-Dmixin.debug.countInjections=true");
+                additional.add("-Dmixin.debug.countInjections=true");
             }
             if (fmlDebugAts) {
-                out.add("-Dfml.debugAccessTransformer=true");
+                additional.add("-Dfml.debugAccessTransformer=true");
             }
             if (rfbDumpClasses) {
-                out.add("-Drfb.dumpLoadedClasses=true");
+                additional.add("-Drfb.dumpLoadedClasses=true");
             }
             if (rfbDumpPerTransformer) {
-                out.add("-Drfb.dumpLoadedClassesPerTransformer=true");
+                additional.add("-Drfb.dumpLoadedClassesPerTransformer=true");
             }
-            for (final String arg : customOptions) {
-                if (arg == null || arg.trim()
-                    .isEmpty()) {
-                    continue;
-                }
-                out.add(arg.trim());
-            }
-            return out;
+            JvmFlags.EffectiveArguments effective = JvmFlags.resolve(
+                major,
+                minMemoryMB,
+                maxMemoryMB,
+                garbageCollector.name(),
+                useRecommendedJvmFlags,
+                customOptions,
+                additional);
+            JvmLocator.checkJvmFlags(java, JvmFlags.managedArguments(effective.arguments));
+            return effective;
+        }
+
+        public List<String> toJvmArgs() {
+            return new ArrayList<>(effectiveJvmArguments().arguments);
         }
     }
 
@@ -168,7 +143,10 @@ public class RelauncherConfig {
         if (Files.exists(earlyConfigPath)) {
             try {
                 final String configContents = new String(Files.readAllBytes(earlyConfigPath), StandardCharsets.UTF_8);
+                JsonObject stored = new JsonParser().parse(configContents)
+                    .getAsJsonObject();
                 config = gson.fromJson(configContents, ConfigObject.class);
+                migrate(stored, config);
             } catch (IOException e) {
                 throw new RuntimeException(e);
             }
@@ -180,6 +158,11 @@ public class RelauncherConfig {
         }
 
         save();
+    }
+
+    static void migrate(JsonObject stored, ConfigObject loaded) {
+        if (!stored.has("useRecommendedJvmFlags")) loaded.useRecommendedJvmFlags = false;
+        loaded.configVersion = CURRENT_CONFIG_VERSION;
     }
 
     public static void save() {

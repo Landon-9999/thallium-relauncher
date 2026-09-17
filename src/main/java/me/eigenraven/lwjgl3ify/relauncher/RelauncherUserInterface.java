@@ -2,29 +2,21 @@ package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
-import java.lang.management.ManagementFactory;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
-import java.util.ArrayList;
+import java.nio.file.Paths;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import javax.management.MBeanServer;
-import javax.management.ObjectName;
-import javax.swing.ComboBoxModel;
-import javax.swing.DefaultComboBoxModel;
 import javax.swing.JDialog;
-import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
-import javax.swing.filechooser.FileFilter;
-import javax.swing.text.DefaultEditorKit;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -34,15 +26,6 @@ import com.github.weisj.darklaf.theme.spec.ContrastRule;
 import com.github.weisj.darklaf.theme.spec.PreferredThemeStyle;
 import com.google.common.base.Throwables;
 
-/** Implements the UI components of the relauncher */
-/*
- * Dev note on recompiling forms:
- * 1. Import into IntelliJ as a gradle project
- * 2. In gradle settings, change Build with: from Gradle to IntelliJ
- * 3. Open the .form file in the form editor and use the main menu Build->Recompile 'currentfile.form' function
- * 4. You might have to remove the build/libs and build/distributions files afterwards, IntelliJ messes with Gradle's
- * caching
- */
 public class RelauncherUserInterface {
 
     private final Relauncher relauncher;
@@ -53,11 +36,8 @@ public class RelauncherUserInterface {
         this.relauncher = relauncher;
     }
 
-    // Only call from the Swing thread
     private void initSwingIfNeeded() {
-        if (swingInitialized) {
-            return;
-        }
+        if (swingInitialized) return;
         swingInitialized = true;
         final ClassLoader original = Thread.currentThread()
             .getContextClassLoader();
@@ -76,13 +56,11 @@ public class RelauncherUserInterface {
 
     private void invokeOnSwingThread(boolean wait, Runnable runnable) {
         try {
-            if (wait) {
-                SwingUtilities.invokeAndWait(runnable);
-            } else {
-                SwingUtilities.invokeLater(runnable);
-            }
+            if (wait) SwingUtilities.invokeAndWait(runnable);
+            else SwingUtilities.invokeLater(runnable);
         } catch (InterruptedException e) {
-            // cancelled
+            Thread.currentThread()
+                .interrupt();
         } catch (InvocationTargetException e) {
             throw Throwables.propagate(e.getCause());
         }
@@ -139,9 +117,7 @@ public class RelauncherUserInterface {
 
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    if (!normallyTerminated.get()) {
-                        relauncher.runtimeExit(1);
-                    }
+                    if (!normallyTerminated.get()) relauncher.runtimeExit(1);
                 }
 
                 @Override
@@ -154,18 +130,26 @@ public class RelauncherUserInterface {
         });
     }
 
-    private static long getTotalMemoryBytes() {
-        try {
-            MBeanServer mBeanServer = ManagementFactory.getPlatformMBeanServer();
-            Object attribute = mBeanServer
-                .getAttribute(new ObjectName("java.lang", "type", "OperatingSystem"), "TotalPhysicalMemorySize");
-            return Long.parseLong(attribute.toString());
-        } catch (Exception e) {
-            return 8192;
-        }
-    }
-
     public void startSettingsIfNeeded() {
+        runClicked = false;
+        RelauncherConfig.ConfigObject config = RelauncherConfig.config;
+        String selected = config.javaInstallation >= 0 && config.javaInstallation < config.javaInstallationsCache.length
+            ? config.javaInstallationsCache[config.javaInstallation]
+            : "";
+        List<Path> installs = JvmLocator.detectJavaInstalls(Arrays.asList(config.javaInstallationsCache));
+        if (!JavaRequiredDialog.selectInstallation(installs, selected)) {
+            if (GraphicsEnvironment.isHeadless()) {
+                Relauncher.logger.error(
+                    "Java 21 or newer is required. Install Amazon Corretto 25 and configure its Java executable.");
+                return;
+            }
+            AtomicBoolean found = new AtomicBoolean(false);
+            invokeOnSwingThread(true, () -> {
+                initSwingIfNeeded();
+                found.set(JavaRequiredDialog.show());
+            });
+            if (!found.get()) return;
+        }
         if (RelauncherConfig.config.hideSettingsOnLaunch) {
             runClicked = true;
             return;
@@ -175,189 +159,19 @@ public class RelauncherUserInterface {
             runClicked = swtResult;
             return;
         }
+        showSettingsUnavailable();
+    }
+
+    private void showSettingsUnavailable() {
+        Path log = Paths.get("logs", "relauncher-settings.log")
+            .toAbsolutePath();
+        String message = "Lwjgl3ify could not open its settings window.\n\nLog: " + log
+            + "\n\nIf your saved settings are correct, set hideSettingsOnLaunch to true in config/lwjgl3ify-relauncher.json.";
+        Relauncher.logger.error(message.replace('\n', ' '));
+        if (GraphicsEnvironment.isHeadless()) return;
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
-            final JDialog settingsDialog = new JDialog(
-                null,
-                "Lwjgl3ify settings",
-                Dialog.ModalityType.APPLICATION_MODAL);
-            settingsDialog.setMinimumSize(new Dimension(800, 600));
-            settingsDialog.setSize(new Dimension(800, 600));
-            settingsDialog.setLocationRelativeTo(null);
-            settingsDialog.setResizable(true);
-            settingsDialog.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-
-            final SettingsDialog contents = new SettingsDialog();
-            contents.loadTranslations();
-            settingsDialog.add(contents.rootPanel);
-
-            // Configure memory sliders
-            final long totalSystemMemory = getTotalMemoryBytes();
-            final int totalSystemMemoryMB = (int) ((totalSystemMemory + (1024 * 1024) - 1) / (1024 * 1024));
-            contents.optMinMemory.setMaximum(totalSystemMemoryMB);
-            contents.optMaxMemory.setMaximum(totalSystemMemoryMB);
-            int memTickSpacing = 1024;
-            while ((totalSystemMemoryMB / memTickSpacing) > 9) {
-                memTickSpacing *= 2;
-            }
-            contents.optMinMemory.setLabelTable(null);
-            contents.optMaxMemory.setLabelTable(null);
-            contents.optMinMemory.setMajorTickSpacing(memTickSpacing);
-            contents.optMaxMemory.setMajorTickSpacing(memTickSpacing);
-
-            // Update labels
-            contents.labelMinJavaVer
-                .setText(String.format(contents.translations.getString(TranslationsBundle.KEY_MIN_MOD_JAVA), 21));
-
-            // Set settings values
-            final RelauncherConfig.ConfigObject initCfg = RelauncherConfig.config;
-            final DefaultComboBoxModel<String> modelJavaPaths = new DefaultComboBoxModel<>(
-                initCfg.javaInstallationsCache.clone());
-            contents.comboJavaExecutable.setModel(modelJavaPaths);
-            if (modelJavaPaths.getSize() > 0) {
-                contents.comboJavaExecutable.setSelectedIndex(initCfg.javaInstallation);
-            }
-            contents.optMinMemory.setValue(initCfg.minMemoryMB);
-            contents.optMaxMemory.setValue(initCfg.maxMemoryMB);
-            contents.optGC.setModel(new GCComboModel());
-            contents.optGC.setSelectedItem(initCfg.garbageCollector);
-            contents.optCustom.getDocument()
-                .putProperty(DefaultEditorKit.EndOfLineStringProperty, "\n");
-            contents.optCustom.setText(initCfg.customOptionsToQuotedString());
-            contents.optForwardLogs.setSelected(initCfg.forwardLogs);
-            contents.optShowLogWindow.setSelected(initCfg.showLogWindow);
-            contents.optDebugAgent.setSelected(initCfg.allowDebugger);
-            contents.optDebugSuspend.setSelected(initCfg.waitForDebugger);
-            contents.optMixinDebug.setSelected(initCfg.mixinDebug);
-            contents.optMixinExport.setSelected(initCfg.mixinDebugExport);
-            contents.optMixinCount.setSelected(initCfg.mixinDebugCount);
-            contents.optFmlDebugAts.setSelected(initCfg.fmlDebugAts);
-            contents.optRfbDumpClasses.setSelected(initCfg.rfbDumpClasses);
-            contents.optRfbDumpTransformers.setSelected(initCfg.rfbDumpPerTransformer);
-            contents.optHideOnFutureLaunches.setSelected(initCfg.hideSettingsOnLaunch);
-            // do not show for now
-            contents.optHideOnFutureLaunches.setEnabled(false);
-            contents.optHideOnFutureLaunches.setVisible(false);
-
-            refreshJavaInstalls(contents);
-            saveConfig(contents);
-
-            settingsDialog.addWindowListener(new WindowAdapter() {
-
-                @Override
-                public void windowClosing(WindowEvent e) {
-                    saveConfig(contents);
-                }
-            });
-
-            contents.buttonAddJava.addActionListener(al -> {
-                final JFileChooser jfc = new JFileChooser();
-                jfc.setFileSelectionMode(JFileChooser.FILES_ONLY);
-                jfc.setDialogType(JFileChooser.OPEN_DIALOG);
-                jfc.setDialogTitle("Pick java executable");
-                final FileFilter fileFilter = new FileFilter() {
-
-                    @Override
-                    public boolean accept(File f) {
-                        if (f == null) {
-                            return false;
-                        }
-                        final String name = f.getName();
-                        return !f.isFile() || name.equalsIgnoreCase("java")
-                            || name.equalsIgnoreCase("javaw")
-                            || name.equalsIgnoreCase("java.exe")
-                            || name.equalsIgnoreCase("javaw.exe");
-                    }
-
-                    @Override
-                    public String getDescription() {
-                        return "Java binaries";
-                    }
-                };
-                jfc.addChoosableFileFilter(fileFilter);
-                jfc.setFileFilter(fileFilter);
-                final int result = jfc.showOpenDialog(settingsDialog);
-                if (result == JFileChooser.APPROVE_OPTION) {
-                    final String path = jfc.getSelectedFile()
-                        .getAbsolutePath();
-                    final DefaultComboBoxModel<String> model = (DefaultComboBoxModel<String>) contents.comboJavaExecutable
-                        .getModel();
-                    model.addElement(path);
-                    model.setSelectedItem(path);
-                    refreshJavaInstalls(contents);
-                }
-            });
-
-            contents.buttonPreviewJavaOpts.addActionListener(al -> {
-                saveConfig(contents);
-                JOptionPane.showMessageDialog(
-                    settingsDialog,
-                    String.join(System.lineSeparator(), RelauncherConfig.config.toJvmArgs()),
-                    "Java",
-                    JOptionPane.INFORMATION_MESSAGE);
-            });
-
-            contents.buttonRun.addActionListener(al -> {
-                runClicked = true;
-                saveConfig(contents);
-                settingsDialog.dispose();
-            });
-
-            settingsDialog.setVisible(true);
+            JOptionPane.showMessageDialog(null, message, "Lwjgl3ify settings unavailable", JOptionPane.ERROR_MESSAGE);
         });
-    }
-
-    private static void refreshJavaInstalls(SettingsDialog contents) {
-        final DefaultComboBoxModel<String> model = (DefaultComboBoxModel<String>) contents.comboJavaExecutable
-            .getModel();
-        final String oldSelection = Objects.toString(model.getSelectedItem());
-        final List<Path> validInstalls = JvmLocator.detectJavaInstalls(comboToList(model));
-        model.removeAllElements();
-        for (final Path p : validInstalls) {
-            final String pString = p.toString();
-            model.addElement(pString);
-            if (pString.equals(oldSelection)) {
-                model.setSelectedItem(pString);
-            }
-        }
-    }
-
-    private static <T> List<T> comboToList(ComboBoxModel<T> model) {
-        final List<T> out = new ArrayList<>(model.getSize());
-        for (int i = 0; i < model.getSize(); i++) {
-            out.add(model.getElementAt(i));
-        }
-        return out;
-    }
-
-    private static void saveConfig(SettingsDialog contents) {
-        final RelauncherConfig.ConfigObject initCfg = RelauncherConfig.config;
-        initCfg.javaInstallationsCache = comboToList(contents.comboJavaExecutable.getModel()).toArray(new String[0]);
-        initCfg.javaInstallation = contents.comboJavaExecutable.getSelectedIndex();
-        initCfg.minMemoryMB = contents.optMinMemory.getValue();
-        initCfg.maxMemoryMB = contents.optMaxMemory.getValue();
-        initCfg.garbageCollector = (RelauncherConfig.GCOption) contents.optGC.getSelectedItem();
-        initCfg.setCustomOptionsFromQuotedString(
-            contents.optCustom.getText()
-                .replace("\r\n", "\n"));
-        initCfg.forwardLogs = contents.optForwardLogs.isSelected();
-        initCfg.showLogWindow = contents.optShowLogWindow.isSelected();
-        initCfg.allowDebugger = contents.optDebugAgent.isSelected();
-        initCfg.waitForDebugger = contents.optDebugSuspend.isSelected();
-        initCfg.mixinDebug = contents.optMixinDebug.isSelected();
-        initCfg.mixinDebugExport = contents.optMixinExport.isSelected();
-        initCfg.mixinDebugCount = contents.optMixinCount.isSelected();
-        initCfg.fmlDebugAts = contents.optFmlDebugAts.isSelected();
-        initCfg.rfbDumpClasses = contents.optRfbDumpClasses.isSelected();
-        initCfg.rfbDumpPerTransformer = contents.optRfbDumpTransformers.isSelected();
-        initCfg.hideSettingsOnLaunch = contents.optHideOnFutureLaunches.isSelected();
-        RelauncherConfig.save();
-    }
-
-    public static class GCComboModel extends DefaultComboBoxModel<RelauncherConfig.GCOption> {
-
-        public GCComboModel() {
-            super(RelauncherConfig.GCOption.values());
-        }
     }
 }

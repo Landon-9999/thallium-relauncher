@@ -140,12 +140,12 @@ public class MipMap extends Util {
             case GL_RGBA -> STBIR_RGBA;
             case GL_BGRA -> STBIR_BGRA;
             default -> switch (components) {
-                case 1 -> STBIR_1CHANNEL;
-                case 2 -> STBIR_2CHANNEL;
-                case 3 -> STBIR_RGB;
-                case 4 -> STBIR_4CHANNEL;
-                default -> throw new IllegalStateException("Unsupported component count: " + components);
-            };
+                    case 1 -> STBIR_1CHANNEL;
+                    case 2 -> STBIR_2CHANNEL;
+                    case 3 -> STBIR_RGB;
+                    case 4 -> STBIR_4CHANNEL;
+                    default -> throw new IllegalStateException("Unsupported component count: " + components);
+                };
         };
 
         if (typein != typeOut) {

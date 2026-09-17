@@ -48,42 +48,42 @@ public final class MixinCompatibilityDefaultsTransformer implements RfbClassTran
                 matches++;
             } else if (FLAGS.equals(name) && method.name.equals("parse")
                 && method.desc.equals("(Lorg/objectweb/asm/tree/AnnotationNode;)I")) {
-                for (AbstractInsnNode instruction : method.instructions) {
-                    if (!(instruction instanceof FieldInsnNode)) continue;
-                    FieldInsnNode field = (FieldInsnNode) instruction;
-                    AbstractInsnNode previous = previousInstruction(field);
-                    AbstractInsnNode next = nextInstruction(field);
-                    if (field.getOpcode() != Opcodes.GETSTATIC || !field.owner.equals("java/lang/Boolean")
-                        || !field.desc.equals("Ljava/lang/Boolean;")
-                        || (!field.name.equals("FALSE") && !field.name.equals("TRUE"))
-                        || !(previous instanceof LdcInsnNode)
-                        || !"unsafe".equals(((LdcInsnNode) previous).cst)
-                        || !(next instanceof MethodInsnNode)) continue;
-                    MethodInsnNode call = (MethodInsnNode) next;
-                    if (!call.owner.equals("org/spongepowered/asm/util/Annotations")
-                        || !call.name.equals("getValue")
-                        || !call.desc.equals(
-                            "(Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"))
-                        continue;
-                    field.name = "TRUE";
-                    matches++;
+                    for (AbstractInsnNode instruction : method.instructions) {
+                        if (!(instruction instanceof FieldInsnNode)) continue;
+                        FieldInsnNode field = (FieldInsnNode) instruction;
+                        AbstractInsnNode previous = previousInstruction(field);
+                        AbstractInsnNode next = nextInstruction(field);
+                        if (field.getOpcode() != Opcodes.GETSTATIC || !field.owner.equals("java/lang/Boolean")
+                            || !field.desc.equals("Ljava/lang/Boolean;")
+                            || (!field.name.equals("FALSE") && !field.name.equals("TRUE"))
+                            || !(previous instanceof LdcInsnNode)
+                            || !"unsafe".equals(((LdcInsnNode) previous).cst)
+                            || !(next instanceof MethodInsnNode)) continue;
+                        MethodInsnNode call = (MethodInsnNode) next;
+                        if (!call.owner.equals("org/spongepowered/asm/util/Annotations")
+                            || !call.name.equals("getValue")
+                            || !call.desc.equals(
+                                "(Lorg/objectweb/asm/tree/AnnotationNode;Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;"))
+                            continue;
+                        field.name = "TRUE";
+                        matches++;
+                    }
+                } else if (OVERWRITES.equals(name) && method.name.equals("<init>") && method.desc.equals("()V")) {
+                    for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                        if (instruction.getOpcode() != Opcodes.RETURN) continue;
+                        InsnList defaults = new InsnList();
+                        defaults.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        defaults.add(new InsnNode(Opcodes.ICONST_1));
+                        defaults.add(
+                            new FieldInsnNode(
+                                Opcodes.PUTFIELD,
+                                OVERWRITES.replace('.', '/'),
+                                "conformAccessModifiers",
+                                "Z"));
+                        method.instructions.insertBefore(instruction, defaults);
+                        matches++;
+                    }
                 }
-            } else if (OVERWRITES.equals(name) && method.name.equals("<init>") && method.desc.equals("()V")) {
-                for (AbstractInsnNode instruction : method.instructions.toArray()) {
-                    if (instruction.getOpcode() != Opcodes.RETURN) continue;
-                    InsnList defaults = new InsnList();
-                    defaults.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                    defaults.add(new InsnNode(Opcodes.ICONST_1));
-                    defaults.add(
-                        new FieldInsnNode(
-                            Opcodes.PUTFIELD,
-                            OVERWRITES.replace('.', '/'),
-                            "conformAccessModifiers",
-                            "Z"));
-                    method.instructions.insertBefore(instruction, defaults);
-                    matches++;
-                }
-            }
         }
         if (matches != 1) {
             throw new IllegalStateException("Unsupported Mixin compatibility defaults in " + name + ": " + matches);
