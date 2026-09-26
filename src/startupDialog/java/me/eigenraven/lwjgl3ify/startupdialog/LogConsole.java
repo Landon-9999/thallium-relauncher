@@ -76,6 +76,9 @@ public final class LogConsole {
                         waitingForReady = false;
                         break;
                     }
+                    if (state.equals("warning")) {
+                        deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(STARTUP_GATE_TIMEOUT_SECONDS);
+                    }
                     if (state.equals("exited")) {
                         closed.set(true);
                         queue.clear();
@@ -282,10 +285,10 @@ public final class LogConsole {
                             starting[0] = false;
                             stateLabel.setText("\u25cf Running");
                             stateLabel.setForeground(palette.running);
+                        } else if (state.equals("warning")) {
+                            stateLabel.setText("\u25cf Awaiting your choice");
+                            stateLabel.setForeground(palette.warning);
                         } else if (state.equals("exited")) {
-                            stateLabel.setText("\u25cf Startup cancelled");
-                            stateLabel.setForeground(palette.error);
-                            status.setText("Launch cancelled.");
                             shell.dispose();
                             return;
                         }

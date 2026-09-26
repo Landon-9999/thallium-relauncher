@@ -35,6 +35,20 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             throw Throwables.propagate(e);
         }
         verifyJavaVersion();
+        java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory().toFile();
+        java.util.Set<String> warnings = ModCompatibilityWarnings.collect(gameDirectory, Launch.classLoader.getURLs());
+        if (!warnings.isEmpty()) {
+            String message = "Mod compatibility warnings:\n - " + String.join("\n - ", warnings);
+            org.apache.logging.log4j.LogManager.getLogger("Thallium Relauncher/Compatibility").warn(message);
+            if (!ServerMain.isServer) {
+                signalConsole("warning");
+                if (!me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog.show(gameDirectory, message)) {
+                    signalConsole("exited");
+                    System.exit(0);
+                    return;
+                }
+            }
+        }
         signalConsole("ready");
         Launch.classLoader.addClassLoaderExclusion("org.openjdk.nashorn");
         Launch.classLoader.addClassLoaderExclusion("jakarta.xml.bind.");
