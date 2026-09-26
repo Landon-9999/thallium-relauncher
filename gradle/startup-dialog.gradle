@@ -1,4 +1,4 @@
-def swtVersion = '3.128.0'
+def swtVersion = '3.135.0'
 def platforms = [
     'linux-x86_64': 'gtk.linux.x86_64',
     'linux-aarch64': 'gtk.linux.aarch64',
@@ -12,8 +12,8 @@ dependencies.add('startupDialogCompileOnly', "org.eclipse.platform:org.eclipse.s
 tasks.named('compileStartupDialogJava', JavaCompile) {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/JvmFlags.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SystemMemory.java'
-    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(17) }
-    options.release = 17
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
+    options.release = 21
     options.compilerArgs = ['-proc:none']
 }
 def helper = tasks.register('startupDialogJar', Jar) {
