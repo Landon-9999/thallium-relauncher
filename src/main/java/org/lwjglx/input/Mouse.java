@@ -39,11 +39,11 @@ public class Mouse {
     private static boolean[] buttonEventStates = new boolean[queue.getMaxEvents()];
     private static int[] xEvents = new int[queue.getMaxEvents()];
     private static int[] yEvents = new int[queue.getMaxEvents()];
+    private static int[] wheelEvents = new int[queue.getMaxEvents()];
     private static int[] lastxEvents = new int[queue.getMaxEvents()];
     private static int[] lastyEvents = new int[queue.getMaxEvents()];
     private static long[] nanoTimeEvents = new long[queue.getMaxEvents()];
-    private static int event_dwheel = 0; // TODO: Find out if there are Mods which need the other events to be reverted
-                                         // back as well
+    private static int event_dwheel = 0;
 
     private static boolean clipPostionToDisplay = true;
     private static int ignoreNextDelta = 0;
@@ -80,7 +80,7 @@ public class Mouse {
         xEvents[queue.getNextPos()] = latestX;
         yEvents[queue.getNextPos()] = latestY;
 
-        event_dwheel = 0;
+        wheelEvents[queue.getNextPos()] = 0;
 
         buttonEvents[queue.getNextPos()] = -1;
         buttonEventStates[queue.getNextPos()] = false;
@@ -99,7 +99,7 @@ public class Mouse {
         xEvents[queue.getNextPos()] = latestX;
         yEvents[queue.getNextPos()] = latestY;
 
-        event_dwheel = 0;
+        wheelEvents[queue.getNextPos()] = 0;
 
         buttonEvents[queue.getNextPos()] = button;
         buttonEventStates[queue.getNextPos()] = pressed;
@@ -110,6 +110,7 @@ public class Mouse {
     }
 
     static double fractionalWheelPosition = 0.0;
+    static double lastWheelDirection = 0.0;
     // Used for our config screen for ease of access
     public static double totalScrollAmount = 0.0;
 
@@ -119,10 +120,21 @@ public class Mouse {
         }
         delta *= Config.INPUT_SCROLL_SPEED;
 
-        final int lastWheel = (int) fractionalWheelPosition;
+        final double direction = Math.signum(delta);
+        if (direction != 0.0) {
+            if (direction != lastWheelDirection) {
+                fractionalWheelPosition = 0.0;
+            }
+            lastWheelDirection = direction;
+        }
+        if (Config.FORCE_DISCRETE_SCROLLING) {
+            delta = direction;
+        }
+
+        final int lastWheel = (int) Math.round(fractionalWheelPosition);
         fractionalWheelPosition += delta;
         totalScrollAmount += delta;
-        final int newWheel = (int) fractionalWheelPosition;
+        final int newWheel = (int) Math.round(fractionalWheelPosition);
         if (newWheel != lastWheel) {
             lastxEvents[queue.getNextPos()] = lastEventX;
             lastyEvents[queue.getNextPos()] = lastEventY;
@@ -133,7 +145,7 @@ public class Mouse {
             xEvents[queue.getNextPos()] = latestX;
             yEvents[queue.getNextPos()] = latestY;
 
-            event_dwheel = newWheel - lastWheel;
+            wheelEvents[queue.getNextPos()] = newWheel - lastWheel;
 
             buttonEvents[queue.getNextPos()] = -1;
             buttonEventStates[queue.getNextPos()] = false;
@@ -142,7 +154,7 @@ public class Mouse {
 
             queue.add();
         }
-        fractionalWheelPosition = fractionalWheelPosition % 1;
+        fractionalWheelPosition -= newWheel;
     }
 
     public static void poll() {
@@ -190,7 +202,7 @@ public class Mouse {
             yEvents[queue.getNextPos()] = latestY;
             lastxEvents[queue.getNextPos()] = latestX;
             lastyEvents[queue.getNextPos()] = latestY;
-            event_dwheel = 0;
+            wheelEvents[queue.getNextPos()] = 0;
             buttonEvents[queue.getNextPos()] = -1;
             buttonEventStates[queue.getNextPos()] = false;
             nanoTimeEvents[queue.getNextPos()] = Sys.getNanoTime();
@@ -211,7 +223,11 @@ public class Mouse {
     }
 
     public static boolean next() {
-        return queue.next();
+        if (!queue.next()) {
+            return false;
+        }
+        event_dwheel = wheelEvents[queue.getCurrentPos()];
+        return true;
     }
 
     public static int getEventX() {
@@ -288,7 +304,7 @@ public class Mouse {
         float inv_scale = 1.0f / Display.getPixelScaleFactor();
         new_x *= inv_scale;
         new_y *= inv_scale;
-        GLFW.glfwSetCursorPos(Display.getWindow(), new_x * inv_scale, new_y * inv_scale);
+        GLFW.glfwSetCursorPos(Display.getWindow(), new_x, new_y);
         // this might lose accuracy, since we just went from fb->screen and this will
         // undo that change. Yay floating point numbers!
         addMoveEvent(new_x, new_y);

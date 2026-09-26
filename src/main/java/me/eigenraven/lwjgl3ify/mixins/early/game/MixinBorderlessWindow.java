@@ -1,24 +1,50 @@
 package me.eigenraven.lwjgl3ify.mixins.early.game;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.settings.GameSettings;
 
 import org.lwjglx.opengl.Display;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import me.eigenraven.lwjgl3ify.core.Config;
-
 @Mixin(Minecraft.class)
 public class MixinBorderlessWindow {
 
-    @Inject(method = "Lnet/minecraft/client/Minecraft;toggleFullscreen()V", at = @At("HEAD"), cancellable = true)
-    public void toggleFullscreen(CallbackInfo ci) {
-        if (Config.WINDOW_BORDERLESS_REPLACES_FULLSCREEN) {
-            ci.cancel();
+    @Shadow
+    public int displayWidth;
 
-            Display.toggleBorderless();
+    @Shadow
+    public int displayHeight;
+
+    @Shadow
+    private boolean fullscreen;
+
+    @Shadow
+    public GameSettings gameSettings;
+
+    @Inject(method = "createDisplay", at = @At("RETURN"))
+    private void lwjgl3ify$initialWindowDimensions(CallbackInfo ci) {
+        displayWidth = Math.max(1, Display.getWidth());
+        displayHeight = Math.max(1, Display.getHeight());
+    }
+
+    @Inject(method = "toggleFullscreen", at = @At("RETURN"))
+    private void lwjgl3ify$fullscreenWindowDimensions(CallbackInfo ci) {
+        int width = Math.max(1, Display.getWidth());
+        int height = Math.max(1, Display.getHeight());
+        if (displayWidth != width || displayHeight != height) {
+            ((Minecraft) (Object) this).resize(width, height);
+        }
+    }
+
+    @Inject(method = "checkWindowResize", at = @At("HEAD"))
+    private void lwjgl3ify$restoreWindowedState(CallbackInfo ci) {
+        if (fullscreen && !Display.isFullscreen()) {
+            fullscreen = false;
+            gameSettings.fullScreen = false;
         }
     }
 }

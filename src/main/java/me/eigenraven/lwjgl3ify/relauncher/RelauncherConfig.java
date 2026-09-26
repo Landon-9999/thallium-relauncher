@@ -173,7 +173,9 @@ public class RelauncherConfig {
 
         final String jsonCfg = gson.toJson(config);
         try {
-            Files.createDirectories(configPath.getParent());
+            if (!Files.isDirectory(configPath.getParent())) {
+                Files.createDirectories(configPath.getParent());
+            }
             Files.write(configPath, jsonCfg.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             throw new RuntimeException(e);

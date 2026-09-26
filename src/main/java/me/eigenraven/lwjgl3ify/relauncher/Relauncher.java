@@ -8,6 +8,7 @@ import java.lang.management.ManagementFactory;
 import java.lang.management.RuntimeMXBean;
 import java.net.URISyntaxException;
 import java.net.URL;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
@@ -27,7 +28,6 @@ import net.minecraftforge.fml.common.fakelwjgl3ify.SafeRuntimeExit;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.logging.log4j.LogManager;
@@ -162,6 +162,29 @@ public class Relauncher {
         return classpath;
     }
 
+    static String quoteArgFileEntry(String arg) {
+        return '"' + arg.replace("\\", "\\\\")
+            .replace("\"", "\\\"")
+            .replace("\n", "\\n")
+            .replace("\r", "\\r")
+            .replace("\t", "\\t")
+            .replace("\f", "\\f") + '"';
+    }
+
+    static Charset argFileCharset() {
+        final String jnuEncoding = System.getProperty("sun.jnu.encoding");
+        if (jnuEncoding != null) {
+            try {
+                return Charset.forName(jnuEncoding);
+            } catch (IllegalArgumentException e) {
+                logger.warn(
+                    "Unknown sun.jnu.encoding {}, using the default charset for the relaunch arg file",
+                    jnuEncoding);
+            }
+        }
+        return Charset.defaultCharset();
+    }
+
     private static long getCurrentPid() {
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         // getName is implemented to return getPid() + "@" + hostname
@@ -247,9 +270,9 @@ public class Relauncher {
         Files.write(
             argFile,
             cmd.stream()
-                .map(c -> '"' + StringEscapeUtils.escapeJava(c) + '"')
+                .map(Relauncher::quoteArgFileEntry)
                 .collect(Collectors.toList()),
-            StandardCharsets.UTF_8);
+            argFileCharset());
 
         bootstrapCmd.add(javaPath);
         if (RelauncherConfig.config.forwardLogs) {

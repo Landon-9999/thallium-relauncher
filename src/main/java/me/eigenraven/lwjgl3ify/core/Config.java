@@ -26,7 +26,7 @@ public class Config {
     public static boolean WINDOW_START_MAXIMIZED = false, WINDOW_START_FOCUSED = true, WINDOW_START_ICONIFIED = false;
     public static boolean WINDOW_CENTERED = true;
     public static boolean WINDOW_DECORATED = true;
-    public static boolean WINDOW_BORDERLESS_REPLACES_FULLSCREEN = false;
+    public static boolean WINDOW_BORDERLESS_REPLACES_FULLSCREEN = true;
     public static boolean WINDOW_BORDERLESS_WINDOWS_COMPATIBILITY = true;
     public static boolean OPENGL_DEBUG_CONTEXT = false;
     public static boolean OPENGL_SRGB_CONTEXT = false;
@@ -41,6 +41,7 @@ public class Config {
     public static boolean INPUT_CTRL_ALT_TEXT = false;
     public static boolean INPUT_ALTGR_ESCAPE_CODES = false;
     public static boolean INPUT_RAW_MOUSE = false;
+    public static boolean FORCE_DISCRETE_SCROLLING = false;
 
     public static String X11_CLASS_NAME = "minecraft";
     public static String COCOA_FRAME_NAME = "minecraft";
@@ -174,6 +175,11 @@ public class Config {
             "Allows AltGr use in Ctrl+key special key combinations (disables text character input handling when AltGr is pressed)");
         INPUT_RAW_MOUSE = config
             .getBoolean("rawMouseInput", CATEGORY_INPUT, INPUT_RAW_MOUSE, "Use raw (unaccelerated) mouse input");
+        FORCE_DISCRETE_SCROLLING = config.getBoolean(
+            "forceDiscreteScrolling",
+            CATEGORY_INPUT,
+            FORCE_DISCRETE_SCROLLING,
+            "Treat each scroll event as one wheel step. May make high-resolution wheels and touchpads too sensitive.");
 
         OPENGL_DEBUG_CONTEXT = config.getBoolean(
             "debugContext",

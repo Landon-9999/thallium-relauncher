@@ -15,8 +15,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Optional;
 
-import net.minecraft.client.Minecraft;
-
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWCharCallback;
@@ -60,7 +58,10 @@ public class Display {
     private static boolean displayDirty = false;
     private static boolean displayResizable = false;
     private static boolean startFullscreen = false;
-    private static boolean borderlessInsteadOfFullscreen = true;
+    private static boolean borderless = false;
+    private static int savedDecorated = GLFW_TRUE;
+    private static int borderlessWidth = 0;
+    private static int borderlessHeight = 0;
 
     private static DisplayMode mode = new DisplayMode(854, 480);
     private static DisplayMode desktopDisplayMode = new DisplayMode(854, 480);
@@ -412,9 +413,7 @@ public class Display {
                 if (Config.DEBUG_PRINT_MOUSE_EVENTS) {
                     Lwjgl3ify.LOG.info("[DEBUG-MOUSE] window-resize window:{} w:{} h:{}", window, width, height);
                 }
-                latestResized = true;
-                latestWidth = width;
-                latestHeight = height;
+                handleWindowResize(width, height);
             }
         };
 
@@ -538,6 +537,9 @@ public class Display {
 
     public static void processMessages() {
         glfwPollEvents();
+        if (borderless && latestResized && glfwGetWindowAttrib(getWindow(), GLFW_ICONIFIED) == GLFW_FALSE) {
+            reconcileBorderlessWindow();
+        }
         Keyboard.poll();
         Mouse.poll();
 
@@ -549,6 +551,25 @@ public class Display {
         } else {
             displayResized = false;
         }
+    }
+
+    static void handleWindowResize(int width, int height) {
+        latestResized = true;
+        latestWidth = width;
+        latestHeight = height;
+    }
+
+    private static void reconcileBorderlessWindow() {
+        try (MemoryStack stack = stackPush()) {
+            IntBuffer width = stack.mallocInt(1);
+            IntBuffer height = stack.mallocInt(1);
+            glfwGetWindowSize(getWindow(), width, height);
+            if (width.get(0) <= 0 || height.get(0) <= 0
+                || (width.get(0) == borderlessWidth && height.get(0) == borderlessHeight)) return;
+        }
+        borderless = false;
+        glfwSetWindowAttrib(getWindow(), GLFW_DECORATED, savedDecorated);
+        updateWindowDimensions();
     }
 
     public static void swapBuffers() {
@@ -563,6 +584,9 @@ public class Display {
          * try { glfwTerminate(); } catch (Throwable t) { t.printStackTrace(); }
          */
         displayCreated = false;
+        Window.handle = NULL;
+        borderless = false;
+        startFullscreen = false;
     }
 
     public static void setDisplayMode(DisplayMode dm) {
@@ -747,12 +771,20 @@ public class Display {
             startFullscreen = fullscreen;
             return;
         }
+        if (fullscreen && Config.WINDOW_BORDERLESS_REPLACES_FULLSCREEN) {
+            setBorderless(true);
+            return;
+        }
+        if (borderless) {
+            setBorderless(false);
+            if (!fullscreen) return;
+        }
         final boolean currentState = isFullscreen();
         if (currentState == fullscreen) {
             return;
         }
 
-        glfwSetWindowSizeLimits(window, 0, 0, GLFW_DONT_CARE, GLFW_DONT_CARE);
+        glfwSetWindowSizeLimits(window, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE);
         if (fullscreen) {
             glfwGetWindowPos(window, savedX, savedY);
             glfwGetWindowSize(window, savedW, savedH);
@@ -766,12 +798,10 @@ public class Display {
                 vidMode.width(),
                 vidMode.height(),
                 vidMode.refreshRate());
-            Minecraft.getMinecraft()
-                .resize(vidMode.width(), vidMode.height());
         } else {
-            glfwSetWindowSize(window, savedW[0], savedH[0]);
             glfwSetWindowMonitor(window, NULL, savedX[0], savedY[0], savedW[0], savedH[0], 0);
         }
+        updateWindowDimensions();
     }
 
     public static void toggleBorderless() {
@@ -780,12 +810,15 @@ public class Display {
 
     public static void setBorderless(boolean toBorderless) {
         final long window = getWindow();
-        if (window == NULL) {
+        if (window == NULL || borderless == toBorderless) {
             return;
         }
         if (toBorderless) {
-            glfwGetWindowPos(window, savedX, savedY);
-            glfwGetWindowSize(window, savedW, savedH);
+            if (glfwGetWindowMonitor(window) == NULL) {
+                glfwGetWindowPos(window, savedX, savedY);
+                glfwGetWindowSize(window, savedW, savedH);
+            }
+            savedDecorated = glfwGetWindowAttrib(window, GLFW_DECORATED);
             PositionedGLFWVidMode monitorInfo = getTargetFullscreenMonitor();
             GLFWVidMode vidMode = monitorInfo.vidMode;
 
@@ -806,8 +839,10 @@ public class Display {
                 height = height + 1;
             }
 
-            glfwSetWindowSizeLimits(window, 0, 0, vidMode.width(), height);
-            glfwSetWindowSize(window, vidMode.width(), height);
+            borderlessWidth = vidMode.width();
+            borderlessHeight = height;
+            glfwSetWindowAttrib(window, GLFW_DECORATED, GLFW_FALSE);
+            glfwSetWindowSizeLimits(window, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE);
             glfwSetWindowMonitor(
                 window,
                 NULL,
@@ -817,39 +852,38 @@ public class Display {
                 height,
                 vidMode.refreshRate());
         } else {
-            glfwSetWindowSizeLimits(window, 0, 0, GLFW_DONT_CARE, GLFW_DONT_CARE);
-            glfwSetWindowSize(window, savedW[0], savedH[0]);
+            glfwSetWindowSizeLimits(window, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE, GLFW_DONT_CARE);
+            glfwSetWindowAttrib(window, GLFW_DECORATED, savedDecorated);
             glfwSetWindowMonitor(window, NULL, savedX[0], savedY[0], savedW[0], savedH[0], 0);
         }
+        borderless = toBorderless;
+        updateWindowDimensions();
     }
 
     public static boolean isBorderless() {
-        long window = Display.getWindow();
-        long windowMonitor = glfwGetWindowMonitor(Display.getWindow());
-        if (Display.getWindow() != 0 && windowMonitor == NULL) {
-            try (MemoryStack stack = stackPush()) {
-                IntBuffer windowX = stack.mallocInt(1);
-                IntBuffer windowY = stack.mallocInt(1);
-                IntBuffer windowWidth = stack.mallocInt(1);
-                IntBuffer windowHeight = stack.mallocInt(1);
+        return getWindow() != NULL && borderless;
+    }
 
-                glfwGetWindowPos(window, windowX, windowY);
-                glfwGetWindowSize(window, windowWidth, windowHeight);
-
-                Display.PositionedGLFWVidMode monitorInfo = Display.getTargetFullscreenMonitor();
-                GLFWVidMode vidMode = monitorInfo.vidMode();
-
-                return windowX.get(0) == monitorInfo.x() && windowY.get(0) == monitorInfo.y()
-                    && windowWidth.get(0) == vidMode.width()
-                    && (windowHeight.get(0) >= vidMode.height());
-            }
+    private static void updateWindowDimensions() {
+        try (MemoryStack stack = stackPush()) {
+            IntBuffer width = stack.mallocInt(1);
+            IntBuffer height = stack.mallocInt(1);
+            glfwGetWindowSize(getWindow(), width, height);
+            displayWidth = latestWidth = width.get(0);
+            displayHeight = latestHeight = height.get(0);
+            glfwGetFramebufferSize(getWindow(), width, height);
+            displayFramebufferWidth = width.get(0);
+            displayFramebufferHeight = height.get(0);
+            glfwGetWindowPos(getWindow(), width, height);
+            displayX = width.get(0);
+            displayY = height.get(0);
+            latestResized = true;
         }
-        return false;
     }
 
     public static boolean isFullscreen() {
         if (getWindow() != 0) {
-            return glfwGetWindowMonitor(getWindow()) != NULL;
+            return borderless || glfwGetWindowMonitor(getWindow()) != NULL;
         }
         return false;
     }

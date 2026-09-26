@@ -149,6 +149,10 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
     }
 
     public static class Lwjgl3AwareException extends RuntimeException {
+
+        public Lwjgl3AwareException() {
+            super(null, null, false, false);
+        }
     }
 
     public class EscapingClassRemapper extends ClassRemapper {
