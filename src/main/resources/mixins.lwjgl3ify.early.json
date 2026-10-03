@@ -17,7 +17,6 @@
     "fml.ForgeModContainer"
   ],
   "client": [
-    "game.MixinBorderlessWindow",
-    "game.MixinMinecraftKeyBinding"
+    "game.MixinBorderlessWindow"
   ]
 }

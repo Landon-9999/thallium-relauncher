@@ -69,6 +69,25 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
             false,
             "distanthorizons.mod.mixin.json",
             () -> shouldEnableDistantHorizonsMixin("distanthorizons.mod.mixin.json"));
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "DistantHorizons.default.mixins.json",
+            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.default.mixins.json"));
+        FermiumRegistryAPI.enqueueMixin(
+            false,
+            "DistantHorizons.iris.mixins.json",
+            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.iris.mixins.json")
+                && Launch.classLoader.getResource("net/irisshaders/iris/api/v0/IrisApi.class") == null);
+        FermiumRegistryAPI.enqueueMixin(
+            true,
+            "DistantHorizons.gregtech.mixins.json",
+            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.gregtech.mixins.json")
+                && FermiumRegistryAPI.isModPresent("gregtech"));
+        FermiumRegistryAPI.enqueueMixin(
+            true,
+            "DistantHorizons.lumenized.mixins.json",
+            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.lumenized.mixins.json")
+                && FermiumRegistryAPI.isModPresent("lumenized"));
         FermiumRegistryAPI.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
         FermiumRegistryAPI.enqueueMixin(
             false,

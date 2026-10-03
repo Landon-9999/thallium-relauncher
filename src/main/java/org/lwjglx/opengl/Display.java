@@ -242,6 +242,7 @@ public class Display {
                         (mods & GLFW_MOD_ALT) != 0,
                         (mods & GLFW_MOD_SUPER) != 0));
                 cancelNextChar = false;
+                ingredientKeyEvent = null;
                 if (action == GLFW_PRESS) {
                     if (key == GLFW_KEY_LEFT_ALT) {
                         lastAltIsRightAlt = false;
@@ -272,9 +273,6 @@ public class Display {
                             // is left alt
                             ctrlGraphicalMode = Config.INPUT_CTRL_ALT_TEXT;
                         }
-                        if (ctrlGraphicalMode) {
-                            Keyboard.addGlfwKeyEvent(window, key, scancode, action, mods, (char) (key & 0x1f));
-                        }
                     } else {
                         ctrlGraphicalMode = false;
                     }
@@ -294,17 +292,14 @@ public class Display {
                         }
                         Keyboard.addGlfwKeyEvent(window, key, scancode, action, mods, (char) (key & 0x1f));
                         cancelNextChar = true; // Cancel char event from ctrl key since its already handled here
-                    } else if (action > 0) { // Delay press and repeat key event to actual char input. There is ALWAYS a
-                        // char after them
+                    } else if (action > 0) {
                         ingredientKeyEvent = new Keyboard.KeyEvent(
                             KeyCodes.glfwToLwjgl(key),
                             '\0',
                             action > 1 ? Keyboard.KeyState.REPEAT : Keyboard.KeyState.PRESS,
                             Sys.getNanoTime());
+                        Keyboard.addRawKeyEvent(ingredientKeyEvent);
                     } else { // Release event
-                        if (ingredientKeyEvent != null && ingredientKeyEvent.key == KeyCodes.glfwToLwjgl(key)) {
-                            ingredientKeyEvent.queueOutOfOrderRelease = true;
-                        }
                         Keyboard.addGlfwKeyEvent(window, key, scancode, action, mods, '\0');
                     }
                 } else { // Other key with no char event associated
@@ -333,12 +328,6 @@ public class Display {
                     cancelNextChar = false;
                 } else if (ingredientKeyEvent != null) {
                     ingredientKeyEvent.aChar = (char) codepoint; // Send char with ASCII key event here
-                    Keyboard.addRawKeyEvent(ingredientKeyEvent);
-                    if (ingredientKeyEvent.queueOutOfOrderRelease) {
-                        ingredientKeyEvent = ingredientKeyEvent.copy();
-                        ingredientKeyEvent.state = Keyboard.KeyState.RELEASE;
-                        Keyboard.addRawKeyEvent(ingredientKeyEvent);
-                    }
                     ingredientKeyEvent = null;
                 } else {
                     Keyboard.addCharEvent(0, (char) codepoint); // Non-ASCII chars
@@ -537,6 +526,8 @@ public class Display {
 
     public static void processMessages() {
         glfwPollEvents();
+        ingredientKeyEvent = null;
+        cancelNextChar = false;
         if (borderless && latestResized && glfwGetWindowAttrib(getWindow(), GLFW_ICONIFIED) == GLFW_FALSE) {
             reconcileBorderlessWindow();
         }

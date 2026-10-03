@@ -1,7 +1,6 @@
 package me.eigenraven.lwjgl3ify.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.settings.KeyBinding;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
@@ -11,7 +10,6 @@ import org.lwjglx.input.Keyboard;
 import org.lwjglx.opengl.Display;
 
 import me.eigenraven.lwjgl3ify.CommonProxy;
-import me.eigenraven.lwjgl3ify.api.InputEvents;
 import me.eigenraven.lwjgl3ify.core.Config;
 
 public class ClientProxy extends CommonProxy {
@@ -35,32 +33,7 @@ public class ClientProxy extends CommonProxy {
         }
         // Populate keyboard-layout-dependent key lookup tables
         Keyboard.populateKeyLookupTables();
-        registerKeybindHandler();
         MinecraftForge.EVENT_BUS.register(this);
-    }
-
-    private static final class McKeybindHandler implements InputEvents.KeyboardListener {
-
-        @Override
-        public void onKeyEvent(InputEvents.KeyEvent event) {
-            final Minecraft mc = Minecraft.getMinecraft();
-            if (mc == null) {
-                return;
-            }
-            if (mc.currentScreen != null) {
-                return;
-            }
-            if (event.lwjgl2KeyCode > Keyboard.KEY_NONE) {
-                KeyBinding.setKeyBindState(event.lwjgl2KeyCode, event.action != InputEvents.KeyAction.RELEASED);
-                if (event.action != InputEvents.KeyAction.RELEASED) {
-                    KeyBinding.onTick(event.lwjgl2KeyCode);
-                }
-            }
-        }
-    }
-
-    private void registerKeybindHandler() {
-        InputEvents.addKeyboardListener(new McKeybindHandler());
     }
 
     @Override
