@@ -4,8 +4,6 @@ import java.util.Collection;
 
 import net.minecraft.launchwrapper.Launch;
 
-import fermiumbooter.FermiumRegistryAPI;
-
 public final class Context {
 
     private final String config;
@@ -29,7 +27,7 @@ public final class Context {
     }
 
     public boolean isModPresent(String id) {
-        return mods.contains(id) || FermiumRegistryAPI.isModPresent(id);
+        return mods.contains(id) || MixinRegistry.isModPresent(id);
     }
 
     public enum ModLoader {

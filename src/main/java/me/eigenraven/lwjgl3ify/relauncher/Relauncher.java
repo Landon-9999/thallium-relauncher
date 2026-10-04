@@ -22,9 +22,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import net.minecraft.launchwrapper.ITweaker;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.fakelwjgl3ify.SafeRuntimeExit;
+import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.io.IOUtils;
@@ -44,18 +46,33 @@ public class Relauncher {
     final Path osCache;
     final Path mavenDownloadPath;
     final String[] args;
-    final String gameVersion;
     final Downloader downloader;
     final RelauncherUserInterface gui;
     Path forgePatchesJarPath;
+
+    @SuppressWarnings("unchecked")
+    public static void relaunchBeforeCoremods() {
+        if (FMLLaunchHandler.side()
+            .isServer()) {
+            throw new IllegalStateException("Launch servers through the Forge patches jar with modern Java.");
+        }
+        List<ITweaker> tweakers = (List<ITweaker>) Launch.blackboard.get("Tweaks");
+        try {
+            new Relauncher(
+                tweakers.get(0)
+                    .getLaunchArguments()).run();
+        } catch (IOException e) {
+            throw new RuntimeException("Could not start the modern-Java relauncher", e);
+        }
+        throw new IllegalStateException("Relauncher returned without transferring control");
+    }
 
     public void runtimeExit(int exitCode) {
         SafeRuntimeExit.exitRuntime(exitCode);
     }
 
-    public Relauncher(String[] args, String gameVersion) {
+    public Relauncher(String[] args) {
         this.args = args;
-        this.gameVersion = gameVersion;
 
         final String userHome = System.getProperty("user.home");
         final String system = System.getProperty("os.name")
@@ -241,16 +258,8 @@ public class Relauncher {
 
         cmd.add("com.gtnewhorizons.retrofuturabootstrap.Main");
 
-        cmd.addAll(
-            Arrays.asList(
-                "--version",
-                gameVersion,
-                "--gameDir",
-                Launch.minecraftHome.toString(),
-                "--assetsDir",
-                Launch.assetsDir.toString(),
-                "--tweakClass",
-                "net.minecraftforge.fml.common.launcher.FMLTweaker"));
+        cmd.add("--tweakClass");
+        cmd.add("net.minecraftforge.fml.common.launcher.FMLTweaker");
         cmd.addAll(Arrays.asList(args));
 
         final List<String> bootstrapCmd = new ArrayList<>();

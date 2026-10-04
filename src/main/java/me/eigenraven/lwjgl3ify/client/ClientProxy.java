@@ -10,12 +10,14 @@ import org.lwjglx.input.Keyboard;
 import org.lwjglx.opengl.Display;
 
 import me.eigenraven.lwjgl3ify.CommonProxy;
+import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinDiscovery;
 import me.eigenraven.lwjgl3ify.core.Config;
 
 public class ClientProxy extends CommonProxy {
 
     static final String javaVersion;
     static final String lwjglVersion = "LWJGL: " + org.lwjgl.Version.getVersion();
+    private final String mixinWarning;
 
     static {
         String javaVersionRaw = "Java: " + System.getProperty("java.version");
@@ -23,6 +25,12 @@ public class ClientProxy extends CommonProxy {
             javaVersionRaw = javaVersionRaw.substring(0, 29) + "...";
         }
         javaVersion = javaVersionRaw;
+    }
+
+    public ClientProxy() {
+        int warnings = MixinDiscovery.getWarningCount();
+        mixinWarning = warnings > 0 ? "Thallium Relauncher: " + warnings + " mixin compatibility warning(s); see log."
+            : null;
     }
 
     @Override
@@ -39,6 +47,13 @@ public class ClientProxy extends CommonProxy {
     @Override
     public void registerF3Handler() {
         MinecraftForge.EVENT_BUS.register(this);
+    }
+
+    @SubscribeEvent
+    @SuppressWarnings("unused") // event handler
+    public void onMixinWarningOverlayTextEvent(RenderGameOverlayEvent.Text event) {
+        if (mixinWarning != null) event.getLeft()
+            .add(mixinWarning);
     }
 
     @SubscribeEvent

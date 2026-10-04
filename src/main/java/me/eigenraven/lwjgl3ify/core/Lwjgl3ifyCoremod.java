@@ -9,16 +9,21 @@ import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-import fermiumbooter.FermiumRegistryAPI;
+import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRegistry;
+import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRuntime;
+import me.eigenraven.lwjgl3ify.relauncher.Relauncher;
 import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 @IFMLLoadingPlugin.MCVersion("1.12.2")
-@IFMLLoadingPlugin.SortingIndex(Integer.MAX_VALUE - 2)
+@IFMLLoadingPlugin.SortingIndex(-1)
 public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
 
     public static final Logger LOGGER = LogManager.getLogger("Thallium Relauncher/Coremod");
 
     public Lwjgl3ifyCoremod() {
+        if (Launch.blackboard.get("lwjgl3ify:rfb-booted") != Boolean.TRUE) {
+            Relauncher.relaunchBeforeCoremods();
+        }
         try {
             LaunchClassLoader launchLoader = (LaunchClassLoader) getClass().getClassLoader();
             launchLoader.addClassLoaderExclusion("org.hotswap.agent");
@@ -31,9 +36,6 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
         }
         Config.loadConfig();
         registerMixinConfigs();
-        if (Launch.blackboard.get("lwjgl3ify:rfb-booted") != Boolean.TRUE) {
-            return;
-        }
         LateInit.lateConstruct();
     }
 
@@ -53,7 +55,11 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     @Override
-    public void injectData(Map<String, Object> data) {}
+    public void injectData(Map<String, Object> data) {
+        // Let Forge classify booter tweaker jars before Mixin force-loads their mod containers.
+        MixinRuntime.bootstrap();
+        MixinRuntime.loadEarly();
+    }
 
     @Override
     public String getAccessTransformerClass() {
@@ -61,39 +67,20 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     private static void registerMixinConfigs() {
-        FermiumRegistryAPI.enqueueMixin(
+        MixinRegistry.enqueueMixin(
             false,
             "distanthorizons.default.mixin.json",
             () -> shouldEnableDistantHorizonsMixin("distanthorizons.default.mixin.json"));
-        FermiumRegistryAPI.enqueueMixin(
+        MixinRegistry.enqueueMixin(
             false,
             "distanthorizons.mod.mixin.json",
             () -> shouldEnableDistantHorizonsMixin("distanthorizons.mod.mixin.json"));
-        FermiumRegistryAPI.enqueueMixin(
-            false,
-            "DistantHorizons.default.mixins.json",
-            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.default.mixins.json"));
-        FermiumRegistryAPI.enqueueMixin(
-            false,
-            "DistantHorizons.iris.mixins.json",
-            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.iris.mixins.json")
-                && Launch.classLoader.getResource("net/irisshaders/iris/api/v0/IrisApi.class") == null);
-        FermiumRegistryAPI.enqueueMixin(
-            true,
-            "DistantHorizons.gregtech.mixins.json",
-            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.gregtech.mixins.json")
-                && FermiumRegistryAPI.isModPresent("gregtech"));
-        FermiumRegistryAPI.enqueueMixin(
-            true,
-            "DistantHorizons.lumenized.mixins.json",
-            () -> shouldEnableDistantHorizonsMixin("DistantHorizons.lumenized.mixins.json")
-                && FermiumRegistryAPI.isModPresent("lumenized"));
-        FermiumRegistryAPI.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
-        FermiumRegistryAPI.enqueueMixin(
+        MixinRegistry.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
+        MixinRegistry.enqueueMixin(
             false,
             "mixins.lwjgl3ify.early.stb_tex.json",
             () -> shouldEnableStbMixin(Config.MIXIN_STBI_TEXTURE_LOADING, "texture loading"));
-        FermiumRegistryAPI.enqueueMixin(
+        MixinRegistry.enqueueMixin(
             false,
             "mixins.lwjgl3ify.early.stb_stitch.json",
             () -> shouldEnableStbMixin(Config.MIXIN_STBI_TEXTURE_STITCHING, "texture stitching"));
@@ -107,7 +94,7 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     private static boolean shouldEnableStbMixin(boolean configured, String name) {
-        if (FermiumRegistryAPI.isModPresent("vintagefix")) {
+        if (MixinRegistry.isModPresent("vintagefix")) {
             LOGGER.warn("VintageFix loaded! STB {} mixin will NOT be loaded", name);
             return false;
         }
@@ -116,11 +103,11 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     private static boolean shouldEnableDistantHorizonsMixin(String config) {
-        return EarlyConfig.DISTANT_HORIZONS_COMPAT && FermiumRegistryAPI.isModPresent("distanthorizons")
+        return EarlyConfig.DISTANT_HORIZONS_COMPAT && MixinRegistry.isModPresent("distanthorizons")
             && Launch.classLoader.getResource(config) != null;
     }
 
     private static void enqueueLateMixin(String modId, String config) {
-        FermiumRegistryAPI.enqueueMixin(true, config, () -> FermiumRegistryAPI.isModPresent(modId));
+        MixinRegistry.enqueueMixin(true, config, () -> MixinRegistry.isModPresent(modId));
     }
 }

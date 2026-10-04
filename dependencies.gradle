@@ -49,6 +49,15 @@ def modDeps = [
 
 repositories {
     maven { url 'https://jitpack.io' }
+    maven {
+        url 'https://maven.fabricmc.net/'
+        content { includeGroup 'net.fabricmc' }
+    }
+}
+
+configurations {
+    mixinEngine
+    mixinExtensions
 }
 
 dependencies {
@@ -57,6 +66,10 @@ dependencies {
     forgePatchesEmbedded("com.gtnewhorizons.retrofuturabootstrap:RetroFuturaBootstrap:${rfbVersion}") { transitive = false }
     vanilla_minecraft("com.google.code.gson:gson:${gsonVersion}")
     forgePatchesEmbedded("com.google.code.gson:gson:${gsonVersion}")
+    // Keep the fallback engine nested so installed booters retain their own Mixin runtime.
+    mixinEngine(mixinProviderSpec) { transitive = false }
+    mixinExtensions("io.github.llamalad7:mixinextras-common:0.5.4") { transitive = false }
+    compileOnly("io.github.llamalad7:mixinextras-common:0.5.4") { transitive = false }
 
     utilImplementation("org.ow2.asm:asm:${asmVersion}")
     utilImplementation("org.ow2.asm:asm-tree:${asmVersion}")
@@ -110,6 +123,18 @@ dependencies {
         } else {
             compileOnly rfg.deobf(it.key)
         }
+    }
+}
+
+tasks.named('processResources').configure {
+    // Shadow expands .jar resource files; keep these opaque until RFB selects the runtime.
+    from(configurations.mixinEngine) {
+        into 'META-INF/lwjgl3ify'
+        rename { 'mixin.bin' }
+    }
+    from(configurations.mixinExtensions) {
+        into 'META-INF/lwjgl3ify'
+        rename { 'mixinextras.bin' }
     }
 }
 

@@ -1,6 +1,5 @@
 package me.eigenraven.lwjgl3ify.rfb.transformers.mod;
 
-import java.nio.charset.StandardCharsets;
 import java.util.jar.Manifest;
 
 import org.objectweb.asm.Opcodes;
@@ -12,13 +11,16 @@ import com.gtnewhorizons.retrofuturabootstrap.api.ClassNodeHandle;
 import com.gtnewhorizons.retrofuturabootstrap.api.ExtensibleClassLoader;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
+import me.eigenraven.lwjgl3ify.compat.mixinloader.LoaderEnvironment;
+
 public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
 
     private static final String OLD = "zone/rong/mixinbooter/";
+    private static final String FERMIUM = "fermiumbooter/";
     private static final String OWN = "me/eigenraven/lwjgl3ify/compat/mixinloader/";
-    private static final String REGISTRY = "fermiumbooter.FermiumRegistryAPI";
     private static final String METADATA = "net.minecraftforge.fml.common.MetadataCollection";
     private static final String CONTAINER = "net.minecraftforge.fml.common.FMLModContainer";
+    private static final String LOADER = "net.minecraftforge.fml.common.Loader";
 
     public String id() {
         return "mixin-loader-bridge";
@@ -32,29 +34,48 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
         ClassNodeHandle handle) {
         if (!handle.isPresent() || name == null
             || name.startsWith("me.eigenraven.lwjgl3ify.")
-            || name.startsWith("zone.rong.mixinbooter.")) return false;
-        if (REGISTRY.equals(name) || METADATA.equals(name) || CONTAINER.equals(name)) return true;
+            || name.startsWith("zone.rong.mixinbooter.")
+            || name.startsWith("fermiumbooter.")
+            || name.startsWith("org.spongepowered.")
+            || name.startsWith("com.llamalad7.mixinextras.")) return false;
+        if (METADATA.equals(name) || CONTAINER.equals(name) || LOADER.equals(name)) return true;
         byte[] bytes = handle.getOriginalBytes();
-        return bytes != null && new String(bytes, StandardCharsets.ISO_8859_1).contains("mixinbooter");
+        return bytes != null
+            && ((!LoaderEnvironment.hasMixinBooter() && LoaderEnvironment.contains(bytes, "mixinbooter"))
+                || (!LoaderEnvironment.hasNativeModDiscoverer()
+                    && (LoaderEnvironment.contains(bytes, "zone/rong/mixinbooter/service/ModDiscoverer")
+                        || LoaderEnvironment.contains(bytes, "zone.rong.mixinbooter.service.ModDiscoverer")))
+                || (!LoaderEnvironment.hasFermiumBooter() && LoaderEnvironment.contains(bytes, "fermiumbooter")));
     }
 
     public void transformClass(ExtensibleClassLoader loader, Context context, Manifest manifest, String name,
         ClassNodeHandle handle) {
         ClassNode node = handle.getNode();
         if (node == null) return;
-        if (REGISTRY.equals(name)) {
+        if (LOADER.equals(name)) {
             int count = 0;
             for (MethodNode method : node.methods) {
-                if (!method.desc.equals("()Ljava/util/HashMap;")
-                    || (!method.name.equals("getEarlyMixins") && !method.name.equals("getLateMixins"))) continue;
-                InsnList hook = new InsnList();
-                hook.add(new InsnNode(method.name.equals("getLateMixins") ? Opcodes.ICONST_1 : Opcodes.ICONST_0));
-                hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, OWN + "FermiumBridge", "register", "(Z)V", false));
-                method.instructions.insert(hook);
-                count++;
+                if (!method.name.equals("loadMods") || !method.desc.equals("(Ljava/util/List;)V")) continue;
+                int transitions = 0;
+                for (AbstractInsnNode insn : method.instructions.toArray()) {
+                    if (!(insn instanceof MethodInsnNode)) continue;
+                    MethodInsnNode call = (MethodInsnNode) insn;
+                    if (!call.owner.equals("net/minecraftforge/fml/common/LoadController")
+                        || !call.name.equals("transition")
+                        || !call.desc.equals("(Lnet/minecraftforge/fml/common/LoaderState;Z)V")) continue;
+                    if (++transitions != 2) continue;
+                    method.instructions.insertBefore(
+                        insn,
+                        new MethodInsnNode(
+                            Opcodes.INVOKESTATIC,
+                            OWN + "MixinRuntime",
+                            "beforeModConstruction",
+                            "()V",
+                            false));
+                    count++;
+                }
             }
-            if (count != 2)
-                throw new IllegalStateException("Unsupported FermiumBooter registry for mixin loader bridge");
+            if (count != 1) throw new IllegalStateException("Unsupported Forge mod construction lifecycle");
         } else if (CONTAINER.equals(name)) {
             int count = 0;
             for (MethodNode method : node.methods) {
@@ -66,7 +87,7 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
                 hook.add(
                     new MethodInsnNode(
                         Opcodes.INVOKESTATIC,
-                        OWN + "FermiumBridge",
+                        OWN + "MixinDiscovery",
                         "adaptDescriptor",
                         "(Ljava/util/Map;)Ljava/util/Map;",
                         false));
@@ -84,7 +105,7 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
                         insn,
                         new MethodInsnNode(
                             Opcodes.INVOKESTATIC,
-                            OWN + "FermiumBridge",
+                            OWN + "MixinDiscovery",
                             "adaptMetadata",
                             "(Lnet/minecraftforge/fml/common/ModMetadata;)Lnet/minecraftforge/fml/common/ModMetadata;",
                             false));
@@ -96,24 +117,36 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
 
                 @Override
                 public Object mapValue(Object value) {
-                    if (value instanceof String && ((String) value).startsWith("zone.rong.mixinbooter.")) {
-                        return map(((String) value).replace('.', '/')).replace('/', '.');
+                    if (value instanceof String) {
+                        String text = (String) value;
+                        if (text.startsWith("zone.rong.mixinbooter.") || text.startsWith("fermiumbooter.")) {
+                            return map(text.replace('.', '/')).replace('/', '.');
+                        }
                     }
                     return super.mapValue(value);
                 }
 
                 @Override
                 public String map(String type) {
-                    if (!type.startsWith(OLD)) return type;
-                    String api = type.substring(OLD.length());
-                    if (!api.equals("IEarlyMixinLoader") && !api.equals("ILateMixinLoader")
-                        && !api.equals("IMixinConfigHijacker")
-                        && !api.equals("MixinLoader")
-                        && !api.equals("Context")
-                        && !api.equals("Context$ModLoader")) {
-                        throw new IllegalStateException("Unsupported MixinBooter API: " + type);
+                    if (type.equals(OLD + "service/ModDiscoverer") && !LoaderEnvironment.hasNativeModDiscoverer())
+                        return OWN + "service/ModDiscoverer";
+                    if (type.startsWith(OLD) && !LoaderEnvironment.hasMixinBooter()) {
+                        String api = type.substring(OLD.length());
+                        if (api.equals("IEarlyMixinLoader") || api.equals("ILateMixinLoader")
+                            || api.equals("IMixinConfigHijacker")
+                            || api.equals("MixinLoader")
+                            || api.equals("Context")
+                            || api.equals("Context$ModLoader")
+                            || api.equals("service/ModDiscoverer")) return OWN + api;
                     }
-                    return OWN + api;
+                    if (type.startsWith(FERMIUM) && !LoaderEnvironment.hasFermiumBooter()) {
+                        String api = type.substring(FERMIUM.length());
+                        if (api.equals("FermiumRegistryAPI")) return OWN + "MixinRegistry";
+                        if (api.equals("annotations/MixinConfig") || api.equals("annotations/MixinConfig$MixinToggle")
+                            || api.equals("annotations/MixinConfig$CompatHandling")
+                            || api.equals("annotations/MixinConfig$CompatHandlingContainer")) return OWN + api;
+                    }
+                    return type;
                 }
             }));
             if (remapped.visibleAnnotations != null) for (AnnotationNode annotation : remapped.visibleAnnotations) {
@@ -122,9 +155,8 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
                 for (int i = 0; i < annotation.values.size(); i += 2) {
                     if (annotation.values.get(i)
                         .equals("dependencies")) {
-                        String deps = (String) annotation.values.get(i + 1);
                         annotation.values
-                            .set(i + 1, deps.replaceAll("(?<=:)mixinbooter(?:@[^;]+)?(?=;|$)", "fermiumbooter"));
+                            .set(i + 1, LoaderEnvironment.adaptDependencies((String) annotation.values.get(i + 1)));
                     }
                 }
             }

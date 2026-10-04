@@ -22,6 +22,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
 
     @Override
     public void onConstruction(@NotNull PluginContext ctx) {
+        me.eigenraven.lwjgl3ify.compat.mixinloader.MixinLibraries.install();
         Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.rfb.EarlyConfig");
         Launch.blackboard.put("lwjgl3ify:rfb-booted", Boolean.TRUE);
         try {
@@ -35,11 +36,13 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             throw Throwables.propagate(e);
         }
         verifyJavaVersion();
-        java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory().toFile();
+        java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory()
+            .toFile();
         java.util.Set<String> warnings = ModCompatibilityWarnings.collect(gameDirectory, Launch.classLoader.getURLs());
         if (!warnings.isEmpty()) {
             String message = "Mod compatibility warnings:\n - " + String.join("\n - ", warnings);
-            org.apache.logging.log4j.LogManager.getLogger("Thallium Relauncher/Compatibility").warn(message);
+            org.apache.logging.log4j.LogManager.getLogger("Thallium Relauncher/Compatibility")
+                .warn(message);
             if (!ServerMain.isServer) {
                 signalConsole("warning");
                 if (!me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog.show(gameDirectory, message)) {

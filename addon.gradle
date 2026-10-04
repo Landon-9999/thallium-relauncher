@@ -284,7 +284,7 @@ def runComparisonTool = tasks.register("runComparisonTool", JavaExec) {
 }
 
 tasks.processResources {
-    inputs.property("version", project.version.toString())
+    inputs.property("version", providers.provider { project.version.toString() })
     filesMatching("META-INF/rfb-plugin/*") {
         expand(["version": project.version.toString()])
     }
@@ -409,12 +409,10 @@ tasks.runObfServer {
 
 tasks.jar {
     archiveBaseName.set('!lwjgl3ify')
-    manifest.attributes.put("TweakClass", "me.eigenraven.lwjgl3ify.relauncher.Lwjgl3ifyRelauncherTweaker")
 }
 
 tasks.shadowJar {
     archiveBaseName.set('!lwjgl3ify')
-    manifest.attributes.put("TweakClass", "me.eigenraven.lwjgl3ify.relauncher.Lwjgl3ifyRelauncherTweaker")
 }
 
 pluginManager.withPlugin("com.modrinth.minotaur") {
