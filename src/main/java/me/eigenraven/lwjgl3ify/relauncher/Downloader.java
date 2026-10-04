@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
 import java.net.URL;
+import java.net.URLConnection;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
@@ -157,7 +158,7 @@ public class Downloader {
 
             for (Iterator<DownloadTask> it = tasks.iterator(); it.hasNext();) {
                 final DownloadTask task = it.next();
-                if (Files.exists(task.targetLocation)) {
+                if (task.isCached()) {
                     // already downloaded, skip
                     it.remove();
                 }
@@ -324,6 +325,9 @@ public class Downloader {
 
     public static final class DownloadTask {
 
+        private static final int CONNECT_TIMEOUT_MILLIS = 15_000;
+        private static final int READ_TIMEOUT_MILLIS = 30_000;
+
         private final URL sourceUrl;
         private final byte[] checksum;
         private final Path targetLocation;
@@ -346,6 +350,14 @@ public class Downloader {
             return targetLocation;
         }
 
+        private boolean isCached() throws IOException {
+            if (!Files.isRegularFile(targetLocation)) return false;
+            if (checksum == null) return true;
+            try (InputStream input = Files.newInputStream(targetLocation)) {
+                return Arrays.equals(DigestUtils.sha1(input), checksum);
+            }
+        }
+
         public void download() throws IOException {
             final Path targetDir = targetLocation.getParent();
             final Path tempLocation = targetDir.resolve(
@@ -360,18 +372,26 @@ public class Downloader {
             Relauncher.logger.info("Downloading {} from {}", targetLocation, sourceUrl);
             for (int retries = 0; retries < 5; retries++) {
                 try {
-                    data = IOUtils.toByteArray(sourceUrl);
+                    final URLConnection connection = sourceUrl.openConnection();
+                    connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
+                    connection.setReadTimeout(READ_TIMEOUT_MILLIS);
+                    try (InputStream input = connection.getInputStream()) {
+                        data = IOUtils.toByteArray(input);
+                    }
                     if (checksum != null) {
                         final byte[] dataSum = DigestUtils.sha1(data);
                         if (!Arrays.equals(dataSum, checksum)) {
                             throw new RuntimeException("Checksum mismatch for " + targetLocation);
                         }
                     }
+                    break;
                 } catch (Exception e) {
                     if (retries != 4) {
                         continue;
                     } else {
-                        throw e;
+                        throw new IOException(
+                            "Failed to download " + targetLocation + "\nFrom: " + sourceUrl + "\n" + e.getMessage(),
+                            e);
                     }
                 }
             }

@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.JDialog;
@@ -67,6 +69,10 @@ public class RelauncherUserInterface {
     }
 
     public void downloadWithGui(Downloader dler) {
+        final FutureTask<Void> download = new FutureTask<>(() -> {
+            dler.runDownloads();
+            return null;
+        });
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
 
@@ -88,9 +94,9 @@ public class RelauncherUserInterface {
             dialogContent.progressBar.setMinimum(0);
             dialogContent.progressBar.setMaximum(totalTasks);
             dialogContent.progressBar.setValue(0);
-            dialogContent.cancelButton.addActionListener(al -> { relauncher.runtimeExit(1); });
+            dialogContent.cancelButton.addActionListener(al -> progressDialog.dispose());
 
-            final Thread dlThread = new Thread(dler::runDownloads, "Download thread");
+            final Thread dlThread = new Thread(download, "Download thread");
             dlThread.setContextClassLoader(RelauncherUserInterface.class.getClassLoader());
             dlThread.setDaemon(true);
 
@@ -101,12 +107,7 @@ public class RelauncherUserInterface {
                 dialogContent.progressBar.setValue(totalTasks - remaining);
                 final String files = StringUtils.join(dler.busyDownloads, ", ");
                 dialogContent.filesLabel.setText(files);
-                if (remaining <= 0) {
-                    try {
-                        dlThread.join();
-                    } catch (InterruptedException e) {
-                        throw new RuntimeException(e);
-                    }
+                if (download.isDone()) {
                     normallyTerminated.set(true);
                     progressDialog.dispose();
                 }
@@ -117,7 +118,10 @@ public class RelauncherUserInterface {
 
                 @Override
                 public void windowClosed(WindowEvent e) {
-                    if (!normallyTerminated.get()) relauncher.runtimeExit(1);
+                    if (!normallyTerminated.get()) {
+                        download.cancel(true);
+                        relauncher.runtimeExit(1);
+                    }
                 }
 
                 @Override
@@ -126,8 +130,30 @@ public class RelauncherUserInterface {
                 }
             });
 
-            progressDialog.setVisible(true);
+            try {
+                progressDialog.setVisible(true);
+            } finally {
+                updater.stop();
+            }
         });
+        try {
+            download.get();
+        } catch (InterruptedException e) {
+            download.cancel(true);
+            Thread.currentThread()
+                .interrupt();
+            throw new IllegalStateException("Interrupted while downloading required libraries", e);
+        } catch (ExecutionException e) {
+            final Throwable failure = e.getCause();
+            invokeOnSwingThread(
+                true,
+                () -> JOptionPane.showMessageDialog(
+                    null,
+                    "Could not download required libraries. The game will not start.\n\n" + failure.getMessage(),
+                    "Thallium Relauncher",
+                    JOptionPane.ERROR_MESSAGE));
+            throw Throwables.propagate(failure);
+        }
     }
 
     public void startSettingsIfNeeded() {

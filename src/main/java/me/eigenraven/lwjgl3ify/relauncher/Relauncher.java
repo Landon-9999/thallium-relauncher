@@ -169,8 +169,8 @@ public class Relauncher {
             throw new RuntimeException(e);
         }
         for (final Path cpFile : downloader.jarPaths()) {
-            if (!Files.exists(cpFile)) {
-                continue;
+            if (!Files.isRegularFile(cpFile)) {
+                throw new IllegalStateException("Required library is missing: " + cpFile);
             }
             classpath.add(
                 cpFile.toAbsolutePath()
