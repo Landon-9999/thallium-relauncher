@@ -44,7 +44,7 @@ public class EnderCoreTransformer implements RfbClassTransformer {
                     Opcodes.INVOKEVIRTUAL,
                     "org/objectweb/asm/ClassReader",
                     "accept",
-                    "(Lorg/objectweb/asm/ClassVisitor;I)V)"));
+                    "(Lorg/objectweb/asm/ClassVisitor;I)V"));
 
             // insns to clean up the stack
             InsnList acceptReplacement = new InsnList();
