@@ -276,6 +276,24 @@ public final class SettingsDialogMain {
             flag(advancedFlags, "rfbDumpClasses", "rfbDumpClasses");
             flag(advancedFlags, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
             optionsScroll.setMinSize(advancedFlags.computeSize(SWT.DEFAULT, SWT.DEFAULT));
+            flag(shell, "hideSettingsOnLaunch", "skipInFuture");
+            Button hideSettings = flags.get("hideSettingsOnLaunch");
+            hideSettings.setLayoutData(fill());
+            hideSettings.setToolTipText(
+                "Skip showing the settings window on the next launch."
+                    + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.");
+            hideSettings.addListener(SWT.Selection, event -> {
+                if (hideSettings.getSelection()) {
+                    MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                    warning.setText(label("skipInFuture"));
+                    warning.setMessage(
+                        "Enabling this option will skip showing the settings window on the next launch.\n\n"
+                            + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.\n\n"
+                            + "Skip showing the settings window on future launches?");
+                    if (warning.open() != SWT.YES) hideSettings.setSelection(false);
+                }
+                settingsChanged();
+            });
             status = new Label(shell, SWT.WRAP);
             GridData statusData = fill();
             statusData.heightHint = 36;
