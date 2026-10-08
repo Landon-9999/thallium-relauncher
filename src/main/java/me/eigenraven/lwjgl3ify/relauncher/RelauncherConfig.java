@@ -54,6 +54,8 @@ public class RelauncherConfig {
         public boolean hideSettingsOnLaunch = false;
         // Advanced
         public boolean forwardLogs = false;
+        public boolean deduplicateJvmOptions = true;
+        public boolean recordJfr = false;
         public boolean showLogWindow = true;
         public boolean allowDebugger = false;
         public boolean waitForDebugger = false;
@@ -121,6 +123,8 @@ public class RelauncherConfig {
                 maxMemoryMB,
                 garbageCollector.name(),
                 useRecommendedJvmFlags,
+                deduplicateJvmOptions,
+                recordJfr,
                 customOptions,
                 additional);
             JvmLocator.checkJvmFlags(java, JvmFlags.managedArguments(effective.arguments));

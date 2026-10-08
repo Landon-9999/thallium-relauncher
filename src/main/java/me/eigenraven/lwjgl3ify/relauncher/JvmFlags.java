@@ -33,15 +33,12 @@ public final class JvmFlags {
         public final long initialBytes;
         public final long maximumBytes;
         public final String collector;
-        public final List<String> ignoredOptions;
 
-        private EffectiveArguments(List<String> arguments, long initialBytes, long maximumBytes, String collector,
-            List<String> ignoredOptions) {
+        private EffectiveArguments(List<String> arguments, long initialBytes, long maximumBytes, String collector) {
             this.arguments = Collections.unmodifiableList(arguments);
             this.initialBytes = initialBytes;
             this.maximumBytes = maximumBytes;
             this.collector = collector;
-            this.ignoredOptions = Collections.unmodifiableList(ignoredOptions);
         }
 
         public int initialMiB() {
@@ -92,7 +89,8 @@ public final class JvmFlags {
     }
 
     public static EffectiveArguments resolve(int major, int minimumMiB, int maximumMiB, String manualCollector,
-        boolean recommended, String[] custom, List<String> additionalArguments) {
+        boolean recommended, boolean deduplicate, boolean recordJfr, String[] custom,
+        List<String> additionalArguments) {
         if (minimumMiB < 1 || maximumMiB < 1) {
             throw new IllegalArgumentException("Starting and maximum memory must both be positive.");
         }
@@ -102,10 +100,13 @@ public final class JvmFlags {
         defaults.add("-Xmx" + maximumMiB + "M");
         defaults.addAll(
             recommended ? recommendedArguments(major, configuredMaximum) : collectorArguments(manualCollector, major));
+        if (recordJfr) {
+            defaults.add(
+                "-XX:StartFlightRecording=name=launch,settings=profile,filename=launch.jfr,dumponexit=true,maxsize=256M");
+        }
         defaults.addAll(additionalArguments);
 
-        List<String> ignored = new ArrayList<>();
-        List<String> merged = recommended ? mergeRecommended(defaults, custom, ignored) : merge(defaults, custom);
+        List<String> merged = merge(defaults, custom, deduplicate);
         long initial = heapBytes(merged, true);
         long maximum = heapBytes(merged, false);
         if (initial <= 0 || maximum <= 0) {
@@ -115,7 +116,7 @@ public final class JvmFlags {
             throw new IllegalArgumentException(
                 "Starting memory must not exceed maximum memory after custom options are applied.");
         }
-        return new EffectiveArguments(merged, initial, maximum, collectorName(merged, major), ignored);
+        return new EffectiveArguments(merged, initial, maximum, collectorName(merged, major));
     }
 
     public static long maximumBytes(int maximumMiB, String[] custom) {
@@ -187,8 +188,15 @@ public final class JvmFlags {
         return "Custom";
     }
 
-    public static List<String> merge(List<String> defaults, String[] custom) {
+    public static List<String> merge(List<String> defaults, String[] custom, boolean deduplicate) {
         List<String> flags = new ArrayList<>(defaults);
+        if (!deduplicate) {
+            for (String option : custom) {
+                if (option != null && !option.trim()
+                    .isEmpty()) flags.add(option.trim());
+            }
+            return flags;
+        }
         String selectedCollector = null;
         for (String option : custom) {
             if (option != null && isCollector(option.trim())
@@ -229,18 +237,6 @@ public final class JvmFlags {
         String trimmed = argument == null ? "" : argument.trim();
         String key = key(trimmed);
         return isHeap(trimmed) || isCollector(trimmed) || key != null && MANAGED_KEYS.contains(key);
-    }
-
-    private static List<String> mergeRecommended(List<String> defaults, String[] custom, List<String> ignored) {
-        List<String> flags = new ArrayList<>(defaults);
-        for (String option : custom) {
-            if (option == null || option.trim()
-                .isEmpty()) continue;
-            String argument = option.trim();
-            if (isManaged(argument)) ignored.add(argument);
-            else flags.add(argument);
-        }
-        return flags;
     }
 
     private static long heapBytes(List<String> arguments, boolean initial) {

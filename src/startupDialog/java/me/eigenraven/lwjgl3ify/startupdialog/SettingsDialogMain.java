@@ -60,7 +60,6 @@ public final class SettingsDialogMain {
     private Button preview;
     private Button save;
     private Button run;
-    private Label customLabel;
     private Text custom;
     private Label status;
     private String requestError = "";
@@ -170,7 +169,7 @@ public final class SettingsDialogMain {
                 if (!recommended.getSelection()) {
                     MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText("Override recommended JVM flags");
-                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection and custom options?");
+                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection without the recommended JVM defaults?");
                     if (warning.open() != SWT.YES) recommended.setSelection(true);
                 }
                 settingsChanged();
@@ -211,8 +210,8 @@ public final class SettingsDialogMain {
             GridData collectorData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
             collectorData.widthHint = 220;
             gc.setLayoutData(collectorData);
-            gc.setToolTipText("Turn off Use recommended JVM flags on the Basic tab to choose your own collector.");
-            customLabel = textLabel(advanced, "customOptions", 1);
+            gc.setToolTipText("Turn off Use recommended JVM flags on the Basic tab to use this collector selection.");
+            textLabel(advanced, "customOptions", 1);
             org.eclipse.swt.custom.SashForm optionsSplit = new org.eclipse.swt.custom.SashForm(advanced, SWT.VERTICAL | SWT.SMOOTH);
             GridData optionsData = new GridData(SWT.FILL, SWT.FILL, true, true);
             optionsData.heightHint = 380;
@@ -221,7 +220,10 @@ public final class SettingsDialogMain {
             optionsSplit.setToolTipText("Drag the divider below Custom options to resize the box.");
             custom = new Text(optionsSplit, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             custom.setText(values.getProperty("customOptions", ""));
-            custom.setToolTipText("Drag the divider below this box to change its height.");
+            custom.setToolTipText(
+                "Custom options are applied after the recommended JVM flags.\n"
+                    + "Deduplicate JVM options controls whether matching defaults and earlier custom options are replaced.\n"
+                    + "Drag the divider below this box to change its height.");
             org.eclipse.swt.custom.ScrolledComposite optionsScroll = new org.eclipse.swt.custom.ScrolledComposite(optionsSplit, SWT.V_SCROLL);
             optionsScroll.setExpandHorizontal(true);
             optionsScroll.setExpandVertical(true);
@@ -265,6 +267,20 @@ public final class SettingsDialogMain {
             gc.addListener(SWT.Selection, event -> settingsChanged());
             java.addListener(SWT.Selection, event -> settingsChanged());
             custom.addListener(SWT.Modify, event -> settingsChanged());
+            flag(advancedFlags, "deduplicateJvmOptions", "deduplicateJvmOptions");
+            Button deduplicate = flags.get("deduplicateJvmOptions");
+            deduplicate.setSelection(Boolean.parseBoolean(values.getProperty("deduplicateJvmOptions", "true")));
+            deduplicate.setToolTipText(
+                "Replace earlier options with the same JVM setting. Turn off to preserve repeated CompileCommand options.\n"
+                    + "When off, conflicting garbage collectors and other incompatible options can prevent startup.");
+            deduplicate.addListener(SWT.Selection, event -> settingsChanged());
+            flag(advancedFlags, "recordJfr", "recordJfr");
+            Button recordJfr = flags.get("recordJfr");
+            recordJfr.setToolTipText(
+                "Record JVM profiling data automatically and save launch.jfr in the instance folder on normal exit.\n"
+                    + "Uses profile settings and maxsize=256M. Replaces the previous launch.jfr; forced termination may lose it.\n"
+                    + "Native memory tracking and compiler diagnostics still require custom JVM options.");
+            recordJfr.addListener(SWT.Selection, event -> settingsChanged());
             flag(advancedFlags, "forwardLogs", "forwardLogs");
             flag(advancedFlags, "showLogWindow", "showLogWindow");
             flag(advancedFlags, "allowDebugger", "allowDebugger");
@@ -379,8 +395,6 @@ public final class SettingsDialogMain {
         updateAllocationWarning();
         boolean automatic = recommended.getSelection();
         gc.setEnabled(!automatic);
-        customLabel.setEnabled(!automatic);
-        custom.setEnabled(!automatic);
         int recommendedMinimum = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
         modpackRecommendation.setText(SystemMemory.modpackRecommendation(recommendedMinimum));
         modpackRecommendation.setVisible(recommendedMinimum > 0);
@@ -404,10 +418,6 @@ public final class SettingsDialogMain {
         if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector)) {
             warnings.add(
                 "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21-24 or Generational Shenandoah on Java 25+, or lower Maximum memory.");
-            warningLevel = Math.max(warningLevel, 1);
-        }
-        if (!effective.ignoredOptions.isEmpty()) {
-            warnings.add("Recommended settings ignore these custom flags: " + String.join(" ", effective.ignoredOptions));
             warningLevel = Math.max(warningLevel, 1);
         }
         if (belowRecommendation) {
@@ -599,6 +609,8 @@ public final class SettingsDialogMain {
             maximum.getSelection(),
             gc.getText(),
             recommended.getSelection(),
+            flags.get("deduplicateJvmOptions").getSelection(),
+            flags.get("recordJfr").getSelection(),
             JvmFlags.parseOptions(custom.getText()),
             Collections.emptyList());
     }

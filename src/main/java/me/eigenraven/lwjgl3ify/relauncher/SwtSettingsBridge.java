@@ -98,12 +98,7 @@ public final class SwtSettingsBridge {
                             apply(values, updated);
                             if ("preview".equals(action)) {
                                 JvmFlags.EffectiveArguments effective = updated.effectiveJvmArguments();
-                                String preview = String.join("\n", effective.arguments);
-                                if (!effective.ignoredOptions.isEmpty()) {
-                                    preview += "\n\nIgnored managed custom options: "
-                                        + String.join(" ", effective.ignoredOptions);
-                                }
-                                response.setProperty("preview", preview);
+                                response.setProperty("preview", String.join("\n", effective.arguments));
                             } else if ("run".equals(action) || "save".equals(action)) {
                                 List<Path> valid = JvmLocator
                                     .detectJavaInstalls(Arrays.asList(updated.javaInstallationsCache));
