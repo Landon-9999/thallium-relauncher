@@ -69,7 +69,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
 
     @Override
     public @NotNull RfbClassTransformer @Nullable [] makeTransformers() {
-        return new RfbClassTransformer[] { new LwjglRedirectTransformer(), new ExtensibleEnumTransformer(),
+        return new RfbClassTransformer[] { new LwjglRedirectTransformer(), new LwjglJniTransformer(),
+            new ExtensibleEnumTransformer(),
             new UnfinalizeObjectHoldersTransformer(), new ForgePatchTransformer(), new LagGogglesTransformer(),
             new EnderCoreTransformer(), new ZenUtilsTransformer(), new LPTransformer(), new ChiselAndBitsTransformer(),
             new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer(),
