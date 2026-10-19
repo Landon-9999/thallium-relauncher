@@ -28,7 +28,7 @@ With that being said, I'd like to give proper credit to anyone that has helped w
 - Bouncebot
 - Carrots
 - EliteMeats
-- Hellothere
+- Hellothere006161
 - Kenshii
 - [Nischi](https://github.com/Nischhelm)
 - WingsofRain
