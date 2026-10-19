@@ -1,156 +1,43 @@
-# LWJGL3ify
+# Thallium Relauncher - Fork of lwjgl3ify
 
-Brings LWJGL3 and modern Java versions to Minecraft 1.12.2.
+Thallium Relauncher is a project aiming to bring Java 21+ support to 1.12.2 Forge in a minimally invasive way. It brings LWJGL3 and modern Java to Minecraft 1.12.2 courtesy of the original [lwjgl3ify](https://github.com/GTNewHorizons/lwjgl3ify) codebase.
 Bundles [RetroFuturaBootstrap](https://github.com/GTNewHorizons/RetroFuturaBootstrap) as a flexible early load plugin system.
 
-# Usage
-
-Lwjgl3ify depends on FermiumBooter 1.4.1 (fixed upload) or newer (<https://github.com/FermiumModding/FermiumBooter>).
+While we aim to support most mods, Thallium Relauncher is likely **NOT** compatible with a majority of the Cleanroom ecosystem. They use different code approaches that will not be implemented in Thallium Relauncher. Because of this we cannot guarantee support for said mods.
 
 ## Client
 
-### Instance setup
+1. To install Thallium Relauncher, download the latest jar file from [Curseforge](https://www.curseforge.com/minecraft/mc-mods/thallium-relauncher) or [Codeberg](https://codeberg.org/landon9999/thallium-relauncher/releases).
+2. If you are manually installing the mod, just place the jar file into your mods folder and launch the game like normal with Java 8.
+3. Launch the modpack normally without changing any settings (Launch it with Java 8).
+4. After this you should see a popup window appear allowing you to select a newer Java version to launch with (JDK 21+).
 
-To install in PrismLauncher or MultiMC:
-
-Copy the contents of `lwjgl3ify-VERSION-multimc.zip` to `instances/My Modpack/`. `mmc-pack.json` needs to be overwritten.
-Reload the launcher, and it should show up modified versions of Forge, Minecraft and LWJGL3 in the instance window.
-Put the mod jar (`lwjgl3ify-VERSION.jar`) in `mods/` in your instance's minecraft folder, it will get loaded as a coremod.
-The forgePatches jar will get automatically downloaded by the launcher.
-
-Change the instance java version to 17.0.6, 19.0.2, 20 or 21 (or newer), these are the currently supported versions.
-
-### MultiMC setup
-
-For MultiMC, you need to manually put in extra java arguments, Prism Launcher can load them from the patches json files automatically:
-```
--Dfile.encoding=UTF-8 -Djava.system.class.loader=com.gtnewhorizons.retrofuturabootstrap.RfbSystemClassLoader --add-opens java.base/java.io=ALL-UNNAMED --add-opens java.base/java.lang.invoke=ALL-UNNAMED --add-opens java.base/java.lang.ref=ALL-UNNAMED --add-opens java.base/java.lang.reflect=ALL-UNNAMED --add-opens java.base/java.lang=ALL-UNNAMED --add-opens java.base/java.net.spi=ALL-UNNAMED --add-opens java.base/java.net=ALL-UNNAMED --add-opens java.base/java.nio.channels=ALL-UNNAMED --add-opens java.base/java.nio.charset=ALL-UNNAMED --add-opens java.base/java.nio.file=ALL-UNNAMED --add-opens java.base/java.nio=ALL-UNNAMED --add-opens java.base/java.text=ALL-UNNAMED --add-opens java.base/java.time.chrono=ALL-UNNAMED --add-opens java.base/java.time.format=ALL-UNNAMED --add-opens java.base/java.time.temporal=ALL-UNNAMED --add-opens java.base/java.time.zone=ALL-UNNAMED --add-opens java.base/java.time=ALL-UNNAMED --add-opens java.base/java.util.concurrent.atomics=ALL-UNNAMED --add-opens java.base/java.util.concurrent.locks=ALL-UNNAMED --add-opens java.base/java.util.jar=ALL-UNNAMED --add-opens java.base/java.util.zip=ALL-UNNAMED --add-opens java.base/java.util=ALL-UNNAMED --add-opens java.base/jdk.internal.loader=ALL-UNNAMED --add-opens java.base/jdk.internal.misc=ALL-UNNAMED --add-opens java.base/jdk.internal.ref=ALL-UNNAMED --add-opens java.base/jdk.internal.reflect=ALL-UNNAMED --add-opens java.base/sun.nio.ch=ALL-UNNAMED --add-opens java.desktop/com.sun.imageio.plugins.png=ALL-UNNAMED --add-opens java.desktop/sun.awt.image=ALL-UNNAMED --add-opens java.desktop/sun.awt=ALL-UNNAMED --add-opens java.sql.rowset/javax.sql.rowset.serial=ALL-UNNAMED --add-opens jdk.dynalink/jdk.dynalink.beans=ALL-UNNAMED --add-opens jdk.naming.dns/com.sun.jndi.dns=ALL-UNNAMED,java.naming
-```
-
-### (Experimental) Relauncher installation
-
-To install in any client launcher, just drop the `lwjgl3ify-VERSION.jar` mod jar in the `mods/` directory and configure to launch with Java 8 as usual.
-On startup, a window should appear prompting you to select a modern Java version to relaunch with, and the JVM settings for that Java installation.
-
-### Tweaking configs
-If you want to tweak your default window size, OpenGL context properties or other more advanced settings, check out the config file in `config/lwjgl3ify.cfg` after the first startup.
+For support getting setup, please join our [Discord server](https://discord.gg/pEXyrPyrYJ).
 
 ## Server
-First, install a working 1.12.2 Forge server, from a modpack zip or using forge's installer.
-Then, install the mod jar and FermiumBooter in `mods/`, and download the `forgePatches` jar. Put the forgePatches jar in the same folder as your forge-universal and minecraft server jars.
-**Thermos/Crucible/Hybrid servers are not supported!**.
-Rename the forgePatches jar to just `lwjgl3ify-forgePatches.jar`. Create a file named `java9args.txt` with the contents of [the file in this repository](java9args.txt).
-You can now launch the server with a command like the following, assuming the first java executable on your PATH is java 11/17/newer:
-```
-java -Xmx6G -Xms6G @java9args.txt -jar lwjgl3ify-forgePatches.jar nogui
-```
+WIP, instructions coming in the near future!
 
-# How does it work?
+**Thermos/Crucible/Hybrid servers are not supported!**
 
-There are a few components to enabling modern java and lwjgl usage on old minecraft versions, lwjgl3ify implements these for 1.12.2 specifically:
+## AI Disclosure/Credits
+AI was used in the development process of this mod, however it does not ever replace a human in the loop verifying all changes made. Likewise this does not mean I support all usage of AI or other issues regarding it. Further info on this can be found on the [wiki](https://wiki.landon9999.me) for all my mods.
 
- - A modified launcher profile (templates are in `prism-libraries`) to modify the library list loaded into the java classpath - to install LWJGL3, and our forgePatches jar that includes libraries such as ASM 9 or new Apache Commons.
- - A custom server launcher jar with the modified `Class-Path` META-INF manifest entry (integrated into our forgePatches jar)
- - A FOSS replacement for launchwrapper with a java 9+-compatible classpath discovery mechanism and wider-reaching transformer capabilities at <https://github.com/GTNewHorizons/RetroFuturaBootstrap>.
- - A lot of add-opens flags for the JVM to allow reflection into JVM internals. Unfortunately a lot of libraries and mods depend on this to work, even weird ones like `java.text` or `nio` internals in case of Netty.
- - A partially auto-generated compatibility shim redirecting lwjgl2 api calls into the matching lwjgl3 calls (in `src/main/java/org/lwjglx`, `src/generated/java/org/lwjglx`), the generator is in `src/util/java`
- - Dummy `org/lwjgl/*` classes matching the classes removed from lwjgl3 (e.g. Display) for mods that rely on finding them under that location in the classpath - e.g. for mixin metadata
- - Replacement GL vendor information provider for crash reports, the old one caused JVM crashes if it was used from a thread without a valid OpenGL context
- - Asm transformers:
-   - Asm transformer renaming any access to org/lwjgl to org/lwjglx after all other transformations have been done to the class - in `LwjglRedirectTransformer.java`
-   - `javax/xml/bind` -> `jakarta/xml/bind/` asm transformer and a shaded version of jakarta.xml.bind, because that API was removed from JRE 11
-   - Extensible enum transformer (copied under the lgpl license from Forge for minecraft 1.19.3) to replace a lot of the EnumHelper usages
-   - Object holders unfinalizer, to remove the need for overwriting `static final` fields in Forge.
-   - `FixConstantPoolInterfaceMethodRefHelper` is a transformer to fix a javac 8/asm 5.0 reobfuscator bug which generated wrong entries in the constant pool if method handles to interface methods were used
- - Mixins:
-   - Object holder modifications to no longer write to `static final` fields
-   - JarDiscoverer change to ignore `module-info.class` and `META-INF/versions/*` classes because it's not Java 9-aware
-   - PostMixinTransformInjector used to move our asm transformer to run after the mixin processing
- - `UnsafeHacks` class from modern forge, modified to work in more usecases, for replacing some `static final` writes where it was not feasible/easy to remove final.
- - Forge patches, which are modified classes from Forge that cannot be transformed because they are loaded too early - so we load a `forgePatches` jar before Forge in the classpath to replace them:
-   - EventSubscriptionTransformer: the format of subclass annotation descriptors has slightly changed in Java 17, this makes the annotation discovery compatible with both
-   - TerminalTransformer: modify to accept classfiles newer than what asm5 supported
-   - ClassPatchManager: switches the Pack200 implementation to an Apache Commons Compress one because it was removed from newer JDKs
-   - TracingPrintStream: commons-compress closes System.out, this blocks this from happening
-   - CoreModManager: work around the fact that the system classloader is no longer a URLClassLoader
-   - FMLSecurityManager: fix some array index out of bounds exceptions, it is also deprecated in java 17 and will need to be replaced once a new API is available
-   - EnumHelper: replace all the enumhelper apis with new variants using the extensible enum transformer and unsafe hacks.
- - Additional performance-enhancing mixins making use of LWJGL3 features:
-   - STB_image-based image loader, much faster than Image4J
-   - STB_rectpack-based texture sticher, it's nearly instant with tens of thousands of textures, compared to the vanilla code which takes many seconds to stitch that many textures into an atlas
+With that being said, I'd like to give proper credit to anyone that has helped with Thallium Relauncher as otherwise it would not exist as it is today.
 
-## Fixing mods
+### Thallium Relauncher Alpha QA Testers:
+- Bouncebot
+- Carrots
+- EliteMeats
+- Hellothere
+- Kenshii
+- [Nischi](https://github.com/Nischhelm)
+- WingsofRain
 
-This mod is not enough to make modpacks work in Java 9+, mods had to be updated. Here's a potentially incomplete list of breaking changes that needed code changes in mods, or mixins to fix non-open-source mods:
+### LWJGL3ify Contributors
+- [TwilightFlower](https://github.com/TwilightFlower) (1.12.2 work)
+- [Irgendwer01](https://github.com/Irgendwer01) (Further 1.12.2 patches)
+- [Eigenraven](https://github.com/eigenraven) (Primary dev)
+- Other GTNH LWJGL3ify contributors can be found [here](https://github.com/GTNewHorizons/lwjgl3ify/graphs/contributors?all=1)
 
-#### (NOT IN lwjgl3ify) System class loader is no longer a URLClassLoader
-
-Lwjgl3ify replaces the system classloader with its own URLClassLoader-derived class that supports addURL and getURLs via public method calls that are compatible with the old reflection access for them.
-
-To get the classpath, simply split `System.getProperty("java.class.path")` by `File.pathSeparator`.
-
-Do note that for most mods, their classloader is still a `LaunchClassLoader` which does extend `URLClassLoader`.
-
-To modify the URLClassPath you can use the following code:
-```java
-public static void addUrlToClassloader(ClassLoader loader, URL coreModUrl) {
-    try {
-        if (loader instanceof URLClassLoader) {
-            if (ADDURL == null) {
-                ADDURL = URLClassLoader.class.getDeclaredMethod("addURL", URL.class);
-                ADDURL.setAccessible(true);
-            }
-            ADDURL.invoke(loader, coreModUrl);
-        } else {
-            Field ucpField;
-            try {
-                // Java 8-11
-                ucpField = loader.getClass().getDeclaredField("ucp");
-            } catch (NoSuchFieldException e) {
-                // Java 17
-                ucpField = loader.getClass().getSuperclass().getDeclaredField("ucp");
-            }
-            ucpField.setAccessible(true);
-            // URLClassPath is in different packages in different Java versions, so we use Object.
-            final Object ucp = ucpField.get(loader);
-            final Method urlAdder = ucp.getClass().getDeclaredMethod("addURL", URL.class);
-            urlAdder.invoke(ucp, coreModUrl);
-        }
-    } catch (ReflectiveOperationException e) {
-        throw new RuntimeException("Couldn't add url to classpath in loader " + loader.getClass(), e);
-    }
-}
-```
-
-#### `java.base/java.lang.reflect` classes are protected from reflective access
-E.g. `Field.class.getDeclaredFields()` returns an empty list. The most common use of this was to change the `modifiers` field to strip `final` from the Field accessor to trick it into letting you write into `static final` fields.
-Instead of that, use an access transformer (`public-f class field_srg # field_mcp`) to remove the `final` attribute at class load time.
-Alternatively, inject a different initializer via Mixins/asm by modifying the class static constructor special method `<clinit>`.
-
-If that is not feasible (e.g. runtime reflection discovering fields), you can use `sun.misc.Unsafe` to directly write to the memory location of the final field like so:
-```java
-final Field theUnsafe = Unsafe.class.getDeclaredField("theUnsafe");
-theUnsafe.setAccessible(true);
-final Unsafe UNSAFE = (Unsafe) theUnsafe.get(null); // Cache this
-
-public static void setField(Field data, Object object, Object value) {
-    if (object == null) {
-        long offset = UNSAFE.staticFieldOffset(data);
-        Object base = UNSAFE.staticFieldBase(data);
-        UNSAFE.putObject(base, offset, value);
-    } else {
-        long offset = UNSAFE.objectFieldOffset(data);
-        UNSAFE.putObject(object, offset, value);
-    }
-}
-```
-
-This is likely to be removed from a 2025 Java release though, I'll probably build a JNI-based alternative built into lwjgl3ify by then.
-
-**Beware**, the Java JIT compiler will assume that final fields don't change value at runtime, so the value you write there using Unsafe might not actually be read back by some code.
-This can lead to inconsistent states, where some methods might see the old value while other ones will see the new value, especially if you change the value down a callchain that already read the value earlier.
-
-### Development
-
-First, do `./gradlew build` and use the zip in `./build/distributions/lwjgl3ify-VERSION-multimc.zip` to install lwjgl3ify into a 1.12.2 forge instance in Prism.
-Install the mod jar from `./build/libs/` as usual.
+## Other
+- [Link](https://github.com/TwilightFlower/lwjgl3ify#how-does-it-work) to old "How it Works" section
