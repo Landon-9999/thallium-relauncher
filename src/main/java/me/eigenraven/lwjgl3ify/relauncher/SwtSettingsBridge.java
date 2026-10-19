@@ -187,7 +187,7 @@ public final class SwtSettingsBridge {
         }
         config.garbageCollector = RelauncherConfig.GCOption
             .valueOf(values.getProperty("garbageCollector", config.garbageCollector.name()));
-        if (values.containsKey("customOptions"))
+        if (!config.useRecommendedJvmFlags && values.containsKey("customOptions"))
             config.setCustomOptionsFromQuotedString(values.getProperty("customOptions"));
         if (values.containsKey("java.count")) {
             int count = Integer.parseInt(values.getProperty("java.count"));

@@ -106,7 +106,7 @@ public final class JvmFlags {
         }
         defaults.addAll(additionalArguments);
 
-        List<String> merged = merge(defaults, custom, deduplicate);
+        List<String> merged = recommended ? defaults : merge(defaults, custom, deduplicate);
         long initial = heapBytes(merged, true);
         long maximum = heapBytes(merged, false);
         if (initial <= 0 || maximum <= 0) {

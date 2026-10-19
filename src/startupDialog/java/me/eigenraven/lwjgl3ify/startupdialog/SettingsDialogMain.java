@@ -169,7 +169,7 @@ public final class SettingsDialogMain {
                 if (!recommended.getSelection()) {
                     MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText("Override recommended JVM flags");
-                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection without the recommended JVM defaults?");
+                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection and custom options instead of the recommended JVM defaults?");
                     if (warning.open() != SWT.YES) recommended.setSelection(true);
                 }
                 settingsChanged();
@@ -221,7 +221,7 @@ public final class SettingsDialogMain {
             custom = new Text(optionsSplit, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             custom.setText(values.getProperty("customOptions", ""));
             custom.setToolTipText(
-                "Custom options are applied after the recommended JVM flags.\n"
+                "Turn off Use recommended JVM flags on the Basic tab to use custom options. Saved custom options are ignored while recommended flags are enabled.\n"
                     + "Deduplicate JVM options controls whether matching defaults and earlier custom options are replaced.\n"
                     + "Drag the divider below this box to change its height.");
             org.eclipse.swt.custom.ScrolledComposite optionsScroll = new org.eclipse.swt.custom.ScrolledComposite(optionsSplit, SWT.V_SCROLL);
@@ -395,6 +395,7 @@ public final class SettingsDialogMain {
         updateAllocationWarning();
         boolean automatic = recommended.getSelection();
         gc.setEnabled(!automatic);
+        custom.setEnabled(!automatic);
         int recommendedMinimum = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
         modpackRecommendation.setText(SystemMemory.modpackRecommendation(recommendedMinimum));
         modpackRecommendation.setVisible(recommendedMinimum > 0);
@@ -611,7 +612,7 @@ public final class SettingsDialogMain {
             recommended.getSelection(),
             flags.get("deduplicateJvmOptions").getSelection(),
             flags.get("recordJfr").getSelection(),
-            JvmFlags.parseOptions(custom.getText()),
+            recommended.getSelection() ? null : JvmFlags.parseOptions(custom.getText()),
             Collections.emptyList());
     }
 
