@@ -13,10 +13,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
@@ -156,10 +158,10 @@ public class Downloader {
                 .getAsJsonObject("client");
             addArtifactDownload("net.minecraft:client:1.12.2", elClientDownload, tasks);
 
+            final Set<Path> downloadTargets = new HashSet<>();
             for (Iterator<DownloadTask> it = tasks.iterator(); it.hasNext();) {
                 final DownloadTask task = it.next();
-                if (task.isCached()) {
-                    // already downloaded, skip
+                if (!downloadTargets.add(task.targetLocation().toAbsolutePath().normalize()) || task.isCached()) {
                     it.remove();
                 }
             }
@@ -359,14 +361,9 @@ public class Downloader {
         }
 
         public void download() throws IOException {
+            if (isCached()) return;
             final Path targetDir = targetLocation.getParent();
-            final Path tempLocation = targetDir.resolve(
-                targetLocation.getFileName()
-                    .toString() + ".tmp");
-
             Files.createDirectories(targetDir);
-            Files.deleteIfExists(targetLocation);
-            Files.deleteIfExists(tempLocation);
 
             byte[] data = null;
             Relauncher.logger.info("Downloading {} from {}", targetLocation, sourceUrl);
@@ -396,8 +393,17 @@ public class Downloader {
                 }
             }
             Objects.requireNonNull(data);
-            Files.write(tempLocation, data);
-            Files.move(tempLocation, targetLocation);
+            final Path tempLocation = Files.createTempFile(
+                targetDir,
+                targetLocation.getFileName()
+                    .toString() + ".",
+                ".tmp");
+            try {
+                Files.write(tempLocation, data);
+                Files.move(tempLocation, targetLocation, StandardCopyOption.REPLACE_EXISTING);
+            } finally {
+                Files.deleteIfExists(tempLocation);
+            }
         }
 
         @Override
