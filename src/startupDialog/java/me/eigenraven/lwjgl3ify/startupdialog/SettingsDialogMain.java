@@ -54,7 +54,6 @@ public final class SettingsDialogMain {
     private Composite guidancePanel;
     private Label guidanceIcon;
     private Label guidanceHeading;
-    private Button dismissMemoryTip;
     private org.eclipse.swt.graphics.Color warningBackground;
     private org.eclipse.swt.graphics.Color warningForeground;
     private org.eclipse.swt.graphics.Color criticalBackground;
@@ -185,10 +184,10 @@ public final class SettingsDialogMain {
             modpackRecommendation = textLabel(basic, "", 3);
             modpackRecommendation.setVisible(false);
             ((GridData) modpackRecommendation.getLayoutData()).exclude = true;
-            recommended = new Button(basic, SWT.CHECK);
+            recommended = new Button(shell, SWT.CHECK);
             recommended.setText("Use recommended JVM flags");
             recommended.setSelection(Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags", "true")));
-            recommended.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+            recommended.setLayoutData(fill());
             flags.put("useRecommendedJvmFlags", recommended);
             recommended.addListener(SWT.Selection, event -> {
                 if (!recommended.getSelection()) {
@@ -235,7 +234,7 @@ public final class SettingsDialogMain {
             GridData collectorData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
             collectorData.widthHint = 220;
             gc.setLayoutData(collectorData);
-            gc.setToolTipText("Turn off Use recommended JVM flags on the Basic tab to use this collector selection.");
+            gc.setToolTipText("Turn off Use recommended JVM flags below the tabs to use this collector selection.");
             textLabel(advanced, "customOptions", 1);
             org.eclipse.swt.custom.SashForm optionsSplit = new org.eclipse.swt.custom.SashForm(advanced, SWT.VERTICAL | SWT.SMOOTH);
             GridData optionsData = new GridData(SWT.FILL, SWT.FILL, true, true);
@@ -246,7 +245,7 @@ public final class SettingsDialogMain {
             custom = new Text(optionsSplit, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             custom.setText(values.getProperty("customOptions", ""));
             custom.setToolTipText(
-                "Turn off Use recommended JVM flags on the Basic tab to use custom options. Saved custom options are ignored while recommended flags are enabled.\n"
+                "Turn off Use recommended JVM flags below the tabs to use custom options. Saved custom options are ignored while recommended flags are enabled.\n"
                     + "Deduplicate JVM options controls whether matching defaults and earlier custom options are replaced.\n"
                     + "Drag the divider below this box to change its height.");
             org.eclipse.swt.custom.ScrolledComposite optionsScroll = new org.eclipse.swt.custom.ScrolledComposite(optionsSplit, SWT.V_SCROLL);
@@ -261,25 +260,18 @@ public final class SettingsDialogMain {
             criticalBackground = new org.eclipse.swt.graphics.Color(display, 255, 229, 229);
             criticalForeground = new org.eclipse.swt.graphics.Color(display, 139, 0, 0);
             guidancePanel = new Composite(basic, SWT.NONE);
-            guidancePanel.setLayout(layout(3, 14));
+            guidancePanel.setLayout(layout(2, 14));
             guidancePanel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             guidanceIcon = new Label(guidancePanel, SWT.NONE);
             guidanceIcon.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, false, false, 1, 2));
             guidanceHeading = new Label(guidancePanel, SWT.NONE);
             guidanceHeading.setLayoutData(fill());
-            dismissMemoryTip = button(guidancePanel, "Dismiss tip", () -> {
-                if (pending) return;
-                values.setProperty("showMemoryTips", "false");
-                updateGuidance();
-                request("dismissMemoryTip");
-            });
-            dismissMemoryTip.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false, false));
             org.eclipse.swt.graphics.FontData[] headingData = guidanceHeading.getFont().getFontData();
             for (org.eclipse.swt.graphics.FontData data : headingData) data.setStyle(SWT.BOLD);
             org.eclipse.swt.graphics.Font headingFont = new org.eclipse.swt.graphics.Font(display, headingData);
             guidanceHeading.setFont(headingFont);
             guidance = new Label(guidancePanel, SWT.WRAP);
-            guidance.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+            guidance.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
             shell.addListener(SWT.Dispose, event -> {
                 headingFont.dispose();
                 warningBackground.dispose();
@@ -317,9 +309,12 @@ public final class SettingsDialogMain {
             flag(advancedFlags, "rfbDumpClasses", "rfbDumpClasses");
             flag(advancedFlags, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
             optionsScroll.setMinSize(advancedFlags.computeSize(SWT.DEFAULT, SWT.DEFAULT));
-            flag(shell, "hideSettingsOnLaunch", "skipInFuture");
+            Composite footerOptions = new Composite(shell, SWT.NONE);
+            footerOptions.setLayout(layout(2, 0));
+            footerOptions.setLayoutData(fill());
+            flag(footerOptions, "hideSettingsOnLaunch", "skipInFuture");
             Button hideSettings = flags.get("hideSettingsOnLaunch");
-            hideSettings.setLayoutData(fill());
+            hideSettings.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
             hideSettings.setToolTipText(
                 "Skip showing the settings window on the next launch."
                     + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.");
@@ -335,7 +330,7 @@ public final class SettingsDialogMain {
                 }
                 settingsChanged();
             });
-            status = new Label(shell, SWT.WRAP);
+            status = new Label(footerOptions, SWT.WRAP);
             GridData statusData = fill();
             statusData.heightHint = 36;
             status.setLayoutData(statusData);
@@ -666,7 +661,7 @@ public final class SettingsDialogMain {
             effective = effectiveArguments();
         } catch (IllegalArgumentException failure) {
             settingsValid = false;
-            showGuidance(2, "Invalid settings", failure.getMessage(), false);
+            showGuidance(2, "Invalid settings", failure.getMessage());
             updateActionButtons();
             updateBasicScroll();
             return;
@@ -686,16 +681,10 @@ public final class SettingsDialogMain {
             warningLevel = Math.max(warningLevel, 1);
         }
         if (!requestError.isEmpty()) {
-            showGuidance(2, "Could not apply settings", requestError, false);
+            showGuidance(2, "Could not apply settings", requestError);
         } else if (!warnings.isEmpty()) {
             String message = warnings.size() == 1 ? warnings.get(0) : "• " + String.join("\n• ", warnings);
-            showGuidance(warningLevel, warnings.size() == 1 ? "Warning" : "Warnings", message, false);
-        } else if (Boolean.parseBoolean(values.getProperty("showMemoryTips", "true"))) {
-            showGuidance(
-                0,
-                "Memory tip",
-                "More memory isn't always faster. Raise Maximum memory only when your modpack needs it.",
-                true);
+            showGuidance(warningLevel, warnings.size() == 1 ? "Warning" : "Warnings", message);
         } else {
             hideGuidance();
         }
@@ -703,16 +692,14 @@ public final class SettingsDialogMain {
         updateBasicScroll();
     }
 
-    private void showGuidance(int level, String heading, String message, boolean dismissible) {
+    private void showGuidance(int level, String heading, String message) {
         guidance.setText(message);
         guidanceHeading.setText(heading);
         guidanceIcon.setImage(
             shell.getDisplay()
-                .getSystemImage(level == 2 ? SWT.ICON_ERROR : level == 1 ? SWT.ICON_WARNING : SWT.ICON_INFORMATION));
-        org.eclipse.swt.graphics.Color background = level == 2 ? criticalBackground
-            : level == 1 ? warningBackground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_BACKGROUND);
-        org.eclipse.swt.graphics.Color foreground = level == 2 ? criticalForeground
-            : level == 1 ? warningForeground : shell.getDisplay().getSystemColor(SWT.COLOR_WIDGET_FOREGROUND);
+                .getSystemImage(level == 2 ? SWT.ICON_ERROR : SWT.ICON_WARNING));
+        org.eclipse.swt.graphics.Color background = level == 2 ? criticalBackground : warningBackground;
+        org.eclipse.swt.graphics.Color foreground = level == 2 ? criticalForeground : warningForeground;
         guidancePanel.setBackground(background);
         for (Control control : guidancePanel.getChildren()) {
             control.setBackground(background);
@@ -720,8 +707,6 @@ public final class SettingsDialogMain {
         }
         guidancePanel.setVisible(true);
         ((GridData) guidancePanel.getLayoutData()).exclude = false;
-        dismissMemoryTip.setVisible(dismissible);
-        ((GridData) dismissMemoryTip.getLayoutData()).exclude = !dismissible;
         if (shell.isVisible()) shell.layout(true, true);
     }
 

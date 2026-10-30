@@ -101,9 +101,6 @@ public final class SwtSettingsBridge {
                             if (installed != null && !detected.contains(installed)) throw new IllegalArgumentException(
                                 "The installed Java executable was not found during refresh.");
                             setInstalls(response, detected, preferred);
-                        } else if ("dismissMemoryTip".equals(action)) {
-                            config.showMemoryTips = false;
-                            RelauncherConfig.save();
                         } else {
                             RelauncherConfig.ConfigObject updated = new RelauncherConfig.ConfigObject();
                             apply(snapshot(config), updated);
