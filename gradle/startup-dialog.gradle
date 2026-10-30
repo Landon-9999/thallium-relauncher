@@ -8,16 +8,32 @@ def platforms = [
 ]
 
 sourceSets.create('startupDialog')
+configurations.create('startupDialogArchives') {
+    canBeConsumed = false
+}
+dependencies.add('startupDialogArchives', 'org.apache.commons:commons-compress:1.26.2')
+sourceSets.startupDialog.compileClasspath += configurations.startupDialogArchives
 dependencies.add('startupDialogCompileOnly', "org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64:${swtVersion}") { transitive = false }
 tasks.named('compileStartupDialogJava', JavaCompile) {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/JvmFlags.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SystemMemory.java'
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoDownload.java'
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoInstallation.java'
     javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
     options.release = 21
     options.compilerArgs = ['-proc:none']
 }
 def helper = tasks.register('startupDialogJar', Jar) {
     from sourceSets.startupDialog.output
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    configurations.startupDialogArchives.resolve().each { dependency ->
+        from(zipTree(dependency)) {
+            filesMatching(['META-INF/LICENSE*', 'META-INF/NOTICE*']) {
+                name = "${dependency.name}-${name}"
+            }
+        }
+    }
+    exclude 'module-info.class', 'META-INF/versions/**/module-info.class', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
     archiveFileName = 'startup-dialog.jar'
     destinationDirectory = layout.buildDirectory.dir('startup-dialog')
 }

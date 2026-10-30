@@ -4,9 +4,13 @@ import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -15,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -22,17 +27,20 @@ import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
 import javax.swing.SwingWorker;
 
 public final class JavaRequiredDialog {
 
-    private static final String DOWNLOAD_URL = "https://docs.aws.amazon.com/corretto/latest/corretto-25-ug/downloads-list.html";
     private final JDialog dialog = new JDialog(null, "Thallium Relauncher", Dialog.ModalityType.APPLICATION_MODAL);
-    private final JTextArea status = new JTextArea("After installing Java, choose Rescan to continue.");
+    private final JTextArea status = new JTextArea();
     private final JButton choose = new JButton("Choose existing Java");
     private final JButton rescan = new JButton("Rescan");
     private boolean accepted;
+    private Runnable cancelDownload;
+    private boolean closeAfterDownload;
+    private long operation;
 
     public static boolean selectInstallation(List<Path> installs, String selected) {
         if (installs.isEmpty()) return false;
@@ -40,15 +48,30 @@ public final class JavaRequiredDialog {
             selected = JvmLocator.resolveExecutable(Paths.get(selected))
                 .toString();
         } catch (Exception ignored) {}
-        RelauncherConfig.ConfigObject config = RelauncherConfig.config;
-        config.javaInstallationsCache = installs.stream()
+        String[] cache = installs.stream()
             .map(Path::toString)
             .toArray(String[]::new);
-        config.javaInstallation = Math.max(
-            0,
-            Arrays.asList(config.javaInstallationsCache)
-                .indexOf(selected));
-        RelauncherConfig.save();
+        return selectInstallation(
+            cache,
+            Math.max(
+                0,
+                Arrays.asList(cache)
+                    .indexOf(selected)));
+    }
+
+    private static boolean selectInstallation(String[] installs, int selected) {
+        RelauncherConfig.ConfigObject config = RelauncherConfig.config;
+        String[] previousCache = config.javaInstallationsCache;
+        int previousSelection = config.javaInstallation;
+        config.javaInstallationsCache = installs;
+        config.javaInstallation = selected;
+        try {
+            RelauncherConfig.save();
+        } catch (RuntimeException failure) {
+            config.javaInstallationsCache = previousCache;
+            config.javaInstallation = previousSelection;
+            throw failure;
+        }
         return true;
     }
 
@@ -59,7 +82,19 @@ public final class JavaRequiredDialog {
     }
 
     private JavaRequiredDialog() {
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        dialog.addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosing(WindowEvent event) {
+                close();
+            }
+
+            @Override
+            public void windowClosed(WindowEvent event) {
+                if (cancelDownload != null) cancelDownload.run();
+            }
+        });
         JPanel content = new JPanel(new BorderLayout(0, 18));
         content.setBorder(BorderFactory.createEmptyBorder(24, 24, 24, 24));
         JLabel heading = new JLabel("Java 21 or newer is required");
@@ -70,31 +105,51 @@ public final class JavaRequiredDialog {
         JPanel body = new JPanel(new BorderLayout(0, 16));
         JTextArea explanation = text(
             "No supported Java installation was found.\n\n" + "Minimum: Java 21\nRecommended: Amazon Corretto 25\n\n"
-                + "Download the recommended version, or choose an existing Java installation.");
+                + "Install a version below automatically, or choose an existing Java installation.");
         body.add(explanation, BorderLayout.NORTH);
-        JPanel actions = new JPanel(new GridLayout(2, 2, 12, 12));
-        JButton download = new JButton("Download recommended Java");
-        download.setToolTipText("Open the Amazon Corretto 25 download page in your browser");
-        download.addActionListener(event -> download());
+        JPanel downloads = new JPanel(new GridLayout(1, 3, 12, 12));
+        JButton recommended = null;
+        for (int version : new int[] { 21, 25, 27 }) {
+            JButton download = new JButton("Install Corretto " + version);
+            download.setToolTipText(
+                "Download, verify, and install Amazon Corretto " + version
+                    + " automatically"
+                    + (version == 25 ? " (recommended)" : ""));
+            download.addActionListener(event -> download(version));
+            downloads.add(download);
+            if (version == 25) recommended = download;
+        }
+        JPanel downloadOptions = new JPanel(new BorderLayout(0, 8));
+        downloadOptions.add(downloads, BorderLayout.CENTER);
+        JButton help = new JButton("<html><u>Downloads / help</u></html>");
+        help.setBorderPainted(false);
+        help.setContentAreaFilled(false);
+        help.setToolTipText("Open the official Amazon Corretto downloads and help page in your browser");
+        help.addActionListener(event -> openHelp());
+        JPanel downloadHelp = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        downloadHelp.add(help);
+        downloadHelp.add(new JLabel(" — Installs and selects Java automatically."));
+        downloadOptions.add(downloadHelp, BorderLayout.SOUTH);
+        body.add(downloadOptions, BorderLayout.CENTER);
+        JPanel actions = new JPanel(new GridLayout(1, 3, 12, 12));
         choose.addActionListener(event -> choose());
         rescan.addActionListener(event -> scan(null));
         JButton exit = new JButton("Exit");
-        exit.addActionListener(event -> dialog.dispose());
-        actions.add(download);
+        exit.addActionListener(event -> close());
         actions.add(choose);
         actions.add(rescan);
         actions.add(exit);
-        body.add(actions, BorderLayout.CENTER);
+        body.add(actions, BorderLayout.SOUTH);
         content.add(body, BorderLayout.CENTER);
         configureText(status);
-        status.setRows(3);
+        status.setRows(5);
         content.add(status, BorderLayout.SOUTH);
         dialog.setContentPane(content);
         dialog.setMinimumSize(new Dimension(600, 350));
         dialog.pack();
         dialog.setLocationRelativeTo(null);
         dialog.getRootPane()
-            .setDefaultButton(download);
+            .setDefaultButton(recommended);
     }
 
     private void choose() {
@@ -105,6 +160,7 @@ public final class JavaRequiredDialog {
     }
 
     private void scan(File selected) {
+        final long request = ++operation;
         choose.setEnabled(false);
         rescan.setEnabled(false);
         status.setText("Looking for Java 21 or newer...");
@@ -130,21 +186,21 @@ public final class JavaRequiredDialog {
 
             @Override
             protected void done() {
-                if (!dialog.isDisplayable()) return;
+                if (!dialog.isDisplayable() || request != operation) return;
                 choose.setEnabled(true);
                 rescan.setEnabled(true);
                 try {
                     if (selectInstallation(get(), preferred)) {
                         accepted = true;
-                        dialog.dispose();
+                        close();
                     } else {
                         status.setText(
-                            "No Java 21 or newer installation found. Install Corretto 25, then rescan or choose its installation folder.");
+                            "No Java 21 or newer installation found. Install Corretto automatically above, or choose an existing Java installation.");
                     }
                 } catch (InterruptedException failure) {
                     Thread.currentThread()
                         .interrupt();
-                    dialog.dispose();
+                    close();
                 } catch (ExecutionException failure) {
                     status.setText(
                         "Could not use that Java installation: " + failure.getCause()
@@ -156,8 +212,167 @@ public final class JavaRequiredDialog {
         }.execute();
     }
 
-    private void download() {
-        status.setText("Install Amazon Corretto 25 from the download page, then choose Rescan.");
+    private void close() {
+        if (cancelDownload != null) {
+            closeAfterDownload = true;
+            cancelDownload.run();
+        } else {
+            dialog.dispose();
+        }
+    }
+
+    private void download(int version) {
+        final CorrettoDownload transfer;
+        try {
+            transfer = CorrettoDownload.forPlatform(version);
+        } catch (IllegalArgumentException failure) {
+            status.setText(
+                "No automatic Corretto " + version
+                    + " installation is available for this platform. "
+                    + "Use the Downloads / help link below the install buttons.\n"
+                    + failure.getMessage());
+            return;
+        }
+        final Path target = transfer.targetPath();
+        final long request = ++operation;
+        final AtomicBoolean cancelled = new AtomicBoolean();
+        choose.setEnabled(false);
+        rescan.setEnabled(false);
+        final JDialog progress = new JDialog(dialog, "Installing Amazon Corretto " + version, true);
+        progress.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        JPanel content = new JPanel(new BorderLayout(0, 12));
+        content.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        content.add(new JLabel(transfer.fileName), BorderLayout.NORTH);
+        JPanel details = new JPanel(new BorderLayout(0, 8));
+        final JLabel bytes = new JLabel("Connecting...");
+        final JProgressBar bar = new JProgressBar(0, 1000);
+        bar.setIndeterminate(true);
+        details.add(bytes, BorderLayout.NORTH);
+        details.add(bar, BorderLayout.CENTER);
+        content.add(details, BorderLayout.CENTER);
+        final JButton cancel = new JButton("Cancel");
+        content.add(cancel, BorderLayout.SOUTH);
+        progress.setContentPane(content);
+        progress.setMinimumSize(new Dimension(440, 160));
+        progress.pack();
+        progress.setLocationRelativeTo(dialog);
+        cancelDownload = () -> {
+            cancelled.set(true);
+            cancel.setEnabled(false);
+            bytes.setText("Cancelling installation; waiting for cleanup...");
+            transfer.cancel();
+        };
+        cancel.addActionListener(event -> { if (cancelDownload != null) cancelDownload.run(); });
+        progress.addWindowListener(new WindowAdapter() {
+
+            @Override
+            public void windowClosing(WindowEvent event) {
+                if (cancelDownload != null) cancelDownload.run();
+            }
+        });
+        status.setText("Installing Amazon Corretto " + version + ". Download archive:\n" + target);
+        new SwingWorker<List<Path>, long[]>() {
+
+            private Path installed;
+
+            @Override
+            protected List<Path> doInBackground() throws Exception {
+                installed = transfer.install((downloaded, total) -> publish(new long[] { downloaded, total }));
+                if (cancelled.get()) throw new CancellationException();
+                installed = JvmLocator.resolveExecutable(installed);
+                List<String> candidates = new ArrayList<>(
+                    Arrays.asList(RelauncherConfig.config.javaInstallationsCache));
+                candidates.add(installed.toString());
+                publish(new long[] { -2, -2 });
+                List<Path> installs = JvmLocator.detectJavaInstalls(candidates);
+                if (cancelled.get()) throw new CancellationException();
+                if (!installs.contains(installed)) {
+                    throw new IOException(
+                        "The installed Java executable was not found in the refreshed Java list: " + installed);
+                }
+                return installs;
+            }
+
+            @Override
+            protected void process(List<long[]> updates) {
+                if (cancelled.get() || !progress.isDisplayable()) return;
+                long[] latest = updates.get(updates.size() - 1);
+                long downloaded = latest[0];
+                long total = latest[1];
+                bar.setIndeterminate(total <= 0);
+                if (downloaded == -1 && total == -1) {
+                    bytes.setText("Extracting and validating Java...");
+                } else if (downloaded == -2 && total == -2) {
+                    bytes.setText("Refreshing Java installations...");
+                } else {
+                    if (total > 0) bar.setValue((int) Math.min(1000, (double) downloaded / total * 1000));
+                    bytes
+                        .setText(total >= 0 ? downloaded + " / " + total + " bytes" : downloaded + " bytes downloaded");
+                }
+            }
+
+            @Override
+            protected void done() {
+                cancelDownload = null;
+                progress.dispose();
+                if (!dialog.isDisplayable() || request != operation) return;
+                choose.setEnabled(true);
+                rescan.setEnabled(true);
+                if (closeAfterDownload) {
+                    dialog.dispose();
+                    return;
+                }
+                try {
+                    List<Path> installs = get();
+                    if (cancelled.get()) throw new CancellationException();
+                    int selection = installs.indexOf(installed);
+                    if (selection < 0) {
+                        throw new IllegalStateException(
+                            "The installed Java executable is missing from the refreshed Java list.");
+                    }
+                    selectInstallation(
+                        installs.stream()
+                            .map(Path::toString)
+                            .toArray(String[]::new),
+                        selection);
+                    accepted = true;
+                    dialog.dispose();
+                } catch (InterruptedException failure) {
+                    Thread.currentThread()
+                        .interrupt();
+                    status.setText(
+                        "Could not read the installation result. The previous Java selection was kept.\nArchive: "
+                            + target);
+                } catch (CancellationException failure) {
+                    status.setText("Installation cancelled. The previous Java selection was kept.");
+                } catch (ExecutionException failure) {
+                    Throwable cause = failure.getCause();
+                    if (cancelled.get() || cause instanceof CancellationException) {
+                        status.setText("Installation cancelled. The previous Java selection was kept.");
+                    } else {
+                        status.setText(
+                            "Could not install or select Amazon Corretto " + version
+                                + ": "
+                                + cause
+                                + "\nThe previous Java selection was kept. Retry installation, or use the Downloads / help link."
+                                + "\nArchive: "
+                                + target);
+                    }
+                } catch (RuntimeException failure) {
+                    status.setText(
+                        "Could not select the installed Java: " + failure
+                            + "\nThe previous Java selection was kept.\nArchive: "
+                            + target);
+                }
+            }
+        }.execute();
+        progress.setVisible(true);
+    }
+
+    private void openHelp() {
+        final String url = CorrettoDownload.HELP_URL;
+        status.setText(
+            "Opening the official Corretto downloads and help page. The install buttons download, verify, and install Java automatically.");
         new SwingWorker<Void, Void>() {
 
             @Override
@@ -167,7 +382,7 @@ public final class JavaRequiredDialog {
                     throw new IllegalStateException("Browser unavailable");
                 }
                 Desktop.getDesktop()
-                    .browse(URI.create(DOWNLOAD_URL));
+                    .browse(URI.create(url));
                 return null;
             }
 
@@ -180,7 +395,7 @@ public final class JavaRequiredDialog {
                     Thread.currentThread()
                         .interrupt();
                 } catch (ExecutionException failure) {
-                    status.setText("Open this address in your browser:\n" + DOWNLOAD_URL);
+                    status.setText("Open this address in your browser:\n" + url);
                 }
             }
         }.execute();

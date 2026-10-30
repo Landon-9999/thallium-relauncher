@@ -12,13 +12,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CancellationException;
 
+import me.eigenraven.lwjgl3ify.relauncher.CorrettoDownload;
 import me.eigenraven.lwjgl3ify.relauncher.JvmFlags;
 import me.eigenraven.lwjgl3ify.relauncher.SystemMemory;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
+import org.eclipse.swt.program.Program;
 import org.eclipse.swt.widgets.*;
 
 public final class SettingsDialogMain {
@@ -65,6 +69,7 @@ public final class SettingsDialogMain {
     private String requestError = "";
     private boolean settingsValid;
     private boolean pending;
+    private JavaDownload activeJavaDownload;
 
     private SettingsDialogMain(Path directory) throws Exception {
         this.directory = directory;
@@ -90,11 +95,14 @@ public final class SettingsDialogMain {
             tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
             Composite basic = scrollingTab(tabs, "tabBasic", 3);
             textLabel(basic, "javaExecutable", 3);
-            java = new Combo(basic, SWT.READ_ONLY);
+            Composite javaControls = new Composite(basic, SWT.NONE);
+            javaControls.setLayout(layout(4, 0));
+            javaControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+            java = new Combo(javaControls, SWT.READ_ONLY);
             java.setLayoutData(fill());
             updateInstalls(values);
-            refresh = button(basic, "refresh", () -> request("refresh"));
-            addJava = button(basic, "addJava", () -> {
+            refresh = button(javaControls, "refresh", () -> request("refresh"));
+            addJava = button(javaControls, "addJava", () -> {
                 FileDialog picker = new FileDialog(shell, SWT.OPEN);
                 picker.setText(label("javaExecutable"));
                 String path = picker.open();
@@ -107,6 +115,23 @@ public final class SettingsDialogMain {
                     request("refresh");
                 }
             });
+            button(javaControls, "Downloads / help", () -> {
+                if (!Program.launch(CorrettoDownload.HELP_URL)) {
+                    downloadMessage(
+                        SWT.ICON_INFORMATION,
+                        "Amazon Corretto downloads and help",
+                        "Open this address in your browser:\n\n" + CorrettoDownload.HELP_URL);
+                }
+            });
+            Composite downloads = new Composite(basic, SWT.NONE);
+            downloads.setLayout(layout(3, 0));
+            downloads.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+            for (int version : new int[] { 21, 25, 27 }) {
+                Button download = button(downloads, "Install Corretto " + version, () -> downloadJava(version));
+                download.setToolTipText(
+                    "Download, verify, install and select Amazon Corretto " + version
+                        + (version == 25 ? " (recommended)" : ""));
+            }
             Composite memoryControls = new Composite(basic, SWT.NONE);
             memoryControls.setLayout(layout(3, 0));
             memoryControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
@@ -338,11 +363,246 @@ public final class SettingsDialogMain {
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             poll();
             if (smoke) display.timerExec(1200, shell::dispose);
-            while (!shell.isDisposed()) {
+            while (!display.isDisposed()
+                && (!shell.isDisposed() || activeJavaDownload != null && !activeJavaDownload.finished)) {
                 if (!display.readAndDispatch()) display.sleep();
             }
         } finally {
-            display.dispose();
+            if (activeJavaDownload != null) activeJavaDownload.download.cancel();
+            if (!display.isDisposed()) display.dispose();
+        }
+    }
+
+    private void downloadJava(int version) {
+        if (activeJavaDownload != null) return;
+        if (pending) {
+            downloadMessage(
+                SWT.ICON_INFORMATION,
+                "Download Amazon Corretto",
+                "Wait for the current settings request to finish, then choose Download again.");
+            return;
+        }
+        CorrettoDownload download;
+        try {
+            download = CorrettoDownload.forPlatform(version);
+        } catch (IllegalArgumentException failure) {
+            downloadMessage(
+                SWT.ICON_WARNING,
+                "Amazon Corretto package unavailable",
+                failure.getMessage() + "\n\nUse Downloads / help to find a package for your platform.");
+            return;
+        }
+        activeJavaDownload = new JavaDownload(download);
+        activeJavaDownload.start();
+    }
+
+    private void downloadMessage(int style, String title, String text) {
+        if (shell.isDisposed()) return;
+        MessageBox message = new MessageBox(shell, style | SWT.OK);
+        message.setText(title);
+        message.setMessage(text);
+        message.open();
+    }
+
+    private final class JavaDownload {
+        private final CorrettoDownload download;
+        private Path installed;
+        private final Display display;
+        private final Shell dialog;
+        private final Text message;
+        private final Label bytes;
+        private final ProgressBar progress;
+        private final ProgressBar unknownProgress;
+        private final Button cancel;
+        private final Listener parentClose;
+        private final Listener parentDispose;
+        private volatile boolean finished;
+        private boolean completed;
+        private boolean cancelling;
+        private boolean closeParent;
+        private boolean awaitingRefresh;
+
+        private JavaDownload(CorrettoDownload download) {
+            this.download = download;
+            display = shell.getDisplay();
+            dialog = new Shell(shell, SWT.DIALOG_TRIM | SWT.RESIZE | SWT.APPLICATION_MODAL);
+            dialog.setText("Install Amazon Corretto");
+            dialog.setLayout(layout(1, 16));
+            message = new Text(dialog, SWT.READ_ONLY | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL);
+            message.setText("Downloading and verifying " + download.fileName + "\n\n" + download.targetPath());
+            message.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+            bytes = new Label(dialog, SWT.NONE);
+            bytes.setText("Connecting...");
+            bytes.setLayoutData(fill());
+            progress = new ProgressBar(dialog, SWT.HORIZONTAL);
+            progress.setMaximum(1000);
+            progress.setLayoutData(fill());
+            progress.setVisible(false);
+            ((GridData) progress.getLayoutData()).exclude = true;
+            unknownProgress = new ProgressBar(dialog, SWT.HORIZONTAL | SWT.INDETERMINATE);
+            unknownProgress.setLayoutData(fill());
+            cancel = button(dialog, "Cancel", () -> {
+                if (completed) dialog.close();
+                else requestCancellation();
+            });
+            cancel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, false, false));
+            dialog.setDefaultButton(cancel);
+            dialog.addListener(SWT.Close, event -> {
+                if (!completed) {
+                    event.doit = false;
+                    requestCancellation();
+                }
+            });
+            dialog.addListener(SWT.Dispose, event -> {
+                if (!finished) download.cancel();
+            });
+            parentClose = event -> {
+                if (!completed) {
+                    event.doit = false;
+                    closeParent = true;
+                    requestCancellation();
+                }
+            };
+            parentDispose = event -> {
+                closeParent = true;
+                requestCancellation();
+            };
+            shell.addListener(SWT.Close, parentClose);
+            shell.addListener(SWT.Dispose, parentDispose);
+            dialog.setSize(600, 300);
+            dialog.setMinimumSize(400, 240);
+        }
+
+        private void start() {
+            dialog.open();
+            Thread worker = new Thread(() -> {
+                Throwable failure = null;
+                Path executable = null;
+                try {
+                    executable = download.install((downloaded, total) -> post(() -> updateProgress(downloaded, total)))
+                        .toRealPath();
+                } catch (Throwable caught) {
+                    failure = caught;
+                } finally {
+                    finished = true;
+                    Throwable result = failure;
+                    Path installedExecutable = executable;
+                    post(() -> installationComplete(installedExecutable, result));
+                }
+            }, "Corretto installation");
+            worker.setDaemon(true);
+            worker.start();
+        }
+
+        private void post(Runnable callback) {
+            if (display.isDisposed()) return;
+            try {
+                display.asyncExec(callback);
+            } catch (SWTException failure) {
+                if (failure.code != SWT.ERROR_DEVICE_DISPOSED) throw failure;
+            }
+        }
+
+        private void requestCancellation() {
+            if (completed || cancelling) return;
+            cancelling = true;
+            download.cancel();
+            if (dialog.isDisposed() || shell.isDisposed()) return;
+            message.setText("Cancelling installation. Please wait while the current operation finishes.");
+            cancel.setEnabled(false);
+        }
+
+        private void updateProgress(long downloaded, long total) {
+            if (dialog.isDisposed() || shell.isDisposed() || completed || cancelling) return;
+            if (downloaded == -1 && total == -1) {
+                message.setText("Extracting and validating Amazon Corretto...");
+                bytes.setText("Preparing the Java installation...");
+            } else {
+                bytes.setText(
+                    total >= 0 ? String.format(Locale.ROOT, "%,d / %,d bytes", downloaded, total)
+                        : String.format(Locale.ROOT, "%,d bytes downloaded (total size unknown)", downloaded));
+            }
+            boolean known = total >= 0;
+            progress.setVisible(known);
+            ((GridData) progress.getLayoutData()).exclude = !known;
+            unknownProgress.setVisible(!known);
+            ((GridData) unknownProgress.getLayoutData()).exclude = known;
+            if (known) progress.setSelection(total == 0 ? 1000 : (int) Math.min(1000, downloaded * 1000.0 / total));
+            dialog.layout(true, true);
+        }
+
+        private void installationComplete(Path executable, Throwable failure) {
+            if (failure != null || cancelling || closeParent || dialog.isDisposed() || shell.isDisposed()) {
+                complete(failure);
+                return;
+            }
+            installed = executable;
+            message.setText("Java installed. Refreshing and validating the Java selection...");
+            bytes.setText("Refreshing Java installations...");
+            progress.setVisible(false);
+            ((GridData) progress.getLayoutData()).exclude = true;
+            unknownProgress.setVisible(true);
+            ((GridData) unknownProgress.getLayoutData()).exclude = false;
+            dialog.layout(true, true);
+            awaitingRefresh = true;
+            values.setProperty("java.installed", installed.toString());
+            request("selectInstalledJava");
+            values.remove("java.installed");
+            if (!pending) {
+                awaitingRefresh = false;
+                complete(new IllegalStateException(requestError.isEmpty() ? "Unable to refresh Java installations." : requestError));
+            }
+        }
+
+        private void refreshed(Properties result) {
+            awaitingRefresh = false;
+            Throwable failure = null;
+            if (!cancelling && !closeParent && !dialog.isDisposed() && !shell.isDisposed()) {
+                try {
+                    if (result.containsKey("error")) throw new IllegalStateException(result.getProperty("error"));
+                    if (!installed.toString().equals(result.getProperty("java.selected")))
+                        throw new IllegalStateException("The installed Java executable was not selected during refresh.");
+                    updateInstalls(result);
+                } catch (Exception caught) {
+                    failure = caught;
+                }
+            }
+            complete(failure);
+        }
+
+        private void complete(Throwable failure) {
+            completed = true;
+            activeJavaDownload = null;
+            if (!shell.isDisposed()) {
+                shell.removeListener(SWT.Close, parentClose);
+                shell.removeListener(SWT.Dispose, parentDispose);
+            }
+            if (dialog.isDisposed() || shell.isDisposed()) return;
+            if (closeParent) {
+                dialog.dispose();
+                shell.dispose();
+                return;
+            }
+            if (cancelling || failure instanceof CancellationException) {
+                message.setText("Installation cancelled.\nThe previous Java selection has been kept.");
+            } else if (failure == null) {
+                message.setText(
+                    "Amazon Corretto is installed and selected:\n" + installed
+                        + "\n\nChoose Save or Run in settings to keep this selection.");
+            } else {
+                message.setText(
+                    "Installation failed:\n" + (failure.getMessage() == null ? failure.toString() : failure.getMessage())
+                        + "\n\nThe previous Java selection has been kept."
+                        + "\nTry again or use Downloads / help.");
+            }
+            progress.setVisible(false);
+            ((GridData) progress.getLayoutData()).exclude = true;
+            unknownProgress.setVisible(false);
+            ((GridData) unknownProgress.getLayoutData()).exclude = true;
+            cancel.setText("Close");
+            cancel.setEnabled(true);
+            cancel.setFocus();
+            dialog.layout(true, true);
         }
     }
 
@@ -506,7 +766,13 @@ public final class SettingsDialogMain {
                 Properties result = read(response);
                 Files.delete(response);
                 pending = false;
-                if (result.containsKey("java.count")) updateInstalls(result);
+                JavaDownload installation = activeJavaDownload;
+                if (installation != null && installation.awaitingRefresh) {
+                    installation.refreshed(result);
+                    if (shell.isDisposed()) return;
+                } else if (!result.containsKey("error") && result.containsKey("java.count")) {
+                    updateInstalls(result);
+                }
                 requestError = result.getProperty("error", "");
                 status.setText("");
                 if (result.containsKey("preview")) {
@@ -529,6 +795,11 @@ public final class SettingsDialogMain {
         } catch (Exception failure) {
             pending = false;
             requestError = failure.getMessage() == null ? failure.toString() : failure.getMessage();
+            if (activeJavaDownload != null && activeJavaDownload.awaitingRefresh) {
+                activeJavaDownload.awaitingRefresh = false;
+                activeJavaDownload.complete(failure);
+                if (shell.isDisposed()) return;
+            }
             status.setText("");
             updateGuidance();
         }
@@ -537,17 +808,26 @@ public final class SettingsDialogMain {
     }
 
     private void updateInstalls(Properties source) {
-        java.removeAll();
-        javaPaths.clear();
-        javaVersions.clear();
         int count = Integer.parseInt(source.getProperty("java.count", "0"));
+        List<String> paths = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        Map<String, Integer> versions = new LinkedHashMap<>();
         for (int i = 0; i < count; i++) {
             String path = source.getProperty("java." + i);
-            javaPaths.add(path);
-            javaVersions.put(path, Integer.parseInt(source.getProperty("java.major." + i, "21")));
-            java.add(source.getProperty("java.label." + i, "Java installation " + (i + 1)));
+            if (path == null) throw new IllegalArgumentException("Missing Java executable in refresh response.");
+            paths.add(path);
+            versions.put(path, Integer.parseInt(source.getProperty("java.major." + i, "21")));
+            labels.add(source.getProperty("java.label." + i, "Java installation " + (i + 1)));
         }
-        java.select(javaPaths.indexOf(source.getProperty("java.selected", "")));
+        String selected = source.getProperty("java.selected", "");
+        if (!selected.isEmpty() && !paths.contains(selected))
+            throw new IllegalArgumentException("Selected Java executable is missing from the refresh response.");
+        java.setItems(labels.toArray(new String[0]));
+        javaPaths.clear();
+        javaPaths.addAll(paths);
+        javaVersions.clear();
+        javaVersions.putAll(versions);
+        java.select(javaPaths.indexOf(selected));
         updateGuidance();
     }
 
@@ -584,7 +864,7 @@ public final class SettingsDialogMain {
     }
 
     private String pendingMessage(String action) {
-        if ("refresh".equals(action)) return "Refreshing Java installations...";
+        if ("refresh".equals(action) || "selectInstalledJava".equals(action)) return "Refreshing Java installations...";
         if ("preview".equals(action)) return "Preparing Java options...";
         if ("save".equals(action)) return "Saving settings...";
         if ("run".equals(action)) return "Starting Minecraft...";

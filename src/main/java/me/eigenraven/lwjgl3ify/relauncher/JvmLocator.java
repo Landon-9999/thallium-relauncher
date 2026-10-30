@@ -175,6 +175,24 @@ public final class JvmLocator {
         searchHomeTree(out, System.getProperty("java.home"), 1);
         searchHomeTree(out, System.getenv("JAVA_HOME"), 1);
         searchHomeTree(out, System.getenv("JDK_HOME"), 1);
+        Path managed = Paths.get("java");
+        if (Files.isDirectory(managed)) {
+            try (Stream<Path> versions = Files.list(managed)) {
+                versions.filter(
+                    p -> p.getFileName()
+                        .toString()
+                        .startsWith("corretto-"))
+                    .forEach(version -> {
+                        try (Stream<Path> releases = Files.list(version)) {
+                            releases.filter(
+                                p -> p.getFileName()
+                                    .toString()
+                                    .matches("[0-9a-f]{64}"))
+                                .forEach(release -> searchHomeTree(out, release.toString(), 6));
+                        } catch (IOException | java.io.UncheckedIOException ignored) {}
+                    });
+            } catch (IOException | java.io.UncheckedIOException ignored) {}
+        }
         String user = System.getProperty("user.home");
         for (String relative : new String[] { ".jdks", ".sdkman/candidates/java", ".gradle/jdks", ".jabba/jdk" }) {
             if (user != null) searchHomeTree(

@@ -6,6 +6,7 @@ import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -81,14 +82,25 @@ public final class SwtSettingsBridge {
                     Properties response = new Properties();
                     try {
                         String action = values.getProperty("action");
-                        if ("refresh".equals(action)) {
+                        if ("refresh".equals(action) || "selectInstalledJava".equals(action)) {
                             List<String> candidates = new ArrayList<>();
                             for (int i = 0; i < Integer.parseInt(values.getProperty("java.count")); i++)
                                 candidates.add(values.getProperty("java." + i));
-                            setInstalls(
-                                response,
-                                JvmLocator.detectJavaInstalls(candidates),
-                                values.getProperty("java.selected"));
+                            String preferred = values.getProperty("java.selected");
+                            Path installed = null;
+                            if ("selectInstalledJava".equals(action)) {
+                                installed = JvmLocator
+                                    .resolveExecutable(Paths.get(values.getProperty("java.installed")));
+                                if (!JvmLocator.isSupportedJavaExecutable(installed))
+                                    throw new IllegalArgumentException(
+                                        "The installed Java executable could not be validated.");
+                                preferred = installed.toString();
+                                candidates.add(preferred);
+                            }
+                            List<Path> detected = JvmLocator.detectJavaInstalls(candidates);
+                            if (installed != null && !detected.contains(installed)) throw new IllegalArgumentException(
+                                "The installed Java executable was not found during refresh.");
+                            setInstalls(response, detected, preferred);
                         } else if ("dismissMemoryTip".equals(action)) {
                             config.showMemoryTips = false;
                             RelauncherConfig.save();
@@ -117,6 +129,7 @@ public final class SwtSettingsBridge {
                             }
                         }
                     } catch (Exception failure) {
+                        response.clear();
                         response.setProperty(
                             "error",
                             failure.getMessage() == null ? failure.toString() : failure.getMessage());
