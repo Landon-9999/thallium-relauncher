@@ -8,7 +8,7 @@
 		"mcversion": "${mcversion}",
 		"url": "https://github.com/TwilightFlower/lwjgl3ify",
 		"updateUrl": "",
-		"authorList": ["eigenraven", "TwilightFlower"],
+		"authorList": ["landon9999 - Thallium Relauncher & lwjgl3ify contributors"],
 		"credits": "",
 		"logoFile": "logo.png",
 		"screenshots": [],
