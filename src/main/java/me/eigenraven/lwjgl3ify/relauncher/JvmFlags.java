@@ -19,6 +19,7 @@ public final class JvmFlags {
         new LinkedHashSet<>(
             Arrays.asList(
                 "MaxGCPauseMillis",
+                "UseStringDeduplication",
                 "ShenandoahGCMode",
                 "ZGenerational",
                 "UseCompactObjectHeaders",
@@ -52,7 +53,7 @@ public final class JvmFlags {
 
     public static String recommendedCollector(int major, long maximumBytes) {
         if (major < 21) throw new IllegalArgumentException("Select a working Java 21 or newer installation.");
-        if (major >= 25) return maximumBytes <= 8 * GIB ? "G1GC" : "GenerationalShenandoah";
+        if (major >= 25) return maximumBytes < 6 * GIB ? "G1GC" : "GenerationalShenandoah";
         return maximumBytes <= 8 * GIB ? "G1GC" : "GenerationalZGC";
     }
 
@@ -82,7 +83,10 @@ public final class JvmFlags {
     public static List<String> recommendedArguments(int major, long maximumBytes) {
         String collector = recommendedCollector(major, maximumBytes);
         List<String> flags = collectorArguments(collector, major);
-        if (collector.equals("G1GC")) flags.add("-XX:MaxGCPauseMillis=50");
+        if (collector.equals("G1GC")) {
+            flags.add("-XX:MaxGCPauseMillis=50");
+            flags.add("-XX:+UseStringDeduplication");
+        }
         flags.add("-XX:+PerfDisableSharedMem");
         if (major >= 25) flags.add("-XX:+UseCompactObjectHeaders");
         return flags;
