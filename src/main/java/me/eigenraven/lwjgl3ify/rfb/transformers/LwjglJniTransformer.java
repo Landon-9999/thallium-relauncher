@@ -16,7 +16,7 @@ public final class LwjglJniTransformer implements RfbClassTransformer {
 
     @Override
     public String id() {
-        return "lwjgl-jni-fog";
+        return "lwjgl-jni";
     }
 
     @Override
@@ -29,29 +29,37 @@ public final class LwjglJniTransformer implements RfbClassTransformer {
     public void transformClass(ExtensibleClassLoader loader, Context context, Manifest manifest, String name,
         ClassNodeHandle handle) {
         ClassNode node = handle.getNode();
-        MethodNode target = null;
+        boolean transformed = false;
         MethodNode initializer = null;
         for (MethodNode method : node.methods) {
-            if ("callV".equals(method.name) && "(IFJ)V".equals(method.desc)) target = method;
             if ("<clinit>".equals(method.name)) initializer = method;
+            if ((method.access & (Opcodes.ACC_STATIC | Opcodes.ACC_NATIVE)) != Opcodes.ACC_STATIC
+                || !(method.name.startsWith("call") || method.name.startsWith("invoke"))) continue;
+            method.access |= Opcodes.ACC_NATIVE;
+            clearCode(method);
+            transformed = true;
         }
-        if (target == null || (target.access & Opcodes.ACC_NATIVE) != 0) return;
+        if (!transformed) return;
 
-        target.access |= Opcodes.ACC_NATIVE;
-        target.instructions.clear();
-        target.tryCatchBlocks.clear();
-        target.localVariables = null;
-        target.visibleLocalVariableAnnotations = null;
-        target.invisibleLocalVariableAnnotations = null;
-        target.maxStack = 0;
-        target.maxLocals = 0;
-
+        node.fields.removeIf(field -> "jni".equals(field.name)
+            && "Lorg/lwjgl/system/JNI$JNIBindings;".equals(field.desc));
         if (initializer == null) {
             initializer = new MethodNode(Opcodes.ACC_STATIC, "<clinit>", "()V", null, null);
-            initializer.instructions.add(new InsnNode(Opcodes.RETURN));
             node.methods.add(initializer);
         }
-        initializer.instructions.insert(
+        clearCode(initializer);
+        initializer.instructions.add(
             new MethodInsnNode(Opcodes.INVOKESTATIC, "org/lwjgl/system/Library", "initialize", "()V", false));
+        initializer.instructions.add(new InsnNode(Opcodes.RETURN));
+    }
+
+    private static void clearCode(MethodNode method) {
+        method.instructions.clear();
+        method.tryCatchBlocks.clear();
+        method.localVariables = null;
+        method.visibleLocalVariableAnnotations = null;
+        method.invisibleLocalVariableAnnotations = null;
+        method.maxStack = 0;
+        method.maxLocals = 0;
     }
 }
