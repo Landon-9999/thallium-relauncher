@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.MalformedURLException;
+import java.net.URISyntaxException;
 import java.net.URL;
 import java.net.URLConnection;
 import java.nio.channels.FileChannel;
@@ -13,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
@@ -30,6 +32,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+
+import net.minecraft.launchwrapper.Launch;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Hex;
@@ -156,7 +160,10 @@ public class Downloader {
             final JsonObject elClientDownload = versionRoot.getAsJsonObject()
                 .getAsJsonObject("downloads")
                 .getAsJsonObject("client");
-            addArtifactDownload("net.minecraft:client:1.12.2", elClientDownload, tasks);
+            final DownloadTask clientTask = addArtifactDownload("net.minecraft:client:1.12.2", elClientDownload, tasks);
+            clientTask.localSources = Launch.classLoader.getSources();
+            clientTask.localSize = elClientDownload.getAsJsonPrimitive("size")
+                .getAsLong();
 
             final Set<Path> downloadTargets = new HashSet<>();
             for (Iterator<DownloadTask> it = tasks.iterator(); it.hasNext();) {
@@ -333,6 +340,8 @@ public class Downloader {
         private final URL sourceUrl;
         private final byte[] checksum;
         private final Path targetLocation;
+        private List<URL> localSources = Collections.emptyList();
+        private long localSize = -1;
 
         public DownloadTask(URL sourceUrl, byte[] checksum, Path targetLocation) {
             this.sourceUrl = sourceUrl;
@@ -360,35 +369,55 @@ public class Downloader {
             }
         }
 
+        private byte[] readLocalCopy() {
+            for (final URL source : localSources) {
+                if (!"file".equalsIgnoreCase(source.getProtocol())) continue;
+                try {
+                    final Path path = Paths.get(source.toURI());
+                    if (!Files.isRegularFile(path) || Files.size(path) != localSize) continue;
+                    final byte[] data = Files.readAllBytes(path);
+                    if (Arrays.equals(DigestUtils.sha1(data), checksum)) {
+                        Relauncher.logger.info("Reusing verified local client {} for {}", path, targetLocation);
+                        return data;
+                    }
+                } catch (IOException | URISyntaxException | IllegalArgumentException | SecurityException e) {
+                    Relauncher.logger.debug("Could not reuse local client from {}", source, e);
+                }
+            }
+            return null;
+        }
+
         public void download() throws IOException {
             if (isCached()) return;
             final Path targetDir = targetLocation.getParent();
             Files.createDirectories(targetDir);
 
-            byte[] data = null;
-            Relauncher.logger.info("Downloading {} from {}", targetLocation, sourceUrl);
-            for (int retries = 0; retries < 5; retries++) {
-                try {
-                    final URLConnection connection = sourceUrl.openConnection();
-                    connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
-                    connection.setReadTimeout(READ_TIMEOUT_MILLIS);
-                    try (InputStream input = connection.getInputStream()) {
-                        data = IOUtils.toByteArray(input);
-                    }
-                    if (checksum != null) {
-                        final byte[] dataSum = DigestUtils.sha1(data);
-                        if (!Arrays.equals(dataSum, checksum)) {
-                            throw new RuntimeException("Checksum mismatch for " + targetLocation);
+            byte[] data = readLocalCopy();
+            if (data == null) {
+                Relauncher.logger.info("Downloading {} from {}", targetLocation, sourceUrl);
+                for (int retries = 0; retries < 5; retries++) {
+                    try {
+                        final URLConnection connection = sourceUrl.openConnection();
+                        connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
+                        connection.setReadTimeout(READ_TIMEOUT_MILLIS);
+                        try (InputStream input = connection.getInputStream()) {
+                            data = IOUtils.toByteArray(input);
                         }
-                    }
-                    break;
-                } catch (Exception e) {
-                    if (retries != 4) {
-                        continue;
-                    } else {
-                        throw new IOException(
-                            "Failed to download " + targetLocation + "\nFrom: " + sourceUrl + "\n" + e.getMessage(),
-                            e);
+                        if (checksum != null) {
+                            final byte[] dataSum = DigestUtils.sha1(data);
+                            if (!Arrays.equals(dataSum, checksum)) {
+                                throw new RuntimeException("Checksum mismatch for " + targetLocation);
+                            }
+                        }
+                        break;
+                    } catch (Exception e) {
+                        if (retries != 4) {
+                            continue;
+                        } else {
+                            throw new IOException(
+                                "Failed to download " + targetLocation + "\nFrom: " + sourceUrl + "\n" + e.getMessage(),
+                                e);
+                        }
                     }
                 }
             }
