@@ -71,7 +71,8 @@ public class RelauncherStubMain {
         } else {
             childBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
             childBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);
-            childBuilder.start();
+            childBuilder.start()
+                .waitFor();
         }
 
     }
