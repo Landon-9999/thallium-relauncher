@@ -22,6 +22,12 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
 
     @Override
     public void onConstruction(@NotNull PluginContext ctx) {
+        java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory()
+            .toFile();
+        if (!ServerMain.isServer) {
+            Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.startupdialog.");
+            me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.start(gameDirectory);
+        }
         me.eigenraven.lwjgl3ify.compat.mixinloader.MixinLibraries.install();
         Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.rfb.EarlyConfig");
         Launch.blackboard.put("lwjgl3ify:rfb-booted", Boolean.TRUE);
@@ -36,8 +42,6 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             throw Throwables.propagate(e);
         }
         verifyJavaVersion();
-        java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory()
-            .toFile();
         java.util.Set<String> warnings = ModCompatibilityWarnings.collect(gameDirectory, Launch.classLoader.getURLs());
         if (!warnings.isEmpty()) {
             String message = "Mod compatibility warnings:\n - " + String.join("\n - ", warnings);
@@ -45,11 +49,13 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
                 .warn(message);
             if (!ServerMain.isServer) {
                 signalConsole("warning");
+                me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.pause();
                 if (!me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog.show(gameDirectory, message)) {
                     signalConsole("exited");
                     System.exit(0);
                     return;
                 }
+                me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.resume();
             }
         }
         signalConsole("ready");

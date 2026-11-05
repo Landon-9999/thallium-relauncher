@@ -27,9 +27,10 @@ public class ForgePatchTransformer implements RfbClassTransformer {
     public static final String CLASS_PATCH_MANAGER = "net.minecraftforge.fml.common.patcher.ClassPatchManager";
     public static final String TRACING_PRINT_STREAM = "net.minecraftforge.fml.common.TracingPrintStream";
     public static final String FML_SECURITY_MANAGER = "net.minecraftforge.fml.relauncher.FMLSecurityManager";
+    private static final String SPLASH_PROGRESS = "net.minecraftforge.fml.client.SplashProgress";
 
     public static final String[] PATCHED_CLASSES = new String[] { CLASS_PATCH_MANAGER, TRACING_PRINT_STREAM,
-        FML_SECURITY_MANAGER };
+        FML_SECURITY_MANAGER, SPLASH_PROGRESS };
 
     @Override
     public boolean shouldTransformClass(@NotNull ExtensibleClassLoader classLoader,
@@ -53,7 +54,27 @@ public class ForgePatchTransformer implements RfbClassTransformer {
             case CLASS_PATCH_MANAGER -> tfClassPatchManager(classNode);
             case TRACING_PRINT_STREAM -> tfTracingPrintStream(classNode);
             case FML_SECURITY_MANAGER -> tfFmlSecurityManager(classNode);
+            case SPLASH_PROGRESS -> tfSplashProgress(classNode);
         }
+    }
+
+    private void tfSplashProgress(@NotNull ClassNodeHandle handle) {
+        final ClassNode node = handle.getNode();
+        if (node != null && node.methods != null) {
+            for (final MethodNode method : node.methods) {
+                if ("start".equals(method.name) && "()V".equals(method.desc)) {
+                    method.instructions.insert(
+                        new MethodInsnNode(
+                            INVOKESTATIC,
+                            "me/eigenraven/lwjgl3ify/startupdialog/StartupLoadingScreen",
+                            "finish",
+                            "()V",
+                            false));
+                    return;
+                }
+            }
+        }
+        logger.error("Forge splash missing the start method; loading screen cannot hand off");
     }
 
     private void tfTracingPrintStream(@NotNull ClassNodeHandle handle) {

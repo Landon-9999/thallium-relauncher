@@ -101,7 +101,7 @@ public final class StartupWarningDialog {
         return null;
     }
 
-    private static boolean hasDisplay() {
+    static boolean hasDisplay() {
         return nonempty(System.getenv("WAYLAND_DISPLAY")) || nonempty(System.getenv("DISPLAY"));
     }
 
@@ -109,7 +109,7 @@ public final class StartupWarningDialog {
         return value != null && !value.isEmpty();
     }
 
-    private static void extract(String resource, Path destination) throws Exception {
+    static void extract(String resource, Path destination) throws Exception {
         try (InputStream input = StartupWarningDialog.class.getResourceAsStream(resource)) {
             if (input == null) throw new IllegalStateException("Missing bundled popup resource: " + resource);
             Files.copy(input, destination);
