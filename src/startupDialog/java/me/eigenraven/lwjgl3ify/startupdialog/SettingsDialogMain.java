@@ -69,6 +69,7 @@ public final class SettingsDialogMain {
     private boolean settingsValid;
     private boolean pending;
     private JavaDownload activeJavaDownload;
+    private GamescopeSettings gamescopeSettings;
 
     private SettingsDialogMain(Path directory) throws Exception {
         this.directory = directory;
@@ -309,6 +310,8 @@ public final class SettingsDialogMain {
             flag(advancedFlags, "rfbDumpClasses", "rfbDumpClasses");
             flag(advancedFlags, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
             optionsScroll.setMinSize(advancedFlags.computeSize(SWT.DEFAULT, SWT.DEFAULT));
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux"))
+                gamescopeSettings = new GamescopeSettings(tabs, values);
             Composite footerOptions = new Composite(shell, SWT.NONE);
             footerOptions.setLayout(layout(2, 0));
             footerOptions.setLayoutData(fill());
@@ -629,6 +632,7 @@ public final class SettingsDialogMain {
             values.setProperty("garbageCollector", gc.getText());
             values.setProperty("customOptions", custom.getText());
             flags.forEach((key, button) -> values.setProperty(key, Boolean.toString(button.getSelection())));
+            if (gamescopeSettings != null) gamescopeSettings.store(values);
             Path temporary = directory.resolve("request.tmp");
             try (OutputStream output = Files.newOutputStream(temporary)) {
                 values.store(output, null);

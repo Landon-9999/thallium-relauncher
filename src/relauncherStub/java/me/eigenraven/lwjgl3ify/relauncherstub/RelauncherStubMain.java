@@ -8,7 +8,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Run with arguments of [parentPid, show console [true/false], java binary, java arguments].
+ * Run with arguments of [parentPid, show console [true/false], java binary, java arguments, gamescope binary or empty, gamescope options...].
  * Needs modern Java to access the ProcessHandle API.
  */
 public class RelauncherStubMain {
@@ -16,7 +16,7 @@ public class RelauncherStubMain {
     public RelauncherStubMain() {}
 
     public void run(String[] args) throws Throwable {
-        if (args.length < 4) {
+        if (args.length < 5) {
             System.err.println("Missing arguments");
             return;
         }
@@ -25,7 +25,18 @@ public class RelauncherStubMain {
         final String javaBinary = args[2];
         final String javaArgFile = args[3];
         new File(javaArgFile).deleteOnExit();
-        final String[] javaCmdline = new String[] { javaBinary, "@" + javaArgFile };
+        final String gamescope = args[4];
+        final String[] javaCmdline;
+        if (gamescope.isEmpty()) {
+            javaCmdline = new String[] { javaBinary, "@" + javaArgFile };
+        } else {
+            javaCmdline = new String[args.length - 1];
+            javaCmdline[0] = gamescope;
+            System.arraycopy(args, 5, javaCmdline, 1, args.length - 5);
+            javaCmdline[javaCmdline.length - 3] = "--";
+            javaCmdline[javaCmdline.length - 2] = javaBinary;
+            javaCmdline[javaCmdline.length - 1] = "@" + javaArgFile;
+        }
         final ProcessHandle myProcess = ProcessHandle.current();
         final ProcessHandle parentProcess = ProcessHandle.of(parentPid)
             .orElse(

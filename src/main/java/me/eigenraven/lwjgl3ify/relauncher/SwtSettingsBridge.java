@@ -118,6 +118,8 @@ public final class SwtSettingsBridge {
                                             .equals(choice)))
                                     throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
                                 updated.toJvmArgs();
+                                if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
+                                if ("run".equals(action)) Gamescope.executable(updated.useGamescope);
                                 RelauncherConfig.config = updated;
                                 config = updated;
                                 RelauncherConfig.save();
@@ -177,6 +179,7 @@ public final class SwtSettingsBridge {
                 values.setProperty(field.getName(), String.valueOf(field.get(config)));
         }
         values.setProperty("customOptions", config.customOptionsToQuotedString());
+        values.setProperty("gamescopeOptions", config.gamescopeOptions);
         values.setProperty("java.count", Integer.toString(config.javaInstallationsCache.length));
         for (int i = 0; i < config.javaInstallationsCache.length; i++)
             values.setProperty("java." + i, config.javaInstallationsCache[i]);
@@ -195,6 +198,7 @@ public final class SwtSettingsBridge {
             if (field.getType() == boolean.class) field.setBoolean(config, Boolean.parseBoolean(value));
             else if (field.getType() == int.class) field.setInt(config, Integer.parseInt(value));
         }
+        config.gamescopeOptions = values.getProperty("gamescopeOptions", config.gamescopeOptions);
         config.garbageCollector = RelauncherConfig.GCOption
             .valueOf(values.getProperty("garbageCollector", config.garbageCollector.name()));
         if (!config.useRecommendedJvmFlags && values.containsKey("customOptions"))

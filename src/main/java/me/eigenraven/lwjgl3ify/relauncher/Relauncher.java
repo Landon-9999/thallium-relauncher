@@ -217,6 +217,9 @@ public class Relauncher {
             runtimeExit(0);
             return;
         }
+        final String gamescope = Gamescope.executable(RelauncherConfig.config.useGamescope);
+        final List<String> gamescopeOptions = gamescope.isEmpty() ? java.util.Collections.emptyList()
+            : Gamescope.arguments(RelauncherConfig.config.gamescopeOptions);
 
         URL myJarUrl = Relauncher.class.getProtectionDomain()
             .getCodeSource()
@@ -283,6 +286,11 @@ public class Relauncher {
                 .collect(Collectors.toList()),
             argFileCharset());
 
+        if (RelauncherConfig.config.forwardLogs && !gamescope.isEmpty()) {
+            bootstrapCmd.add(gamescope);
+            bootstrapCmd.addAll(gamescopeOptions);
+            bootstrapCmd.add("--");
+        }
         bootstrapCmd.add(javaPath);
         if (RelauncherConfig.config.forwardLogs) {
             bootstrapCmd.add("@" + argFile);
@@ -298,6 +306,8 @@ public class Relauncher {
             bootstrapCmd.add(Boolean.toString(RelauncherConfig.config.showLogWindow));
             bootstrapCmd.add(javaPath);
             bootstrapCmd.add(argFile.toString());
+            bootstrapCmd.add(gamescope);
+            bootstrapCmd.addAll(gamescopeOptions);
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);

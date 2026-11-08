@@ -51,6 +51,8 @@ public class RelauncherConfig {
         public GCOption garbageCollector = GCOption.G1GC;
         public String[] customOptions = new String[0];
         public boolean hideSettingsOnLaunch = false;
+        public boolean useGamescope = false;
+        public String gamescopeOptions = "";
         // Advanced
         public boolean forwardLogs = false;
         public boolean deduplicateJvmOptions = true;
