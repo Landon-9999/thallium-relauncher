@@ -29,6 +29,7 @@ public final class SettingsDialogMain {
 
     private final Path directory;
     private final Properties values;
+    private final long estimatedMemoryOverheadBytes;
     private final Map<String, Button> flags = new LinkedHashMap<>();
     private Shell shell;
     private org.eclipse.swt.custom.ScrolledComposite basicScroll;
@@ -74,6 +75,7 @@ public final class SettingsDialogMain {
     private SettingsDialogMain(Path directory) throws Exception {
         this.directory = directory;
         values = read(directory.resolve("initial"));
+        estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "512"))) * 1024L * 1024;
     }
 
     public static void main(String[] args) {
@@ -173,10 +175,10 @@ public final class SettingsDialogMain {
                 event.gc.fillRectangle(area);
                 if (memorySnapshot == null || memorySnapshot.total <= 0 || memorySnapshot.available < 0) return;
                 int used = area.width * memorySnapshot.usedPercent() / 100;
-                int allocated = area.width * memorySnapshot.allocationEndPercent(maximumAllocation) / 100;
+                int allocated = area.width * memorySnapshot.allocationEndPercent(maximumAllocation, estimatedMemoryOverheadBytes) / 100;
                 event.gc.setBackground(usedColor);
                 event.gc.fillRectangle(0, 0, used, area.height);
-                event.gc.setBackground(memorySnapshot.remainingAfterAllocation(maximumAllocation) < 0 ? overallocatedColor : allocationColor);
+                event.gc.setBackground(memorySnapshot.remainingAfterAllocation(maximumAllocation, estimatedMemoryOverheadBytes) < 0 ? overallocatedColor : allocationColor);
                 event.gc.fillRectangle(used, 0, allocated - used, area.height);
                 event.gc.setBackground(remainingColor);
                 event.gc.fillRectangle(allocated, 0, area.width - allocated, area.height);
@@ -727,8 +729,8 @@ public final class SettingsDialogMain {
         systemMemory.setText(memory.description());
         systemMemory.setToolTipText(memory.tooltip());
         memoryMeter.setEnabled(memory.total > 0 && memory.available >= 0);
-        memoryMeter.setToolTipText(memory.allocationTooltip());
-        allocationEstimate.setToolTipText(memory.allocationTooltip());
+        memoryMeter.setToolTipText(memory.allocationTooltip(estimatedMemoryOverheadBytes));
+        allocationEstimate.setToolTipText(memory.allocationTooltip(estimatedMemoryOverheadBytes));
         if (guidance == null) updateAllocationWarning();
         else updateGuidance();
         shell.getDisplay().timerExec(2000, this::updateSystemMemory);
@@ -741,10 +743,10 @@ public final class SettingsDialogMain {
             maximumBytes = effectiveArguments().maximumBytes;
         } catch (IllegalArgumentException ignored) {}
         maximumAllocation = maximumBytes;
-        allocationEstimate.setText(memorySnapshot.allocationDescription(maximumBytes));
+        allocationEstimate.setText(memorySnapshot.allocationDescription(maximumBytes, estimatedMemoryOverheadBytes));
         memoryMeter.redraw();
-        allocationWarningLevel = memorySnapshot.allocationWarningLevel(maximumBytes);
-        allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes).replace("Warning: ", "");
+        allocationWarningLevel = memorySnapshot.allocationWarningLevel(maximumBytes, estimatedMemoryOverheadBytes);
+        allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes, estimatedMemoryOverheadBytes).replace("Warning: ", "");
     }
 
     private void poll() {

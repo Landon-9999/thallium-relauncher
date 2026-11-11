@@ -13,8 +13,6 @@ import javax.management.ObjectName;
 
 public final class SystemMemory {
 
-    private static final long ESTIMATED_OVERHEAD_BYTES = 512L * 1024 * 1024;
-
     public final long total;
     public final long available;
     private final boolean includesCache;
@@ -130,49 +128,52 @@ public final class SystemMemory {
         return total > 0 && available >= 0 ? (int) Math.round(100.0 * (total - available) / total) : 0;
     }
 
-    public long remainingAfterAllocation(long maximumBytes) {
-        return available - estimatedGameBytes(maximumBytes);
+    public long remainingAfterAllocation(long maximumBytes, long overheadBytes) {
+        return available - estimatedGameBytes(maximumBytes, overheadBytes);
     }
 
-    private static long estimatedGameBytes(long maximumBytes) {
-        return Math.min(Math.max(0, maximumBytes), Long.MAX_VALUE - ESTIMATED_OVERHEAD_BYTES)
-            + ESTIMATED_OVERHEAD_BYTES;
+    private static long estimatedGameBytes(long maximumBytes, long overheadBytes) {
+        return Math.min(Math.max(0, maximumBytes), Long.MAX_VALUE - overheadBytes) + overheadBytes;
     }
 
-    public String allocationDescription(long maximumBytes) {
+    public String allocationDescription(long maximumBytes, long overheadBytes) {
         if (total <= 0 || available < 0) return "Allocation estimate unavailable";
-        long remaining = remainingAfterAllocation(maximumBytes);
+        long remaining = remainingAfterAllocation(maximumBytes, overheadBytes);
         return String.format(
             Locale.getDefault(),
-            "Estimate: %.1f GB in use · %.1f GB game max + 0.5 GB overhead · %.1f GB %s",
+            "Estimate: %.1f GB in use · %.1f GB game max + %.1f GB overhead · %.1f GB %s",
             (total - available) / 1073741824.0,
             maximumBytes / 1073741824.0,
+            overheadBytes / 1073741824.0,
             Math.abs(remaining) / 1073741824.0,
             remaining < 0 ? "short" : "left");
     }
 
-    public int allocationEndPercent(long maximumBytes) {
+    public int allocationEndPercent(long maximumBytes, long overheadBytes) {
         if (total <= 0 || available < 0) return 0;
         return (int) Math
-            .round(100.0 * (total - available + Math.min(available, estimatedGameBytes(maximumBytes))) / total);
+            .round(100.0 * (total - available + Math.min(available, estimatedGameBytes(maximumBytes, overheadBytes))) / total);
     }
 
-    public String allocationTooltip() {
-        return "Blue: memory already in use.\nAmber: selected maximum game memory plus 0.5 GB estimated overhead."
-            + "\nRed: game memory plus overhead exceeds currently available RAM.\nGray: estimated memory left."
-            + "\n\nThe bar is capped at total RAM; any shortfall is shown below."
-            + "\nThis is an estimate, not a reservation.\nActual overhead can exceed 0.5 GB; the maximum heap setting is unchanged.";
+    public String allocationTooltip(long overheadBytes) {
+        return String.format(
+            Locale.getDefault(),
+            "Blue: memory already in use.\nAmber: selected maximum game memory plus %.1f GB estimated overhead."
+                + "\nRed: game memory plus overhead exceeds currently available RAM.\nGray: estimated memory left."
+                + "\n\nThe bar is capped at total RAM; any shortfall is shown below."
+                + "\nThis is an estimate, not a reservation.\nActual overhead can exceed this estimate; the maximum heap setting is unchanged.",
+            overheadBytes / 1073741824.0);
     }
 
-    public int allocationWarningLevel(long maximumBytes) {
-        long estimatedBytes = estimatedGameBytes(maximumBytes);
+    public int allocationWarningLevel(long maximumBytes, long overheadBytes) {
+        long estimatedBytes = estimatedGameBytes(maximumBytes, overheadBytes);
         if ((total > 0 && estimatedBytes > total) || (available >= 0 && estimatedBytes > available)) return 2;
         if (available >= 0 && estimatedBytes > Math.max(0, available - 2L * 1024 * 1024 * 1024)) return 1;
         return 0;
     }
 
-    public String allocationWarning(long maximumBytes) {
-        int level = allocationWarningLevel(maximumBytes);
+    public String allocationWarning(long maximumBytes, long overheadBytes) {
+        int level = allocationWarningLevel(maximumBytes, overheadBytes);
         if (level == 0) return "";
         return (level == 2 ? "Warning: Maximum memory plus estimated overhead exceeds your usable system RAM."
             : "Warning: Maximum memory plus estimated overhead leaves less than 2 GB of "

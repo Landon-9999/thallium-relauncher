@@ -47,6 +47,7 @@ public class RelauncherConfig {
         public int minMemoryMB = 1024;
         public int maxMemoryMB = 4096;
         public int recommendedMinMemoryMB = 0;
+        public int estimatedMemoryOverheadMB = 512;
         public boolean useRecommendedJvmFlags = true;
         public GCOption garbageCollector = GCOption.G1GC;
         public String[] customOptions = new String[0];
