@@ -28,9 +28,10 @@ public class ForgePatchTransformer implements RfbClassTransformer {
     public static final String TRACING_PRINT_STREAM = "net.minecraftforge.fml.common.TracingPrintStream";
     public static final String FML_SECURITY_MANAGER = "net.minecraftforge.fml.relauncher.FMLSecurityManager";
     private static final String SPLASH_PROGRESS = "net.minecraftforge.fml.client.SplashProgress";
+    private static final String MOD_CANDIDATE = "net.minecraftforge.fml.common.discovery.ModCandidate";
 
     public static final String[] PATCHED_CLASSES = new String[] { CLASS_PATCH_MANAGER, TRACING_PRINT_STREAM,
-        FML_SECURITY_MANAGER, SPLASH_PROGRESS };
+        FML_SECURITY_MANAGER, SPLASH_PROGRESS, MOD_CANDIDATE };
 
     @Override
     public boolean shouldTransformClass(@NotNull ExtensibleClassLoader classLoader,
@@ -55,7 +56,37 @@ public class ForgePatchTransformer implements RfbClassTransformer {
             case TRACING_PRINT_STREAM -> tfTracingPrintStream(classNode);
             case FML_SECURITY_MANAGER -> tfFmlSecurityManager(classNode);
             case SPLASH_PROGRESS -> tfSplashProgress(classNode);
+            case MOD_CANDIDATE -> tfModCandidate(classNode);
         }
+    }
+
+    private void tfModCandidate(@NotNull ClassNodeHandle handle) {
+        final ClassNode node = handle.getNode();
+        if (node != null && node.methods != null) {
+            for (final MethodNode method : node.methods) {
+                if (!"<init>".equals(method.name)) {
+                    continue;
+                }
+                for (final AbstractInsnNode instruction : method.instructions) {
+                    if (instruction instanceof FieldInsnNode field && field.getOpcode() == PUTFIELD
+                        && "net/minecraftforge/fml/common/discovery/ModCandidate".equals(field.owner)
+                        && "modContainer".equals(field.name)
+                        && "Ljava/io/File;".equals(field.desc)) {
+                        method.instructions.insertBefore(
+                            field,
+                            new MethodInsnNode(
+                                INVOKEVIRTUAL,
+                                "java/io/File",
+                                "getCanonicalFile",
+                                "()Ljava/io/File;",
+                                false));
+                        handle.markDirty();
+                        return;
+                    }
+                }
+            }
+        }
+        throw new IllegalStateException("Forge ModCandidate constructor missing its mod container assignment");
     }
 
     private void tfSplashProgress(@NotNull ClassNodeHandle handle) {
