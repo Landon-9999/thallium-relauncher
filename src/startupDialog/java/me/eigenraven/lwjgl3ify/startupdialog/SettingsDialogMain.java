@@ -75,7 +75,7 @@ public final class SettingsDialogMain {
     private SettingsDialogMain(Path directory) throws Exception {
         this.directory = directory;
         values = read(directory.resolve("initial"));
-        estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "512"))) * 1024L * 1024;
+        estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "1024"))) * 1024L * 1024;
     }
 
     public static void main(String[] args) {
