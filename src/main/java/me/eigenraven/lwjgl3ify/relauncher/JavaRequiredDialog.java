@@ -26,6 +26,7 @@ import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFileChooser;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
 import javax.swing.JTextArea;
@@ -233,6 +234,27 @@ public final class JavaRequiredDialog {
                     + failure.getMessage());
             return;
         }
+        String existing = Arrays.stream(RelauncherConfig.config.javaInstallationsCache)
+            .filter(path -> JvmLocator.javaMajor(path) == version)
+            .findFirst()
+            .orElse(null);
+        String message = "Download, verify and install Amazon Corretto " + version
+            + ", then select it for this instance?\n\nSource: "
+            + transfer.uri;
+        if (existing != null) {
+            message = "Java " + version
+                + " is already installed:\n"
+                + existing
+                + "\n\nYou can select the existing installation instead.\n\n"
+                + message;
+        }
+        if (JOptionPane.showConfirmDialog(
+            dialog,
+            message,
+            "Confirm Amazon Corretto installation",
+            JOptionPane.YES_NO_OPTION,
+            existing == null ? JOptionPane.QUESTION_MESSAGE : JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION)
+            return;
         final Path target = transfer.targetPath();
         final long request = ++operation;
         final AtomicBoolean cancelled = new AtomicBoolean();

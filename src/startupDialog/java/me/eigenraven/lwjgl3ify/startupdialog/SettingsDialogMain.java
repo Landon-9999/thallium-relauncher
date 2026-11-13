@@ -392,6 +392,22 @@ public final class SettingsDialogMain {
                 failure.getMessage() + "\n\nUse Downloads / help to find a package for your platform.");
             return;
         }
+        String existing = javaPaths.stream()
+            .filter(path -> javaVersions.getOrDefault(path, 0) == version)
+            .findFirst()
+            .orElse(null);
+        String message = "Download, verify, and install Amazon Corretto " + version
+            + ", then select it for this instance?\n\nSource: " + download.uri;
+        if (existing != null) {
+            message = "Java " + version + " is already installed:\n" + existing
+                + "\n\nYou can select the existing installation in the dropdown instead.\n\n" + message;
+        }
+        MessageBox confirmation = new MessageBox(
+            shell,
+            (existing == null ? SWT.ICON_QUESTION : SWT.ICON_WARNING) | SWT.YES | SWT.NO);
+        confirmation.setText("Confirm Amazon Corretto installation");
+        confirmation.setMessage(message);
+        if (confirmation.open() != SWT.YES) return;
         activeJavaDownload = new JavaDownload(download);
         activeJavaDownload.start();
     }
