@@ -3,10 +3,10 @@
 	"modList": [{
 		"modid": "${modid}",
 		"name": "Thallium Relauncher",
-		"description": "A mod enabling the use of LWJGL3 and modern Java versions for Minecraft 1.12.2",
+		"description": "Runs Minecraft 1.12.2 Forge with LWJGL 3 and Java 21+.",
 		"version": "${version}",
 		"mcversion": "${mcversion}",
-		"url": "https://github.com/TwilightFlower/lwjgl3ify",
+		"url": "https://codeberg.org/landon9999/thallium-relauncher",
 		"updateUrl": "",
 		"authorList": ["landon9999 - Thallium Relauncher & lwjgl3ify contributors"],
 		"credits": "",

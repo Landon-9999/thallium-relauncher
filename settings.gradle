@@ -27,4 +27,4 @@ blowdryerSetup {
     github "GregTechCEu/Buildscripts", "tag", "v1.0.7"
 }
 
-rootProject.name = "lwjgl3ify"
+rootProject.name = "thallium-relauncher"
