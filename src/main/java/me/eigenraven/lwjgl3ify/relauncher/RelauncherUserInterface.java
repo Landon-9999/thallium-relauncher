@@ -68,9 +68,9 @@ public class RelauncherUserInterface {
         }
     }
 
-    public void downloadWithGui(Downloader dler) {
+    public void downloadWithGui(Downloader dler, String javaPath) {
         final FutureTask<Void> download = new FutureTask<>(() -> {
-            dler.runDownloads();
+            dler.runDownloads(javaPath);
             return null;
         });
         invokeOnSwingThread(true, () -> {
@@ -119,6 +119,7 @@ public class RelauncherUserInterface {
                 @Override
                 public void windowClosed(WindowEvent e) {
                     if (!normallyTerminated.get()) {
+                        dler.cancelDownloads();
                         download.cancel(true);
                         relauncher.runtimeExit(1);
                     }
@@ -139,6 +140,7 @@ public class RelauncherUserInterface {
         try {
             download.get();
         } catch (InterruptedException e) {
+            dler.cancelDownloads();
             download.cancel(true);
             Thread.currentThread()
                 .interrupt();

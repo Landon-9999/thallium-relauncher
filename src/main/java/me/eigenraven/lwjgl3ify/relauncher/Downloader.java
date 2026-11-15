@@ -1,44 +1,33 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.OutputStream;
 import java.net.MalformedURLException;
-import java.net.URISyntaxException;
 import java.net.URL;
-import java.net.URLConnection;
-import java.nio.channels.FileChannel;
-import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import net.minecraft.launchwrapper.Launch;
 
 import org.apache.commons.codec.DecoderException;
 import org.apache.commons.codec.binary.Hex;
-import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.jetbrains.annotations.NotNull;
 
@@ -55,8 +44,9 @@ public class Downloader {
     private final List<Path> jarPaths = new ArrayList<>();
     private final List<Path> nativePaths = new ArrayList<>();
     private final List<DownloadTask> tasks = new ArrayList<>();
-    private final ConcurrentLinkedDeque<Throwable> taskExceptions = new ConcurrentLinkedDeque<>();
     public final Set<String> busyDownloads = Collections.newSetFromMap(new ConcurrentHashMap<>(8));
+    private Process helperProcess;
+    private boolean cancelled;
 
     public Downloader(@NotNull Path mavenCachePath) {
         this.mavenCachePath = Objects.requireNonNull(mavenCachePath);
@@ -137,7 +127,7 @@ public class Downloader {
                         }
                         final JsonObject elArtifact = elClassifiers.getAsJsonObject(classifier);
                         final DownloadTask task = addArtifactDownload(elGav + ":" + classifier, elArtifact, tasks);
-                        nativePaths.add(task.targetLocation());
+                        nativePaths.add(task.targetLocation);
                     }
                 } else {
                     // Maven artifact
@@ -168,7 +158,7 @@ public class Downloader {
             final Set<Path> downloadTargets = new HashSet<>();
             for (Iterator<DownloadTask> it = tasks.iterator(); it.hasNext();) {
                 final DownloadTask task = it.next();
-                if (!downloadTargets.add(task.targetLocation().toAbsolutePath().normalize()) || task.isCached()) {
+                if (!downloadTargets.add(task.targetLocation.toAbsolutePath().normalize()) || task.isCached()) {
                     it.remove();
                 }
             }
@@ -177,70 +167,126 @@ public class Downloader {
         }
     }
 
-    public void runDownloads() {
-        final Path cacheLockPath = mavenCachePath.resolve("cache.lock");
-        if (!Files.exists(cacheLockPath)) {
-            try {
-                Files.createFile(cacheLockPath);
-            } catch (FileAlreadyExistsException e) {
-                // ignored
-            } catch (IOException e) {
-                throw new RuntimeException(e);
+    public void runDownloads(String javaPath) throws IOException {
+        final List<DownloadTask> downloads = new ArrayList<>(tasks);
+        if (downloads.isEmpty()) return;
+        final Path directory = Files.createTempDirectory("lwjgl3ify-downloads-");
+        Process helper = null;
+        try {
+            final Path helperJar = directory.resolve("helper.jar");
+            try (InputStream input = Downloader.class
+                .getResourceAsStream("/me/eigenraven/lwjgl3ify/startupdialog/startup-dialog.zip")) {
+                if (input == null) throw new IOException("Missing bundled download helper");
+                Files.copy(input, helperJar);
             }
-        }
-        try (final FileChannel cacheChannel = FileChannel.open(cacheLockPath, StandardOpenOption.WRITE)) {
-            FileLock cacheLock = cacheChannel.tryLock(); // released by closing the channel
-            if (cacheLock == null) {
-                Relauncher.logger.warn("Another process is already holding a lock on {}, waiting", cacheLockPath);
-                cacheLock = cacheChannel.lock();
+            final Properties request = new Properties();
+            request.setProperty("cache", mavenCachePath.toAbsolutePath().toString());
+            request.setProperty("count", Integer.toString(downloads.size()));
+            for (int i = 0; i < downloads.size(); i++) downloads.get(i).store(request, "task." + i + ".");
+            try (OutputStream output = Files.newOutputStream(directory.resolve("request"))) {
+                request.store(output, null);
             }
-
-            final ExecutorService executor = Executors.newFixedThreadPool(4, r -> {
-                final Thread t = new Thread(r);
-                t.setName("Thallium Relauncher downloader");
-                t.setDaemon(true);
-                return t;
-            });
-            try {
-                remainingTasks.addAndGet(tasks.size());
-                for (final DownloadTask task : tasks) {
-                    executor.submit(() -> {
-                        final String name = task.targetLocation()
-                            .getFileName()
-                            .toString();
+            final Path log = Paths.get("logs", "relauncher-downloads.log").toAbsolutePath();
+            Files.createDirectories(log.getParent());
+            final ProcessBuilder builder = new ProcessBuilder(
+                javaPath,
+                "-Xms16M",
+                "-Xmx256M",
+                "-cp",
+                helperJar.toString(),
+                "me.eigenraven.lwjgl3ify.relauncher.DownloadWorkerMain",
+                directory.toString()).redirectError(ProcessBuilder.Redirect.appendTo(log.toFile()));
+            final List<String> networkArguments = new ArrayList<>();
+            for (String name : System.getProperties().stringPropertyNames()) {
+                if (name.startsWith("http.") || name.startsWith("https.")
+                    || name.startsWith("javax.net.ssl.")
+                    || name.startsWith("jdk.tls.")
+                    || name.startsWith("socksProxy")
+                    || name.equals("socksNonProxyHosts")
+                    || name.startsWith("java.net.socks.")
+                    || name.equals("java.net.useSystemProxies")
+                    || name.equals("java.net.preferIPv4Stack")
+                    || name.equals("java.net.preferIPv6Addresses")
+                    || name.equals("jdk.http.auth.tunneling.disabledSchemes")
+                    || name.equals("jdk.http.auth.proxying.disabledSchemes")) {
+                    networkArguments.add(Relauncher.quoteArgFileEntry("-D" + name + "=" + System.getProperty(name)));
+                }
+            }
+            if (!networkArguments.isEmpty()) {
+                final Path networkArgs = directory.resolve("network.arg");
+                Files.write(networkArgs, networkArguments, Relauncher.argFileCharset());
+                builder.command().add(1, "@" + networkArgs);
+            }
+            synchronized (this) {
+                if (cancelled || Thread.currentThread().isInterrupted()) throw new IOException("Download cancelled");
+                Relauncher.logger.info("Downloading libraries using Java {}", javaPath);
+                helperProcess = helper = builder.start();
+            }
+            remainingTasks.addAndGet(downloads.size());
+            tasks.clear();
+            try (BufferedReader reader = new BufferedReader(
+                new InputStreamReader(helper.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    final boolean started = line.startsWith("start ");
+                    if (!started && !line.startsWith("done ")) {
+                        Relauncher.logger.info("Download helper: {}", line);
+                        continue;
+                    }
+                    final int index = Integer.parseInt(line.substring(started ? 6 : 5));
+                    final DownloadTask task = downloads.get(index);
+                    final String name = task.targetLocation.getFileName().toString();
+                    if (started) {
                         busyDownloads.add(name);
-                        try {
-                            task.download();
-                        } catch (Throwable e) {
-                            taskExceptions.add(e);
-                        }
+                        Relauncher.logger.info("Downloading {} from {}", task.targetLocation, task.sourceUrl);
+                    } else {
                         busyDownloads.remove(name);
                         remainingTasks.decrementAndGet();
-                    });
-                }
-                tasks.clear();
-                executor.shutdown();
-                if (!executor.awaitTermination(1, TimeUnit.DAYS)) {
-                    throw new IllegalStateException("executor won't terminate");
-                }
-                if (!taskExceptions.isEmpty()) {
-                    Relauncher.logger.error("Exceptions happened during download task execution:");
-                    Throwable last = null;
-                    while (!taskExceptions.isEmpty()) {
-                        last = taskExceptions.removeFirst();
-                        Relauncher.logger.error("Download exception", last);
-                    }
-                    if (last != null) {
-                        throw Throwables.propagate(last);
                     }
                 }
-            } finally {
-                executor.shutdownNow();
             }
-
-        } catch (Exception e) {
-            throw Throwables.propagate(e);
+            final int exit = helper.waitFor();
+            if (exit != 0) {
+                final Path failure = directory.resolve("failure");
+                final String message = Files.isRegularFile(failure)
+                    ? new String(Files.readAllBytes(failure), StandardCharsets.UTF_8)
+                    : "Download helper exited with code " + exit;
+                throw new IOException(message + "\nDetails: " + log);
+            }
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new IOException("Interrupted while downloading required libraries", failure);
+        } finally {
+            if (helper != null) {
+                helper.destroyForcibly();
+                boolean interrupted = false;
+                while (true) {
+                    try {
+                        helper.waitFor();
+                        break;
+                    } catch (InterruptedException failure) {
+                        interrupted = true;
+                    }
+                }
+                if (interrupted) Thread.currentThread().interrupt();
+            }
+            synchronized (this) {
+                helperProcess = null;
+            }
+            busyDownloads.clear();
+            for (String file : new String[] { "request", "failure", "helper.jar", "network.arg", "" }) {
+                try {
+                    Files.deleteIfExists(directory.resolve(file));
+                } catch (IOException failure) {
+                    Relauncher.logger.warn("Could not remove download helper file {}", directory.resolve(file), failure);
+                }
+            }
         }
+    }
+
+    public synchronized void cancelDownloads() {
+        cancelled = true;
+        if (helperProcess != null) helperProcess.destroyForcibly();
     }
 
     private DownloadTask addArtifactDownload(String name, JsonObject elArtifact, List<DownloadTask> tasks)
@@ -332,134 +378,4 @@ public class Downloader {
         }
     }
 
-    public static final class DownloadTask {
-
-        private static final int CONNECT_TIMEOUT_MILLIS = 15_000;
-        private static final int READ_TIMEOUT_MILLIS = 30_000;
-
-        private final URL sourceUrl;
-        private final byte[] checksum;
-        private final Path targetLocation;
-        private List<URL> localSources = Collections.emptyList();
-        private long localSize = -1;
-
-        public DownloadTask(URL sourceUrl, byte[] checksum, Path targetLocation) {
-            this.sourceUrl = sourceUrl;
-            this.checksum = checksum;
-            this.targetLocation = targetLocation;
-        }
-
-        public URL sourceUrl() {
-            return sourceUrl;
-        }
-
-        public byte[] checksum() {
-            return checksum;
-        }
-
-        public Path targetLocation() {
-            return targetLocation;
-        }
-
-        private boolean isCached() throws IOException {
-            if (!Files.isRegularFile(targetLocation)) return false;
-            if (checksum == null) return true;
-            try (InputStream input = Files.newInputStream(targetLocation)) {
-                return Arrays.equals(DigestUtils.sha1(input), checksum);
-            }
-        }
-
-        private byte[] readLocalCopy() {
-            for (final URL source : localSources) {
-                if (!"file".equalsIgnoreCase(source.getProtocol())) continue;
-                try {
-                    final Path path = Paths.get(source.toURI());
-                    if (!Files.isRegularFile(path) || Files.size(path) != localSize) continue;
-                    final byte[] data = Files.readAllBytes(path);
-                    if (Arrays.equals(DigestUtils.sha1(data), checksum)) {
-                        Relauncher.logger.info("Reusing verified local client {} for {}", path, targetLocation);
-                        return data;
-                    }
-                } catch (IOException | URISyntaxException | IllegalArgumentException | SecurityException e) {
-                    Relauncher.logger.debug("Could not reuse local client from {}", source, e);
-                }
-            }
-            return null;
-        }
-
-        public void download() throws IOException {
-            if (isCached()) return;
-            final Path targetDir = targetLocation.getParent();
-            Files.createDirectories(targetDir);
-
-            byte[] data = readLocalCopy();
-            if (data == null) {
-                Relauncher.logger.info("Downloading {} from {}", targetLocation, sourceUrl);
-                for (int retries = 0; retries < 5; retries++) {
-                    try {
-                        final URLConnection connection = sourceUrl.openConnection();
-                        connection.setConnectTimeout(CONNECT_TIMEOUT_MILLIS);
-                        connection.setReadTimeout(READ_TIMEOUT_MILLIS);
-                        try (InputStream input = connection.getInputStream()) {
-                            data = IOUtils.toByteArray(input);
-                        }
-                        if (checksum != null) {
-                            final byte[] dataSum = DigestUtils.sha1(data);
-                            if (!Arrays.equals(dataSum, checksum)) {
-                                throw new RuntimeException("Checksum mismatch for " + targetLocation);
-                            }
-                        }
-                        break;
-                    } catch (Exception e) {
-                        if (retries != 4) {
-                            continue;
-                        } else {
-                            throw new IOException(
-                                "Failed to download " + targetLocation + "\nFrom: " + sourceUrl + "\n" + e.getMessage(),
-                                e);
-                        }
-                    }
-                }
-            }
-            Objects.requireNonNull(data);
-            final Path tempLocation = Files.createTempFile(
-                targetDir,
-                targetLocation.getFileName()
-                    .toString() + ".",
-                ".tmp");
-            try {
-                Files.write(tempLocation, data);
-                Files.move(tempLocation, targetLocation, StandardCopyOption.REPLACE_EXISTING);
-            } finally {
-                Files.deleteIfExists(tempLocation);
-            }
-        }
-
-        @Override
-        public boolean equals(Object obj) {
-            if (obj == this) return true;
-            if (obj == null || obj.getClass() != this.getClass()) return false;
-            var that = (DownloadTask) obj;
-            return Objects.equals(this.sourceUrl, that.sourceUrl) && Arrays.equals(this.checksum, that.checksum)
-                && Objects.equals(this.targetLocation, that.targetLocation);
-        }
-
-        @Override
-        public int hashCode() {
-            return Objects.hash(sourceUrl, Arrays.hashCode(checksum), targetLocation);
-        }
-
-        @Override
-        public String toString() {
-            return "DownloadTask[" + "sourceUrl="
-                + sourceUrl
-                + ", "
-                + "checksum="
-                + checksum
-                + ", "
-                + "targetLocation="
-                + targetLocation
-                + ']';
-        }
-    }
 }

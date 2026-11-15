@@ -134,14 +134,6 @@ public class Relauncher {
         this.gui = new RelauncherUserInterface(this);
 
         downloader = new Downloader(mavenDownloadPath);
-        downloader.loadTasks();
-        final int dlTasks = downloader.remainingTasks();
-        if (dlTasks > 0) {
-            logger.info("We need to download {} libraries into the cache at {}", dlTasks, mavenDownloadPath);
-            gui.downloadWithGui(downloader);
-        } else {
-            logger.info("All libraries found in the cache at {}", mavenDownloadPath);
-        }
     }
 
     public List<String> createClasspath() {
@@ -217,6 +209,26 @@ public class Relauncher {
             runtimeExit(0);
             return;
         }
+        final String[] javas = RelauncherConfig.config.javaInstallationsCache;
+        final int javaIdx = RelauncherConfig.config.javaInstallation;
+        final String javaPath;
+        if (javaIdx < 0 || javaIdx >= javas.length) {
+            javaPath = SystemUtils.IS_OS_WINDOWS ? "javaw" : "java";
+        } else {
+            javaPath = javas[javaIdx];
+        }
+        if (!JvmLocator.isSupportedJavaExecutable(javaPath)) {
+            throw new IOException("Selected Java executable is missing or is older than Java 21: " + javaPath);
+        }
+
+        downloader.loadTasks();
+        final int dlTasks = downloader.remainingTasks();
+        if (dlTasks > 0) {
+            logger.info("We need to download {} libraries into the cache at {}", dlTasks, mavenDownloadPath);
+            gui.downloadWithGui(downloader, javaPath);
+        } else {
+            logger.info("All libraries found in the cache at {}", mavenDownloadPath);
+        }
         final String gamescope = Gamescope.executable(RelauncherConfig.config.useGamescope);
         final List<String> gamescopeOptions = gamescope.isEmpty() ? java.util.Collections.emptyList()
             : Gamescope.arguments(RelauncherConfig.config.gamescopeOptions);
@@ -266,17 +278,6 @@ public class Relauncher {
         cmd.addAll(Arrays.asList(args));
 
         final List<String> bootstrapCmd = new ArrayList<>();
-        final String[] javas = RelauncherConfig.config.javaInstallationsCache;
-        final int javaIdx = RelauncherConfig.config.javaInstallation;
-        final String javaPath;
-        if (javaIdx < 0 || javaIdx >= javas.length) {
-            javaPath = SystemUtils.IS_OS_WINDOWS ? "javaw" : "java";
-        } else {
-            javaPath = javas[javaIdx];
-        }
-        if (!JvmLocator.isSupportedJavaExecutable(javaPath)) {
-            throw new IOException("Selected Java executable is missing or is older than Java 21: " + javaPath);
-        }
 
         final Path argFile = Files.createTempFile("lwjgl3ify-relaunch-", ".arg");
         Files.write(
@@ -306,8 +307,10 @@ public class Relauncher {
             bootstrapCmd.add(Boolean.toString(RelauncherConfig.config.showLogWindow));
             bootstrapCmd.add(javaPath);
             bootstrapCmd.add(argFile.toString());
-            bootstrapCmd.add(gamescope);
-            bootstrapCmd.addAll(gamescopeOptions);
+            if (!gamescope.isEmpty()) {
+                bootstrapCmd.add(gamescope);
+                bootstrapCmd.addAll(gamescopeOptions);
+            }
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);

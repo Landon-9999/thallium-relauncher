@@ -8,7 +8,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Run with arguments of [parentPid, show console [true/false], java binary, java arguments, gamescope binary or empty, gamescope options...].
+ * Run with arguments of [parentPid, show console [true/false], java binary, argument file, optional gamescope binary, gamescope options...].
  * Needs modern Java to access the ProcessHandle API.
  */
 public class RelauncherStubMain {
@@ -16,7 +16,7 @@ public class RelauncherStubMain {
     public RelauncherStubMain() {}
 
     public void run(String[] args) throws Throwable {
-        if (args.length < 5) {
+        if (args.length < 4) {
             System.err.println("Missing arguments");
             return;
         }
@@ -25,7 +25,7 @@ public class RelauncherStubMain {
         final String javaBinary = args[2];
         final String javaArgFile = args[3];
         new File(javaArgFile).deleteOnExit();
-        final String gamescope = args[4];
+        final String gamescope = args.length > 4 ? args[4] : "";
         final String[] javaCmdline;
         if (gamescope.isEmpty()) {
             javaCmdline = new String[] { javaBinary, "@" + javaArgFile };
