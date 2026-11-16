@@ -205,7 +205,7 @@ public final class SettingsDialogMain {
             Composite startingMemory = new Composite(advanced, SWT.NONE);
             startingMemory.setLayout(layout(4, 0));
             startingMemory.setLayoutData(fill());
-            String startingTip = "Memory Java starts with. It can grow up to Maximum memory as needed.\nYou usually don't need to make these values equal. 1024 MiB = 1 GiB.";
+            String startingTip = "Initial Java heap. Recommended mode uses the full maximum at startup for heaps up to 10 GiB.\n1024 MiB = 1 GiB.";
             Label startingLabel = textLabel(startingMemory, "Starting memory (MiB)", 1);
             startingLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             startingLabel.setToolTipText(startingTip);

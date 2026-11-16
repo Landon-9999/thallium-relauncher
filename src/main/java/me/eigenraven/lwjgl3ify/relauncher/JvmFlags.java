@@ -14,6 +14,7 @@ public final class JvmFlags {
 
     public static final long MIB = 1024L * 1024;
     private static final long GIB = 1024L * MIB;
+    private static final long PRETOUCH_HEAP_LIMIT = 10 * GIB;
     private static final Pattern MEMORY_VALUE = Pattern.compile("(?i)([0-9]+)([kmgt]?)");
     private static final Set<String> MANAGED_KEYS = Collections.unmodifiableSet(
         new LinkedHashSet<>(
@@ -23,6 +24,7 @@ public final class JvmFlags {
                 "ShenandoahGCMode",
                 "ZGenerational",
                 "UseCompactObjectHeaders",
+                "AlwaysPreTouch",
                 "PerfDisableSharedMem",
                 "ParallelRefProcEnabled")));
 
@@ -87,6 +89,7 @@ public final class JvmFlags {
             flags.add("-XX:MaxGCPauseMillis=50");
             flags.add("-XX:+UseStringDeduplication");
         }
+        if (maximumBytes <= PRETOUCH_HEAP_LIMIT) flags.add("-XX:+AlwaysPreTouch");
         flags.add("-XX:+PerfDisableSharedMem");
         if (major >= 25) flags.add("-XX:+UseCompactObjectHeaders");
         return flags;
@@ -100,7 +103,7 @@ public final class JvmFlags {
         }
         long configuredMaximum = Math.multiplyExact((long) maximumMiB, MIB);
         List<String> defaults = new ArrayList<>();
-        defaults.add("-Xms" + minimumMiB + "M");
+        defaults.add("-Xms" + (recommended && configuredMaximum <= PRETOUCH_HEAP_LIMIT ? maximumMiB : minimumMiB) + "M");
         defaults.add("-Xmx" + maximumMiB + "M");
         defaults.addAll(
             recommended ? recommendedArguments(major, configuredMaximum) : collectorArguments(manualCollector, major));
