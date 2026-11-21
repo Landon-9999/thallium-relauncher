@@ -287,13 +287,9 @@ public class Relauncher {
                 .collect(Collectors.toList()),
             argFileCharset());
 
-        if (RelauncherConfig.config.forwardLogs && !gamescope.isEmpty()) {
-            bootstrapCmd.add(gamescope);
-            bootstrapCmd.addAll(gamescopeOptions);
-            bootstrapCmd.add("--");
-        }
+        final boolean forwardDirectly = RelauncherConfig.config.forwardLogs && gamescope.isEmpty();
         bootstrapCmd.add(javaPath);
-        if (RelauncherConfig.config.forwardLogs) {
+        if (forwardDirectly) {
             bootstrapCmd.add("@" + argFile);
         } else {
             if (SystemUtils.IS_OS_MAC) bootstrapCmd.add("-XstartOnFirstThread");
@@ -304,7 +300,8 @@ public class Relauncher {
             bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + myJarPath);
             bootstrapCmd.add("me.eigenraven.lwjgl3ify.relauncherstub.RelauncherStubMain");
             bootstrapCmd.add(Long.toString(getCurrentPid()));
-            bootstrapCmd.add(Boolean.toString(RelauncherConfig.config.showLogWindow));
+            bootstrapCmd.add(RelauncherConfig.config.forwardLogs ? "FORWARD"
+                : RelauncherConfig.config.showLogWindow ? "CONSOLE" : "FILE");
             bootstrapCmd.add(javaPath);
             bootstrapCmd.add(argFile.toString());
             if (!gamescope.isEmpty()) {
@@ -314,20 +311,17 @@ public class Relauncher {
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
-        if (!RelauncherConfig.config.forwardLogs && System.getenv("WAYLAND_DISPLAY") != null) {
+        if (!forwardDirectly && System.getenv("WAYLAND_DISPLAY") != null) {
             pb.environment()
                 .put("GDK_BACKEND", "wayland");
         }
-        if (RelauncherConfig.config.forwardLogs) {
+        if (forwardDirectly) {
             final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
             if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
-                final String existingPreload = pb.environment()
-                    .get("LD_PRELOAD");
-                pb.environment()
-                    .put(
-                        "LD_PRELOAD",
-                        StringUtils.isBlank(existingPreload) ? renderDocLibrary
-                            : renderDocLibrary + File.pathSeparator + existingPreload);
+                final String existingPreload = pb.environment().get("LD_PRELOAD");
+                pb.environment().put("LD_PRELOAD",
+                    StringUtils.isBlank(existingPreload) ? renderDocLibrary
+                        : renderDocLibrary + File.pathSeparator + existingPreload);
             }
         }
         pb.inheritIO();

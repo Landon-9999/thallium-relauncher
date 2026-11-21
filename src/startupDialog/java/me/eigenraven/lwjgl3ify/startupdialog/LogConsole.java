@@ -50,11 +50,8 @@ public final class LogConsole {
     private static final Pattern UPLOAD_URL = Pattern.compile("\\\"url\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
     private static final Pattern UPLOAD_ERROR = Pattern.compile("\\\"error\\\"\\s*:\\s*\\\"([^\\\"]+)\\\"");
 
-    public static void open(InputStream stdout, InputStream stderr, Process process) throws Exception {
-        open(stdout, stderr, process, null);
-    }
-
-    public static void open(InputStream stdout, InputStream stderr, Process process, String gate) throws Exception {
+    public static void open(InputStream stdout, InputStream stderr, Process process, String gate, Runnable stopGame)
+        throws Exception {
         ArrayBlockingQueue<LogChunk> queue = new ArrayBlockingQueue<>(256);
         AtomicBoolean closed = new AtomicBoolean();
         AtomicBoolean dropped = new AtomicBoolean();
@@ -102,6 +99,7 @@ public final class LogConsole {
                 dropped,
                 readers,
                 process,
+                stopGame,
                 stateFile,
                 waitingForReady,
                 transcriptPath,
@@ -122,6 +120,7 @@ public final class LogConsole {
         AtomicBoolean dropped,
         AtomicInteger readers,
         Process process,
+        Runnable stopGame,
         Path stateFile,
         boolean waitingForReady,
         Path transcriptPath,
@@ -255,8 +254,8 @@ public final class LogConsole {
             Button stop = button(actions, "Stop game", () -> {
                 MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                 confirm.setText("Stop Minecraft?");
-                confirm.setMessage("This forcibly stops Minecraft. Unsaved world changes can be lost.\n\nStop the game?");
-                if (confirm.open() == SWT.YES) process.destroyForcibly();
+                confirm.setMessage("Request normal Minecraft shutdown?");
+                if (confirm.open() == SWT.YES) stopGame.run();
             });
             button(actions, "Close", shell::close);
             shell.addListener(SWT.Dispose, event -> {

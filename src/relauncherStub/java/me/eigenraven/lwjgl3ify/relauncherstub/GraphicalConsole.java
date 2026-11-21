@@ -1,6 +1,7 @@
 package me.eigenraven.lwjgl3ify.relauncherstub;
 
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.net.URLClassLoader;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -8,7 +9,9 @@ import java.util.Locale;
 
 public class GraphicalConsole {
 
-    public GraphicalConsole(InputStream stdout, InputStream stderr, Process process, Path gate) throws Exception {
+    public GraphicalConsole(InputStream stdout, InputStream stderr, Process process, Path gate, Runnable stopGame,
+        PrintStream log)
+        throws Exception {
         Path directory = Files.createTempDirectory("lwjgl3ify-console-");
         try {
             String os = System.getProperty("os.name")
@@ -29,14 +32,16 @@ public class GraphicalConsole {
                         .toURL() },
                 ClassLoader.getPlatformClassLoader())) {
                 loader.loadClass("me.eigenraven.lwjgl3ify.startupdialog.LogConsole")
-                    .getMethod("open", InputStream.class, InputStream.class, Process.class, String.class)
-                    .invoke(null, stdout, stderr, process, gate.toString());
+                    .getMethod("open", InputStream.class, InputStream.class, Process.class, String.class, Runnable.class)
+                    .invoke(null, stdout, stderr, process, gate.toString(), stopGame);
             }
         } catch (Exception | LinkageError failure) {
-            failure.printStackTrace();
-            drain(stdout);
-            drain(stderr);
+            failure.printStackTrace(log);
+            Thread stdoutReader = drain(stdout, log);
+            Thread stderrReader = drain(stderr, log);
             process.waitFor();
+            stdoutReader.join();
+            stderrReader.join();
         } finally {
             for (String file : new String[] { "dialog.jar", "swt.jar" }) {
                 try {
@@ -57,13 +62,16 @@ public class GraphicalConsole {
         }
     }
 
-    private static void drain(InputStream input) {
+    private static Thread drain(InputStream input, PrintStream log) {
         Thread reader = new Thread(() -> {
             try {
-                input.transferTo(java.io.OutputStream.nullOutputStream());
-            } catch (Exception ignored) {}
+                input.transferTo(log);
+            } catch (Exception failure) {
+                failure.printStackTrace(log);
+            }
         }, "console fallback drain");
         reader.setDaemon(true);
         reader.start();
+        return reader;
     }
 }

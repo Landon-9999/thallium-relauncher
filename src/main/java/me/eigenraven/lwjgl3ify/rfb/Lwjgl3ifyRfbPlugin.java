@@ -26,6 +26,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             .toFile();
         if (!ServerMain.isServer) {
             Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.startupdialog.");
+            Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.client.ClientShutdown");
+            me.eigenraven.lwjgl3ify.client.ClientShutdown.install();
             me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.start(gameDirectory);
         }
         me.eigenraven.lwjgl3ify.compat.mixinloader.MixinLibraries.install();

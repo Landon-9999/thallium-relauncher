@@ -17,6 +17,7 @@
     "fml.ForgeModContainer"
   ],
   "client": [
-    "game.MixinBorderlessWindow"
+    "game.MixinBorderlessWindow",
+    "game.MixinMinecraftShutdown"
   ]
 }
