@@ -13,7 +13,6 @@ import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 
-import com.gtnewhorizons.retrofuturabootstrap.api.ClassHeaderMetadata;
 import com.gtnewhorizons.retrofuturabootstrap.api.ClassNodeHandle;
 import com.gtnewhorizons.retrofuturabootstrap.api.ExtensibleClassLoader;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
@@ -24,10 +23,19 @@ import me.eigenraven.lwjgl3ify.core.Lwjgl3ifyCoremod;
 public class UnfinalizeObjectHoldersTransformer implements RfbClassTransformer {
 
     private static final Set<String> HARDCODED_MC_CLASSES = new HashSet<>();
-    final byte[] QUICKSCAN_BYTES = "net/minecraftforge/fml/common/registry/GameRegistry"
-        .getBytes(StandardCharsets.UTF_8);
+    private static final String REGISTRY = "net/minecraftforge/fml/common/registry/GameRegistry";
+    private static final String OBJECT_HOLDER = "ObjectHolder";
+    private static final String ITEM_STACK_HOLDER = "ItemStackHolder";
+    private static final byte[] REGISTRY_BYTES = REGISTRY.getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] OBJECT_BYTES = OBJECT_HOLDER.getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] ITEM_STACK_BYTES = ITEM_STACK_HOLDER.getBytes(StandardCharsets.US_ASCII);
+    private static final int[] REGISTRY_SHIFT = new int[256];
 
     static {
+        Arrays.fill(REGISTRY_SHIFT, REGISTRY_BYTES.length);
+        for (int i = 0; i < REGISTRY_BYTES.length - 1; i++) {
+            REGISTRY_SHIFT[REGISTRY_BYTES[i] & 0xff] = REGISTRY_BYTES.length - 1 - i;
+        }
         // forge hardcodes these
         HARDCODED_MC_CLASSES.addAll(
             Arrays.asList(
@@ -52,11 +60,31 @@ public class UnfinalizeObjectHoldersTransformer implements RfbClassTransformer {
         if (HARDCODED_MC_CLASSES.contains(className)) {
             return true;
         }
-        if (classNode.isOriginal()) {
-            return ClassHeaderMetadata.hasSubstring(classNode.getOriginalBytes(), QUICKSCAN_BYTES);
-        } else {
-            return true;
+        return !classNode.isOriginal() || containsHolder(classNode.getOriginalBytes());
+    }
+
+    private static boolean containsHolder(byte[] bytes) {
+        if (bytes == null) return false;
+        int last = REGISTRY_BYTES.length - 1;
+        for (int start = 0, limit = bytes.length - REGISTRY_BYTES.length - 1; start <= limit;) {
+            byte tail = bytes[start + last];
+            int separator = start + REGISTRY_BYTES.length;
+            if (tail == REGISTRY_BYTES[last] && (bytes[separator] == '$' || bytes[separator] == '/')
+                && matchesAt(bytes, start, REGISTRY_BYTES)
+                && (matchesAt(bytes, separator + 1, OBJECT_BYTES) || matchesAt(bytes, separator + 1, ITEM_STACK_BYTES))) {
+                return true;
+            }
+            start += REGISTRY_SHIFT[tail & 0xff];
         }
+        return false;
+    }
+
+    private static boolean matchesAt(byte[] bytes, int start, byte[] pattern) {
+        if (pattern.length > bytes.length - start) return false;
+        for (int i = 0; i < pattern.length; i++) {
+            if (bytes[start + i] != pattern[i]) return false;
+        }
+        return true;
     }
 
     @Override
@@ -101,16 +129,9 @@ public class UnfinalizeObjectHoldersTransformer implements RfbClassTransformer {
             return false;
         }
         for (AnnotationNode annotationNode : annotations) {
-            if (annotationNode.desc.contains("net/minecraftforge/fml/common/registry/GameRegistry$ObjectHolder")) {
-                return true;
-            }
-            if (annotationNode.desc.contains("net/minecraftforge/fml/common/registry/GameRegistry$ItemStackHolder")) {
-                return true;
-            }
-            if (annotationNode.desc.contains("net/minecraftforge/fml/common/registry/GameRegistry/ObjectHolder")) {
-                return true;
-            }
-            if (annotationNode.desc.contains("net/minecraftforge/fml/common/registry/GameRegistry/ItemStackHolder")) {
+            String desc = annotationNode.desc;
+            if (desc.contains(REGISTRY + "$" + OBJECT_HOLDER) || desc.contains(REGISTRY + "/" + OBJECT_HOLDER)
+                || desc.contains(REGISTRY + "$" + ITEM_STACK_HOLDER) || desc.contains(REGISTRY + "/" + ITEM_STACK_HOLDER)) {
                 return true;
             }
         }

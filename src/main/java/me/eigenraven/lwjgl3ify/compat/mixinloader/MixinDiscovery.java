@@ -3,8 +3,10 @@ package me.eigenraven.lwjgl3ify.compat.mixinloader;
 import java.io.*;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.*;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -25,6 +27,9 @@ import org.spongepowered.asm.launch.platform.container.ContainerHandleURI;
 
 import com.google.common.io.ByteStreams;
 import com.google.gson.*;
+import com.google.gson.reflect.TypeToken;
+
+import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
 
 public final class MixinDiscovery {
 
@@ -32,6 +37,8 @@ public final class MixinDiscovery {
     private static final String LEGACY = "zone/rong/mixinbooter/";
     private static final String OWN = "me/eigenraven/lwjgl3ify/compat/mixinloader/";
     private static final String CONFIG = "Lfermiumbooter/annotations/MixinConfig";
+    private static final String MOD = "Lnet/minecraftforge/fml/common/Mod;";
+    private static final Type INDEX_TYPE = new TypeToken<Map<String, ArchiveIndex>>() {}.getType();
     private static final Map<String, ModInfo> MODS = new LinkedHashMap<>();
     private static final Map<String, File> LATE_LOADERS = new TreeMap<>();
     private static final List<Toggle> TOGGLES = new ArrayList<>();
@@ -59,43 +66,107 @@ public final class MixinDiscovery {
         MODS.put("FML", new ModInfo(null, "Forge Mod Loader"));
         MODS.put("forge", new ModInfo(null, "Minecraft Forge"));
         try {
-            for (File source : LoaderEnvironment.sources()) scanSource(source);
+            File home = Launch.minecraftHome != null ? Launch.minecraftHome
+                : com.gtnewhorizons.retrofuturabootstrap.api.RetroFuturaBootstrap.API.gameDirectory().toFile();
+            scanSources(home, LoaderEnvironment.sources());
             LOGGER.info("Discovered {} mod IDs and {} annotated mixin toggles", MODS.size(), TOGGLES.size());
         } catch (Exception e) {
             throw new IllegalStateException("Could not discover mixin configurations", e);
         }
     }
 
-    private static void scanSource(File source) throws Exception {
-        if (source.isDirectory()) {
-            Path info = source.toPath()
-                .resolve("mcmod.info");
-            if (Files.isRegularFile(info)) try (InputStream input = Files.newInputStream(info)) {
-                readModInfo(input, source);
+    private static void scanSources(File gameDirectory, Set<File> sources) throws IOException {
+        Path cache = gameDirectory.toPath().resolve("cache/thalliumrelauncher/mixin-discovery-v1.json");
+        Map<String, ArchiveIndex> previous = ArchiveScanCache.read(cache, INDEX_TYPE);
+        Map<String, ArchiveIndex> current = new HashMap<>();
+        for (File source : sources) {
+            if (source.isDirectory()) {
+                scanDirectory(source);
+                continue;
             }
-            try (Stream<Path> paths = Files.walk(source.toPath())) {
-                for (Path path : (Iterable<Path>) paths.filter(
-                    p -> p.toString()
-                        .endsWith(".class"))::iterator) {
-                    scanClass(Files.readAllBytes(path), source);
+            String key = null;
+            try {
+                key = ArchiveScanCache.key(source, Files.readAttributes(source.toPath(), BasicFileAttributes.class));
+            } catch (IOException | SecurityException e) {
+                LOGGER.warn("Cannot cache mixin discovery for {}", source, e);
+            }
+            try (ZipFile zip = new ZipFile(source)) {
+                ZipEntry info = zip.getEntry("mcmod.info");
+                if (info != null) try (InputStream input = zip.getInputStream(info)) {
+                    readModInfo(input, source);
                 }
-            }
-        } else try (ZipFile zip = new ZipFile(source)) {
-            ZipEntry info = zip.getEntry("mcmod.info");
-            if (info != null) try (InputStream input = zip.getInputStream(info)) {
-                readModInfo(input, source);
-            }
-            Enumeration<? extends ZipEntry> entries = zip.entries();
-            while (entries.hasMoreElements()) {
-                ZipEntry entry = entries.nextElement();
-                if (!entry.getName()
-                    .endsWith(".class") || entry.getName()
-                        .startsWith("META-INF/"))
-                    continue;
-                try (InputStream input = zip.getInputStream(entry)) {
-                    scanClass(ByteStreams.toByteArray(input), source);
+                ArchiveIndex index = key == null ? null : previous.get(key);
+                ZipEntry[] entries = index == null ? null : index.resolve(zip);
+                if (entries == null) {
+                    index = scanArchive(zip, source);
+                } else {
+                    for (ZipEntry entry : entries) scanEntry(zip, entry, source);
                 }
+                if (key != null && index != null) current.put(key, index);
             }
+        }
+        if (!current.equals(previous)) ArchiveScanCache.write(cache, current, INDEX_TYPE);
+    }
+
+    private static void scanDirectory(File source) throws IOException {
+        Path info = source.toPath().resolve("mcmod.info");
+        if (Files.isRegularFile(info)) try (InputStream input = Files.newInputStream(info)) {
+            readModInfo(input, source);
+        }
+        try (Stream<Path> paths = Files.walk(source.toPath())) {
+            for (Path path : (Iterable<Path>) paths.filter(p -> p.toString().endsWith(".class"))::iterator) {
+                scanClass(Files.readAllBytes(path), source);
+            }
+        }
+    }
+
+    private static ArchiveIndex scanArchive(ZipFile zip, File source) throws IOException {
+        List<String> classes = new ArrayList<>();
+        boolean replayable = true;
+        Enumeration<? extends ZipEntry> entries = zip.entries();
+        while (entries.hasMoreElements()) {
+            ZipEntry entry = entries.nextElement();
+            String name = entry.getName();
+            if (!isClassEntry(name) || !scanEntry(zip, entry, source)) continue;
+            ZipEntry byName = zip.getEntry(name);
+            if (byName == null || byName.getCrc() != entry.getCrc() || byName.getSize() != entry.getSize()) {
+                replayable = false;
+            }
+            classes.add(name);
+        }
+        return replayable ? new ArchiveIndex(classes) : null;
+    }
+
+    private static boolean isClassEntry(String name) {
+        return name.endsWith(".class") && !name.startsWith("META-INF/");
+    }
+
+    private static boolean scanEntry(ZipFile zip, ZipEntry entry, File source) throws IOException {
+        try (InputStream input = zip.getInputStream(entry)) {
+            return scanClass(ByteStreams.toByteArray(input), source);
+        }
+    }
+
+    private static final class ArchiveIndex {
+
+        final List<String> classes;
+        final int checksum;
+
+        ArchiveIndex(List<String> classes) {
+            this.classes = classes;
+            checksum = classes.hashCode();
+        }
+
+        ZipEntry[] resolve(ZipFile zip) {
+            if (classes == null || classes.hashCode() != checksum) return null;
+            ZipEntry[] entries = new ZipEntry[classes.size()];
+            for (int i = 0; i < entries.length; i++) {
+                String name = classes.get(i);
+                if (name == null || !isClassEntry(name)) return null;
+                entries[i] = zip.getEntry(name);
+                if (entries[i] == null) return null;
+            }
+            return entries;
         }
     }
 
@@ -127,13 +198,15 @@ public final class MixinDiscovery {
                 .getAsString() : null;
     }
 
-    private static void scanClass(byte[] bytes, File source) {
-        boolean loader = !LoaderEnvironment.hasMixinBooter() && LoaderEnvironment.contains(bytes, LEGACY);
-        boolean config = !LoaderEnvironment.hasFermiumBooter() && LoaderEnvironment.contains(bytes, CONFIG);
-        if (!loader && !config && !LoaderEnvironment.contains(bytes, "Lnet/minecraftforge/fml/common/Mod;")) return;
+    private static boolean scanClass(byte[] bytes, File source) {
+        boolean legacyMarker = LoaderEnvironment.contains(bytes, LEGACY);
+        boolean configMarker = LoaderEnvironment.contains(bytes, CONFIG);
+        boolean loader = legacyMarker && !LoaderEnvironment.hasMixinBooter();
+        boolean config = configMarker && !LoaderEnvironment.hasFermiumBooter();
+        if (!loader && !config && !LoaderEnvironment.contains(bytes, MOD)) return legacyMarker || configMarker;
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-        AnnotationNode mod = annotation(node.visibleAnnotations, "Lnet/minecraftforge/fml/common/Mod;");
+        AnnotationNode mod = annotation(node.visibleAnnotations, MOD);
         if (mod != null) {
             String id = value(mod, "modid", "");
             if (!id.isEmpty()) {
@@ -167,6 +240,7 @@ public final class MixinDiscovery {
                     new Toggle(source, value(options, "name", ""), value(name, "value", field.name), toggle, compat));
             }
         }
+        return true;
     }
 
     private static AnnotationNode annotation(List<AnnotationNode> annotations, String descriptor) {
