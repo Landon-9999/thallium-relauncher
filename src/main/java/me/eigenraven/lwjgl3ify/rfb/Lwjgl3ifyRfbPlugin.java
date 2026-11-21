@@ -82,7 +82,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             new UnfinalizeObjectHoldersTransformer(), new ForgePatchTransformer(), new LagGogglesTransformer(),
             new EnderCoreTransformer(), new ZenUtilsTransformer(), new LPTransformer(), new ChiselAndBitsTransformer(),
             new AllASMTransformer(), new LadyLibTransformer(), new DistantHorizonsTransformer(),
-            new MixinBooterBridgeTransformer(), new MixinCompatibilityDefaultsTransformer(),
+            new MixinBooterBridgeTransformer(), new MixinCandidateFilterTransformer(),
+            new MixinCompatibilityDefaultsTransformer(),
             new MouseTweaksTransformer() };
     }
 
