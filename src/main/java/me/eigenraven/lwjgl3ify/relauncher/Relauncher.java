@@ -270,6 +270,12 @@ public class Relauncher {
                 .toString();
             cmd.add("-D" + key + "=" + value);
         }
+        if (!gamescope.isEmpty()) {
+            String hostWayland = System.getenv("WAYLAND_DISPLAY");
+            if (StringUtils.isNotEmpty(hostWayland)) {
+                cmd.add("-Dthallium.loadingPopup.waylandDisplay=" + hostWayland);
+            }
+        }
 
         cmd.add("com.gtnewhorizons.retrofuturabootstrap.Main");
 

@@ -49,10 +49,15 @@ public final class StartupLoadingScreen {
             Files.createDirectories(log.getParent());
             ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-            String wayland = System.getenv("WAYLAND_DISPLAY");
-            if (platform.startsWith("linux") && wayland != null && !wayland.isEmpty()) {
+            if (platform.startsWith("linux")) {
+                String wayland = System.getProperty("thallium.loadingPopup.waylandDisplay");
+                if (wayland != null && !wayland.isEmpty()) {
+                    builder.environment().put("WAYLAND_DISPLAY", wayland);
+                } else {
+                    wayland = System.getenv("WAYLAND_DISPLAY");
+                }
                 builder.environment()
-                    .put("GDK_BACKEND", "wayland");
+                    .put("GDK_BACKEND", wayland != null && !wayland.isEmpty() ? "wayland" : "x11");
             }
             Process helper = builder.start();
             directory = temporary;
