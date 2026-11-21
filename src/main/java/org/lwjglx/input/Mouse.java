@@ -1,6 +1,7 @@
 package org.lwjglx.input;
 
 import java.nio.ByteBuffer;
+import java.nio.DoubleBuffer;
 import java.nio.IntBuffer;
 
 import org.apache.commons.lang3.StringUtils;
@@ -46,24 +47,22 @@ public class Mouse {
     private static int event_dwheel = 0;
 
     private static boolean clipPostionToDisplay = true;
-    private static int ignoreNextDelta = 0;
-    private static int ignoreNextMove = 0;
+    private static final DoubleBuffer cursorX = BufferUtils.createDoubleBuffer(1);
+    private static final DoubleBuffer cursorY = BufferUtils.createDoubleBuffer(1);
+    private static boolean resetDeltaOnPoll = false;
 
     public static void addMoveEvent(double mouseX, double mouseY) {
-        if (ignoreNextMove > 0) {
-            ignoreNextMove--;
-            return;
-        }
         float scale = Display.getPixelScaleFactor();
         // convert from screen-space coordinates to framebuffer coordinates
         mouseX *= scale;
         mouseY *= scale;
-        dx += (int) mouseX - latestX;
-        dy += Display.getHeight() - (int) mouseY - latestY;
+        if (!resetDeltaOnPoll) {
+            dx += (int) mouseX - latestX;
+            dy += Display.getHeight() - (int) mouseY - latestY;
+        }
         latestX = (int) mouseX;
         latestY = Display.getHeight() - (int) mouseY;
-        if (ignoreNextDelta > 0) {
-            ignoreNextDelta--;
+        if (resetDeltaOnPoll) {
             x = latestX;
             y = latestY;
             lastEventX = latestX;
@@ -158,6 +157,17 @@ public class Mouse {
     }
 
     public static void poll() {
+        if (resetDeltaOnPoll) {
+            GLFW.glfwGetCursorPos(Display.getWindow(), cursorX, cursorY);
+            float scale = Display.getPixelScaleFactor();
+            latestX = (int) (cursorX.get(0) * scale);
+            latestY = Display.getHeight() - (int) (cursorY.get(0) * scale);
+            lastEventX = latestX;
+            lastEventY = latestY;
+            dx = 0;
+            dy = 0;
+            resetDeltaOnPoll = false;
+        }
 
         if (!grabbed && clipPostionToDisplay) {
             if (latestX < 0) latestX = 0;
@@ -180,37 +190,16 @@ public class Mouse {
         if (grabbed == grab) {
             return;
         }
+        resetDeltaOnPoll = true;
+        dx = 0;
+        dy = 0;
+        grabbed = grab;
         GLFW.glfwSetInputMode(
             Display.getWindow(),
             GLFW.GLFW_CURSOR,
             grab ? GLFW.GLFW_CURSOR_DISABLED : GLFW.GLFW_CURSOR_NORMAL);
-        grabbed = grab;
         if (!grab) {
-            // The old cursor position is sent instead of the new one in the events following mouse ungrab.
-            ignoreNextMove += 2;
             setCursorPosition(Display.getWidth() / 2, Display.getHeight() / 2);
-            // Movement events are not properly sent when toggling mouse grab mode.
-            // Trick the game into getting the correct mouse position if no new events appear.
-            latestX = Display.getWidth() / 2;
-            latestY = Display.getHeight() / 2;
-            lastEventX = latestX;
-            lastEventY = latestY;
-            x = latestX;
-            y = latestY;
-
-            xEvents[queue.getNextPos()] = latestX;
-            yEvents[queue.getNextPos()] = latestY;
-            lastxEvents[queue.getNextPos()] = latestX;
-            lastyEvents[queue.getNextPos()] = latestY;
-            wheelEvents[queue.getNextPos()] = 0;
-            buttonEvents[queue.getNextPos()] = -1;
-            buttonEventStates[queue.getNextPos()] = false;
-            nanoTimeEvents[queue.getNextPos()] = Sys.getNanoTime();
-            queue.add();
-        } else {
-            ignoreNextDelta++; // Prevent camera rapidly rotating when closing GUIs.
-            dx = 0;
-            dy = 0;
         }
     }
 
