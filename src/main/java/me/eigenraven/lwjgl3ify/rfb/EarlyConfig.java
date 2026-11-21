@@ -29,11 +29,13 @@ public class EarlyConfig {
         // Not in EnumHelper but relied on by Forge anyway
         "net.minecraft.world.DimensionType",
 
+        "net.minecraft.client.model.ModelBiped$ArmPose", "net.minecraft.util.EnumParticleTypes",
+
         // GTCEu
         "net.minecraft.util.BlockRenderLayer", "net.minecraft.util.EnumBlockRenderType",
 
         // Wizardry
-        "net.minecraft.util.SoundCategory",
+        "net.minecraft.util.SoundCategory", "electroblob.wizardry.util.MagicDamage$DamageType",
 
         // Dark Utilities + Actually Additions
         "net.minecraft.tileentity.BannerPattern",
