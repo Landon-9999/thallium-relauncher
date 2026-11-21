@@ -55,7 +55,7 @@ public class EnumHelper {
         final Class<?>[] paramTypes, @Nullable Object[] paramValues) {
         if (!IExtensibleEnum.class.isAssignableFrom(enumType)) {
             throw new RuntimeException(
-                "Enum " + enumType.getName() + " was not made extensible, add it to thalliumrelauncher.cfg.");
+                "Enum " + enumType.getName() + " was not made extensible, add it to config/thalliumrelauncher-early.json.");
         }
 
         Class<?>[] actualParamTypes = new Class<?>[paramTypes.length + 2];
