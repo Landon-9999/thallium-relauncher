@@ -11,6 +11,7 @@ ext.commonsIoVersion = '2.22.0'
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
         substitute module('net.minecraft:launchwrapper') using module("com.gtnewhorizons.retrofuturabootstrap:RetroFuturaBootstrap:${rfbVersion}") because("LW replacement")
+        substitute module('io.netty:netty-all:4.1.9.Final') using module('io.netty:netty-all:4.1.141.Final')
     }
 }
 

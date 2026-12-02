@@ -127,12 +127,290 @@
         {
             "downloads": {
                 "artifact": {
-                    "sha1": "0097860965d6a0a6b98e7f569f3f966727b8db75",
-                    "size": 3511093,
-                    "url": "https://libraries.minecraft.net/io/netty/netty-all/4.1.9.Final/netty-all-4.1.9.Final.jar"
+                    "sha1": "c2de1321c0dccecb3213f26eb5ca4854051a9f9d",
+                    "size": 365826,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-buffer/4.1.141.Final/netty-buffer-4.1.141.Final.jar"
                 }
             },
-            "name": "io.netty:netty-all:4.1.9.Final"
+            "name": "io.netty:netty-buffer:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "c69262609c0c59499039bf1779a518b6b9cce8a8",
+                    "size": 365143,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec/4.1.141.Final/netty-codec-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "a0486e223a1f7b9439c7a364fb32b68c780be3ba",
+                    "size": 71326,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-dns/4.1.141.Final/netty-codec-dns-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-dns:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "898995d6a30d9c26f309fa59656ec7436ad09b67",
+                    "size": 39119,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-haproxy/4.1.141.Final/netty-codec-haproxy-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-haproxy:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "23e66cabec8c8c6475c72b038a7f73d374d5d283",
+                    "size": 701063,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-http/4.1.141.Final/netty-codec-http-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-http:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "bcfc259a1d9cc1b9f3965187154cb8d11a03a909",
+                    "size": 517687,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-http2/4.1.141.Final/netty-codec-http2-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-http2:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "04a0cccd8f944c3d21d93aeb2286c8495d517ffc",
+                    "size": 45704,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-memcache/4.1.141.Final/netty-codec-memcache-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-memcache:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "120a5eaad5dc9c4fbd5ce576d3457642be971274",
+                    "size": 116015,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-mqtt/4.1.141.Final/netty-codec-mqtt-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-mqtt:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "47ef6590e14af7b97c695c4907d1a1cf30e793bc",
+                    "size": 47750,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-redis/4.1.141.Final/netty-codec-redis-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-redis:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "dd6ebe8d2983580beeefdb7adaa1b45ad6e0d6fe",
+                    "size": 22758,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-smtp/4.1.141.Final/netty-codec-smtp-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-smtp:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "ad638f95bcd9e29720efa9489affc773b42b5ff2",
+                    "size": 121963,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-socks/4.1.141.Final/netty-codec-socks-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-socks:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "cb4eab1ec0731660c83ca57d007cae210a2a50d5",
+                    "size": 35985,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-stomp/4.1.141.Final/netty-codec-stomp-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-stomp:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "7f3ca93f4660252a83097ec882d6231f4d63880f",
+                    "size": 20050,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-codec-xml/4.1.141.Final/netty-codec-xml-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-codec-xml:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "82cf4b6fa083610d9eb22ac08499fde514317c38",
+                    "size": 742044,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-common/4.1.141.Final/netty-common-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-common:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "0ebb9f0e0361a43c43499f5a2fce78fbcf3e6b9b",
+                    "size": 595781,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-handler/4.1.141.Final/netty-handler-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-handler:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "d41ad5eaf6526f0b134b68b3ba326feb8bf072c0",
+                    "size": 25963,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-handler-proxy/4.1.141.Final/netty-handler-proxy-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-handler-proxy:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "5018d4d35265bcef5b3a6927a349ba7a8619c5a8",
+                    "size": 37906,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-resolver/4.1.141.Final/netty-resolver-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-resolver:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "c0c7d1941b0bba9b227bca326fd3c46ba03ce09a",
+                    "size": 195317,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-resolver-dns/4.1.141.Final/netty-resolver-dns-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-resolver-dns:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "1677c5189486a169b980da4088e8f7e1bee7c6d1",
+                    "size": 524471,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport/4.1.141.Final/netty-transport-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "0efbd913ae2de56300af3dc6e2d634bd9d7ac064",
+                    "size": 148257,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-classes-epoll/4.1.141.Final/netty-transport-classes-epoll-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-classes-epoll:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "800044e76a5e488743194ecd7deaa2882bf9a526",
+                    "size": 45641,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-native-unix-common/4.1.141.Final/netty-transport-native-unix-common-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-native-unix-common:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "68f25d6827df554d05871be004a5a46279f87657",
+                    "size": 18239,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-rxtx/4.1.141.Final/netty-transport-rxtx-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-rxtx:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "080283f2e9ce2d847a0f67d48afa7c899777526f",
+                    "size": 52091,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-sctp/4.1.141.Final/netty-transport-sctp-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-sctp:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "add5427d641c386fba1840764cf109f9b4f85bac",
+                    "size": 32186,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-udt/4.1.141.Final/netty-transport-udt-4.1.141.Final.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-udt:4.1.141.Final"
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "5ed87c4c178708a9c567b1c25e159a3312ef1a21",
+                    "size": 41885,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-native-epoll/4.1.141.Final/netty-transport-native-epoll-4.1.141.Final-linux-x86_64.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-native-epoll:4.1.141.Final:linux-x86_64",
+            "rules": [
+                {
+                    "action": "allow",
+                    "os": {
+                        "name": "linux"
+                    }
+                },
+                {
+                    "action": "allow",
+                    "os": {
+                        "name": "linux-arm64"
+                    }
+                }
+            ]
+        },
+        {
+            "downloads": {
+                "artifact": {
+                    "sha1": "88434bc63bb2f240669c23c366a05a288a642a62",
+                    "size": 43132,
+                    "url": "https://repo.maven.apache.org/maven2/io/netty/netty-transport-native-epoll/4.1.141.Final/netty-transport-native-epoll-4.1.141.Final-linux-aarch_64.jar"
+                }
+            },
+            "name": "io.netty:netty-transport-native-epoll:4.1.141.Final:linux-aarch_64",
+            "rules": [
+                {
+                    "action": "allow",
+                    "os": {
+                        "name": "linux"
+                    }
+                },
+                {
+                    "action": "allow",
+                    "os": {
+                        "name": "linux-arm64"
+                    }
+                }
+            ]
         },
         {
             "downloads": {

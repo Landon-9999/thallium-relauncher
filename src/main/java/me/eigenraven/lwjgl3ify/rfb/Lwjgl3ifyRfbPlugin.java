@@ -76,6 +76,11 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
     }
 
     @Override
+    public @NotNull RfbClassTransformer @Nullable [] makeEarlyTransformers() {
+        return new RfbClassTransformer[] { new PatchyBootstrapTransformer() };
+    }
+
+    @Override
     public @NotNull RfbClassTransformer @Nullable [] makeTransformers() {
         return new RfbClassTransformer[] { new LwjglRedirectTransformer(), new LwjglJniTransformer(),
             new ExtensibleEnumTransformer(),
