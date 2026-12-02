@@ -31,7 +31,7 @@ public class ForgePatchTransformer implements RfbClassTransformer {
     private static final String MOD_CANDIDATE = "net.minecraftforge.fml.common.discovery.ModCandidate";
 
     public static final String[] PATCHED_CLASSES = new String[] { CLASS_PATCH_MANAGER, TRACING_PRINT_STREAM,
-        FML_SECURITY_MANAGER, SPLASH_PROGRESS, MOD_CANDIDATE };
+        FML_SECURITY_MANAGER, SPLASH_PROGRESS, MOD_CANDIDATE, ForgeRemapperPatch.TARGET };
 
     @Override
     public boolean shouldTransformClass(@NotNull ExtensibleClassLoader classLoader,
@@ -57,6 +57,7 @@ public class ForgePatchTransformer implements RfbClassTransformer {
             case FML_SECURITY_MANAGER -> tfFmlSecurityManager(classNode);
             case SPLASH_PROGRESS -> tfSplashProgress(classNode);
             case MOD_CANDIDATE -> tfModCandidate(classNode);
+            case ForgeRemapperPatch.TARGET -> ForgeRemapperPatch.apply(classNode);
         }
     }
 
