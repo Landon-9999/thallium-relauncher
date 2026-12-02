@@ -35,7 +35,9 @@ import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
 
 public final class ModCompatibilityWarnings {
 
-    private static final Type CACHE_TYPE = new TypeToken<Map<String, Set<String>>>() {}.getType();
+    private static final Type CACHE_TYPE = new TypeToken<Map<String, CompatibilityFindings>>() {}.getType();
+    private static final String ESSENTIAL_MOD = "gg/essential/Essential.class";
+    private static final String ESSENTIAL_TWEAKER = "gg/essential/loader/stage0/EssentialSetupTweaker.class";
 
     private ModCompatibilityWarnings() {}
 
@@ -57,25 +59,26 @@ public final class ModCompatibilityWarnings {
                     .warn("Could not inspect classpath entry {}", url, e);
             }
         }
-        Path cacheFile = gameDirectory.toPath().resolve("cache/thalliumrelauncher/cleanroom-dependencies-v1.json");
-        Map<String, Set<String>> previous = ArchiveScanCache.read(cacheFile, CACHE_TYPE);
-        Map<String, Set<String>> current = new HashMap<>();
+        Path cacheFile = gameDirectory.toPath().resolve("cache/thalliumrelauncher/mod-compatibility-v3.json");
+        Map<String, CompatibilityFindings> previous = ArchiveScanCache.read(cacheFile, CACHE_TYPE);
+        Map<String, CompatibilityFindings> current = new HashMap<>();
         for (File candidate : candidates) {
-            Set<String> ids = null;
+            CompatibilityFindings findings = null;
             try {
                 BasicFileAttributes attributes = Files.readAttributes(candidate.toPath(), BasicFileAttributes.class);
                 if (attributes.isDirectory()) {
-                    ids = new LinkedHashSet<>();
-                    inspectDirectory(candidate, ids);
+                    findings = new CompatibilityFindings();
+                    inspectDirectory(candidate, findings);
                 } else if (attributes.isRegularFile()
                     && (candidate.getName().endsWith(".jar") || candidate.getName().endsWith(".zip"))) {
                     String key = ArchiveScanCache.key(candidate, attributes);
-                    ids = previous.get(key);
-                    if (ids != null && !ids.contains(null)) {
-                        current.put(key, ids);
+                    findings = previous.get(key);
+                    if (findings == null || findings.cleanroomDependents == null
+                        || findings.cleanroomDependents.contains(null)) {
+                        findings = new CompatibilityFindings();
+                        if (inspectArchive(candidate, findings)) current.put(key, findings);
                     } else {
-                        ids = new LinkedHashSet<>();
-                        if (inspectArchive(candidate, ids)) current.put(key, ids);
+                        current.put(key, findings);
                     }
                 }
             } catch (NoSuchFileException ignored) {
@@ -84,39 +87,50 @@ public final class ModCompatibilityWarnings {
                 LogManager.getLogger("Thallium Relauncher/Compatibility")
                     .warn("Could not check compatibility for {}; continuing startup", candidate, e);
             }
-            if (ids != null) {
-                for (String id : ids) warnRequiredLoader(id, candidate, warnings);
+            if (findings != null) {
+                if (findings.essential) {
+                    warnings.add(candidate
+                        + " : Essential Mod is fully incompatible with Thallium Relauncher and may prevent startup. Please use e4mc Retro instead for multiplayer.");
+                }
+                for (String id : findings.cleanroomDependents) warnRequiredLoader(id, candidate, warnings);
             }
         }
         if (!current.equals(previous)) ArchiveScanCache.write(cacheFile, current, CACHE_TYPE);
         return warnings;
     }
 
-    private static void inspectDirectory(File source, Set<String> ids) throws IOException {
-        Path metadata = source.toPath().resolve("mcmod.info");
+    private static void inspectDirectory(File source, CompatibilityFindings findings) throws IOException {
+        Path root = source.toPath();
+        findings.essential = Files.isRegularFile(root.resolve(ESSENTIAL_MOD))
+            || Files.isRegularFile(root.resolve(ESSENTIAL_TWEAKER));
+        Path metadata = root.resolve("mcmod.info");
         if (Files.isRegularFile(metadata)) {
             try (InputStream input = Files.newInputStream(metadata)) {
-                inspectMetadata(input, source, ids);
+                inspectMetadata(input, source, findings.cleanroomDependents);
             }
         }
-        try (Stream<Path> files = Files.walk(source.toPath())) {
+        try (Stream<Path> files = Files.walk(root)) {
             for (Path file : (Iterable<Path>) files.filter(path -> path.toString().endsWith(".class"))::iterator) {
-                inspectClass(Files.readAllBytes(file), ids);
+                inspectClass(Files.readAllBytes(file), findings.cleanroomDependents);
             }
         }
     }
 
-    private static boolean inspectArchive(File source, Set<String> ids) throws IOException {
+    private static boolean inspectArchive(File source, CompatibilityFindings findings) throws IOException {
         boolean complete = true;
         try (ZipFile zip = new ZipFile(source)) {
+            findings.essential = zip.getEntry(ESSENTIAL_MOD) != null || zip.getEntry(ESSENTIAL_TWEAKER) != null;
             java.util.Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry entry = entries.nextElement();
                 if (entry.isDirectory()) continue;
                 if (!entry.getName().equals("mcmod.info") && !entry.getName().endsWith(".class")) continue;
                 try (InputStream input = zip.getInputStream(entry)) {
-                    if (entry.getName().equals("mcmod.info")) complete &= inspectMetadata(input, source, ids);
-                    else inspectClass(ByteStreams.toByteArray(input), ids);
+                    if (entry.getName().equals("mcmod.info")) {
+                        complete &= inspectMetadata(input, source, findings.cleanroomDependents);
+                    } else {
+                        inspectClass(ByteStreams.toByteArray(input), findings.cleanroomDependents);
+                    }
                 }
             }
         }
@@ -185,5 +199,11 @@ public final class ModCompatibilityWarnings {
     private static void warnRequiredLoader(String id, File source, Set<String> warnings) {
         if (EarlyConfig.DISTANT_HORIZONS_COMPAT && "distanthorizons".equals(id)) return;
         warnings.add(source + " : " + id + " requires Cleanroom. Its required loader or APIs may be missing, causing startup failures or bugs.");
+    }
+
+    private static final class CompatibilityFindings {
+
+        private final Set<String> cleanroomDependents = new LinkedHashSet<>();
+        private boolean essential;
     }
 }
