@@ -6,6 +6,7 @@ def asmVersion = '9.10.1'
 def rfbVersion = '1.1.2'
 // 100% binary compatible, 1 minor source compatibility issue (removed a throws IOException clause)
 def gsonVersion = '2.10.1'
+ext.commonsIoVersion = '2.22.0'
 
 configurations.configureEach {
     resolutionStrategy.dependencySubstitution {
@@ -74,7 +75,7 @@ dependencies {
     utilImplementation("org.ow2.asm:asm:${asmVersion}")
     utilImplementation("org.ow2.asm:asm-tree:${asmVersion}")
     utilImplementation("org.apache.commons:commons-lang3:3.14.0")
-    utilImplementation("commons-io:commons-io:2.11.0")
+    utilImplementation("commons-io:commons-io:${commonsIoVersion}")
     utilImplementation("commons-collections:commons-collections:3.2.2")
     utilImplementation("com.google.guava:guava:31.1-jre")
 
@@ -89,7 +90,7 @@ dependencies {
 
     forgePatchesEmbedded("org.apache.commons:commons-lang3:3.14.0")
     forgePatchesEmbedded("org.apache.commons:commons-compress:1.26.2")
-    forgePatchesEmbedded("commons-io:commons-io:2.15.1")
+    forgePatchesEmbedded("commons-io:commons-io:${commonsIoVersion}")
 
     forgePatchesEmbedded("org.mvel:mvel2:2.5.2.Final")
 

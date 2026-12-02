@@ -12,6 +12,7 @@ configurations.create('startupDialogArchives') {
     canBeConsumed = false
 }
 dependencies.add('startupDialogArchives', 'org.apache.commons:commons-compress:1.26.2')
+dependencies.add('startupDialogArchives', "commons-io:commons-io:${commonsIoVersion}")
 sourceSets.startupDialog.compileClasspath += configurations.startupDialogArchives
 dependencies.add('startupDialogCompileOnly', "org.eclipse.platform:org.eclipse.swt.gtk.linux.x86_64:${swtVersion}") { transitive = false }
 tasks.named('compileStartupDialogJava', JavaCompile) {
