@@ -377,13 +377,7 @@
                 {
                     "action": "allow",
                     "os": {
-                        "name": "linux"
-                    }
-                },
-                {
-                    "action": "allow",
-                    "os": {
-                        "name": "linux-arm64"
+                        "name": "linux-x86_64"
                     }
                 }
             ]
@@ -398,12 +392,6 @@
             },
             "name": "io.netty:netty-transport-native-epoll:4.1.141.Final:linux-aarch_64",
             "rules": [
-                {
-                    "action": "allow",
-                    "os": {
-                        "name": "linux"
-                    }
-                },
                 {
                     "action": "allow",
                     "os": {

@@ -99,7 +99,7 @@ public class Downloader {
                 .getAsJsonArray("libraries");
             for (final JsonElement libraryR : libraries) {
                 final JsonObject elLibrary = libraryR.getAsJsonObject();
-                if (!passesRules(elLibrary, osFull)) {
+                if (!passesRules(elLibrary, osFull, os, SystemUtils.OS_ARCH)) {
                     continue;
                 }
                 final String elGav = elLibrary.getAsJsonPrimitive("name")
@@ -312,7 +312,8 @@ public class Downloader {
         return task;
     }
 
-    private static boolean passesRules(final JsonObject library, final String os) {
+    private static boolean passesRules(final JsonObject library, final String osFull, final String os,
+        final String arch) {
         if (library.has("rules")) {
             final JsonArray elRules = library.getAsJsonArray("rules");
             boolean allowed = false;
@@ -320,10 +321,12 @@ public class Downloader {
                 final JsonObject elRule = ruleR.getAsJsonObject();
                 if (elRule.has("os")) {
                     final JsonObject elOs = elRule.getAsJsonObject("os");
+                    final boolean hasArch = elOs.has("arch");
+                    if (hasArch && !arch.matches(elOs.get("arch").getAsString())) continue;
                     if (elOs.has("name")) {
                         final String elOsName = elOs.get("name")
                             .getAsString();
-                        if (!os.equals(elOsName)) {
+                        if (!(hasArch ? os : osFull).equals(elOsName)) {
                             continue;
                         }
                     }

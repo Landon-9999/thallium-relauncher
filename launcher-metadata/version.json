@@ -533,13 +533,8 @@
                 {
                     "action": "allow",
                     "os": {
-                        "name": "linux"
-                    }
-                },
-                {
-                    "action": "allow",
-                    "os": {
-                        "name": "linux-arm64"
+                        "name": "linux",
+                        "arch": "amd64|x86_64"
                     }
                 }
             ]
@@ -557,13 +552,8 @@
                 {
                     "action": "allow",
                     "os": {
-                        "name": "linux"
-                    }
-                },
-                {
-                    "action": "allow",
-                    "os": {
-                        "name": "linux-arm64"
+                        "name": "linux",
+                        "arch": "aarch64|arm64"
                     }
                 }
             ]
