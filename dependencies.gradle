@@ -72,6 +72,8 @@ dependencies {
     mixinExtensions("io.github.llamalad7:mixinextras-common:0.5.4") { transitive = false }
     compileOnly("io.github.llamalad7:mixinextras-common:0.5.4") { transitive = false }
 
+    rfbPatchImplementation("org.ow2.asm:asm-tree:${asmVersion}")
+
     utilImplementation("org.ow2.asm:asm:${asmVersion}")
     utilImplementation("org.ow2.asm:asm-tree:${asmVersion}")
     utilImplementation("org.apache.commons:commons-lang3:3.14.0")

@@ -93,6 +93,7 @@ SourceSet forgePatchesSrc;
 
 sourceSets {
     create("util")
+    create("rfbPatch")
     hotswapSet = create("hotswap")
     relauncherStubSet = create("relauncherStub") {
         compileClasspath += forgePatchesEmbedded + configurations.shadowImplementation
@@ -126,6 +127,19 @@ tasks.createMcLauncherFiles {
     replacementTokens.put("@@BOUNCERSERVER@@", "com.gtnewhorizons.retrofuturabootstrap.Main")
 }
 
+def rfbJar = forgePatchesEmbedded.incoming.artifactView {
+    componentFilter { it instanceof org.gradle.api.artifacts.component.ModuleComponentIdentifier &&
+        it.group == 'com.gtnewhorizons.retrofuturabootstrap' && it.module == 'RetroFuturaBootstrap' }
+}.files
+def patchLaunchClassLoader = tasks.register('patchLaunchClassLoader', JavaExec) {
+    def output = layout.buildDirectory.dir('generated/rfb-loader').get().asFile
+    inputs.files(rfbJar)
+    outputs.dir(output)
+    classpath = sourceSets.rfbPatch.runtimeClasspath
+    mainClass.set('me.eigenraven.lwjgl3ify.PatchLaunchClassLoader')
+    args(rfbJar.singleFile, output)
+}
+
 def forgePatchesJar = tasks.register('forgePatchesJar', Jar) {
     dependsOn(tasks.compileJava)
     group = taskGroup
@@ -133,9 +147,11 @@ def forgePatchesJar = tasks.register('forgePatchesJar', Jar) {
     reproducibleFileOrder = true
     preserveFileTimestamps = false
     duplicatesStrategy = "EXCLUDE"
+    from(patchLaunchClassLoader)
     // Bootleg shadow jar
     forgePatchesEmbedded.resolve().forEach { dep ->
         from(zipTree(dep)) {
+            if (dep == rfbJar.singleFile) exclude 'net/minecraft/launchwrapper/LaunchClassLoader.class'
             filesMatching("META-INF/*") {
                 name = "${dep.name}-${this.name}"
             }
