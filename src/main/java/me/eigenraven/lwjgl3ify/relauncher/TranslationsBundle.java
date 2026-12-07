@@ -14,6 +14,23 @@ public class TranslationsBundle extends ListResourceBundle {
     public static final String KEY_PROGRESS_DOWNLOADING_HEADER = "progressDownloading";
 
     public static final String KEY_SETTINGS_HEADER = "settingsHeader";
+    static final String KEY_JAVA_SETUP_HEADING = "javaSetupHeading";
+    static final String KEY_JAVA_SETUP_DESCRIPTION = "javaSetupDescription";
+    static final String KEY_JAVA_SETUP_INSTALL = "javaSetupInstall";
+    static final String KEY_JAVA_SETUP_CHOOSE = "javaSetupChoose";
+    static final String KEY_JAVA_SETUP_PICKER = "javaSetupPicker";
+    static final String KEY_JAVA_SETUP_CHECKING = "javaSetupChecking";
+    static final String KEY_JAVA_SETUP_INVALID = "javaSetupInvalid";
+    static final String KEY_JAVA_SETUP_CONNECTING = "javaSetupConnecting";
+    static final String KEY_JAVA_SETUP_EXTRACTING = "javaSetupExtracting";
+    static final String KEY_JAVA_SETUP_BYTES = "javaSetupBytes";
+    static final String KEY_JAVA_SETUP_BYTES_UNKNOWN = "javaSetupBytesUnknown";
+    static final String KEY_JAVA_SETUP_CANCELLING = "javaSetupCancelling";
+    static final String KEY_JAVA_SETUP_CANCELLED = "javaSetupCancelled";
+    static final String KEY_JAVA_SETUP_FAILED = "javaSetupFailed";
+    static final String KEY_JAVA_SETUP_SELECTION_FAILED = "javaSetupSelectionFailed";
+    static final String KEY_JAVA_SETUP_MANUAL = "javaSetupManual";
+    static final String KEY_JAVA_SETUP_URL = "javaSetupUrl";
     public static final String KEY_ADD_JAVA = "addJava";
     public static final String KEY_REFRESH = "refresh";
     public static final String KEY_RUN_GAME = "runGame";
@@ -51,6 +68,23 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading Thallium Relauncher libraries..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
+            { KEY_JAVA_SETUP_HEADING, "Java 21 or newer is required" },
+            { KEY_JAVA_SETUP_DESCRIPTION, "Install Amazon Corretto 25 for this instance without changing your system Java, or choose a Java installation you already have." },
+            { KEY_JAVA_SETUP_INSTALL, "Install Java 25" },
+            { KEY_JAVA_SETUP_CHOOSE, "Choose existing Java" },
+            { KEY_JAVA_SETUP_PICKER, "Choose a Java installation folder or executable" },
+            { KEY_JAVA_SETUP_CHECKING, "Checking the selected Java installation…" },
+            { KEY_JAVA_SETUP_INVALID, "Choose a working Java 21 or newer installation." },
+            { KEY_JAVA_SETUP_CONNECTING, "Connecting to Amazon Corretto…" },
+            { KEY_JAVA_SETUP_EXTRACTING, "Extracting and checking Java…" },
+            { KEY_JAVA_SETUP_BYTES, "%s / %s bytes" },
+            { KEY_JAVA_SETUP_BYTES_UNKNOWN, "%s bytes downloaded" },
+            { KEY_JAVA_SETUP_CANCELLING, "Cancelling installation…" },
+            { KEY_JAVA_SETUP_CANCELLED, "Installation cancelled." },
+            { KEY_JAVA_SETUP_FAILED, "Could not install Java 25: %s" },
+            { KEY_JAVA_SETUP_SELECTION_FAILED, "Could not select Java: %s" },
+            { KEY_JAVA_SETUP_MANUAL, "Download Java manually" },
+            { KEY_JAVA_SETUP_URL, "Open this address in your browser: %s" },
             { KEY_REFRESH, "Refresh" },
             { KEY_ADD_JAVA, "Add Java..." },
             { KEY_RUN_GAME, "Launch" },

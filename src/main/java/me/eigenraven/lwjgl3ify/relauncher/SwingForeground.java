@@ -31,19 +31,16 @@ public final class SwingForeground {
     }
 
     public static void showMessageDialog(Component parent, Object message, String title, int messageType) {
-        showConfirmDialog(parent, message, title, JOptionPane.DEFAULT_OPTION, messageType);
-    }
-
-    static int showConfirmDialog(Component parent, Object message, String title, int optionType, int messageType) {
-        if (!WINDOWS) return JOptionPane.showConfirmDialog(parent, message, title, optionType, messageType);
-        JOptionPane pane = new JOptionPane(message, messageType, optionType);
+        if (!WINDOWS) {
+            JOptionPane.showMessageDialog(parent, message, title, messageType);
+            return;
+        }
+        JOptionPane pane = new JOptionPane(message, messageType, JOptionPane.DEFAULT_OPTION);
         JDialog dialog = pane.createDialog(parent, title);
         try {
             requestOnOpen(dialog);
             pane.selectInitialValue();
             dialog.setVisible(true);
-            Object value = pane.getValue();
-            return value instanceof Integer ? (Integer) value : JOptionPane.CLOSED_OPTION;
         } finally {
             dialog.dispose();
         }
