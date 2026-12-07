@@ -21,7 +21,8 @@ public final class StartupLoadingScreen {
     public static synchronized void start(File gameDirectory) {
         if (directory != null || Boolean.getBoolean("java.awt.headless")) return;
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        if (platform == null || (platform.startsWith("linux") && !StartupWarningDialog.hasDisplay())) return;
+        ProcessBuilder builder = new ProcessBuilder();
+        if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return;
         Path temporary = null;
         try {
             temporary = Files.createTempDirectory("lwjgl3ify-loading-screen-");
@@ -47,19 +48,9 @@ public final class StartupLoadingScreen {
             Path log = gameDirectory.toPath()
                 .resolve("logs/startup-dialog.log");
             Files.createDirectories(log.getParent());
-            ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-            if (platform.startsWith("linux")) {
-                String wayland = System.getProperty("thallium.loadingPopup.waylandDisplay");
-                if (wayland != null && !wayland.isEmpty()) {
-                    builder.environment().put("WAYLAND_DISPLAY", wayland);
-                } else {
-                    wayland = System.getenv("WAYLAND_DISPLAY");
-                }
-                builder.environment()
-                    .put("GDK_BACKEND", wayland != null && !wayland.isEmpty() ? "wayland" : "x11");
-            }
-            Process helper = builder.start();
+            Process helper = builder.command(command).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
+                .start();
             directory = temporary;
             Path cleanupDirectory = temporary;
             Thread cleanup = new Thread(() -> {

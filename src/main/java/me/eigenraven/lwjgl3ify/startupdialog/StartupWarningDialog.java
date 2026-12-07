@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.logging.log4j.LogManager;
@@ -20,7 +21,8 @@ public final class StartupWarningDialog {
     public static boolean show(File gameDirectory, String details) {
         if ("false".equalsIgnoreCase(System.getProperty("lwjgl3ify.startupDialog"))) return true;
         String platform = platform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        if (platform == null || (platform.startsWith("linux") && !hasDisplay())) return true;
+        ProcessBuilder builder = new ProcessBuilder();
+        if (platform == null || !configureDisplay(builder, platform)) return true;
         Path temporary = null;
         Process helper = null;
         try {
@@ -46,13 +48,9 @@ public final class StartupWarningDialog {
             command.add(message.toString());
             command.add(new File(gameDirectory, "mods").getAbsolutePath());
             command.add(ready.toString());
-            ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
-                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-            if (platform.startsWith("linux") && nonempty(System.getenv("WAYLAND_DISPLAY"))) {
-                builder.environment()
-                    .put("GDK_BACKEND", "wayland");
-            }
-            helper = builder.start();
+            helper = builder.command(command).redirectErrorStream(true)
+                .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
+                .start();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
             while (helper.isAlive() && !Files.exists(ready) && System.nanoTime() < deadline) {
                 helper.waitFor(100, TimeUnit.MILLISECONDS);
@@ -101,8 +99,16 @@ public final class StartupWarningDialog {
         return null;
     }
 
-    static boolean hasDisplay() {
-        return nonempty(System.getenv("WAYLAND_DISPLAY")) || nonempty(System.getenv("DISPLAY"));
+    static boolean configureDisplay(ProcessBuilder builder, String platform) {
+        if (!platform.startsWith("linux")) return true;
+        Map<String, String> env = builder.environment();
+        String hostWayland = System.getProperty("thallium.loadingPopup.waylandDisplay");
+        if (nonempty(hostWayland)) env.put("WAYLAND_DISPLAY", hostWayland);
+        boolean wayland = nonempty(env.get("WAYLAND_DISPLAY"));
+        boolean x11 = nonempty(env.get("DISPLAY"));
+        if (!wayland && !x11) return false;
+        env.put("GDK_BACKEND", wayland ? (x11 ? "wayland,x11" : "wayland") : "x11");
+        return true;
     }
 
     private static boolean nonempty(String value) {
