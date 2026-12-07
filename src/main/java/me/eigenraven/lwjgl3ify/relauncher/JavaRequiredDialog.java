@@ -1,6 +1,7 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.Desktop;
 import java.awt.Dialog;
 import java.awt.Dimension;
@@ -83,6 +84,7 @@ public final class JavaRequiredDialog {
     }
 
     private JavaRequiredDialog() {
+        SwingForeground.requestOnOpen(dialog);
         dialog.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
         dialog.addWindowListener(new WindowAdapter() {
 
@@ -154,7 +156,15 @@ public final class JavaRequiredDialog {
     }
 
     private void choose() {
-        JFileChooser picker = new JFileChooser();
+        JFileChooser picker = new JFileChooser() {
+
+            @Override
+            protected JDialog createDialog(Component parent) {
+                JDialog chooser = super.createDialog(parent);
+                SwingForeground.requestOnOpen(chooser);
+                return chooser;
+            }
+        };
         picker.setDialogTitle("Choose a Java installation folder or executable");
         picker.setFileSelectionMode(JFileChooser.FILES_AND_DIRECTORIES);
         if (picker.showOpenDialog(dialog) == JFileChooser.APPROVE_OPTION) scan(picker.getSelectedFile());
@@ -248,7 +258,7 @@ public final class JavaRequiredDialog {
                 + "\n\nYou can select the existing installation instead.\n\n"
                 + message;
         }
-        if (JOptionPane.showConfirmDialog(
+        if (SwingForeground.showConfirmDialog(
             dialog,
             message,
             "Confirm Amazon Corretto installation",
@@ -261,6 +271,7 @@ public final class JavaRequiredDialog {
         choose.setEnabled(false);
         rescan.setEnabled(false);
         final JDialog progress = new JDialog(dialog, "Installing Amazon Corretto " + version, true);
+        SwingForeground.requestOnOpen(progress);
         progress.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));

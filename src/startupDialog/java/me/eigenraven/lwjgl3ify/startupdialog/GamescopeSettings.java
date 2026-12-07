@@ -282,7 +282,7 @@ public final class GamescopeSettings {
                 close.addListener(SWT.Selection, event -> dialog.dispose());
                 org.eclipse.swt.graphics.Rectangle area = parent.getMonitor().getClientArea();
                 dialog.setSize(Math.min(850, area.width), Math.min(650, area.height - 48));
-                dialog.open();
+                StartupDialogMain.openShell(dialog);
             });
         }, "gamescope-help");
         worker.setDaemon(true);

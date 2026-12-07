@@ -16,6 +16,8 @@ import java.time.Instant;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+import me.eigenraven.lwjgl3ify.relauncher.SwingForeground;
+
 public class RelauncherStubMain {
 
     public RelauncherStubMain() {}
@@ -160,7 +162,7 @@ public class RelauncherStubMain {
             e.printStackTrace();
             if (!java.awt.GraphicsEnvironment.isHeadless()) {
                 SwingUtilities.invokeAndWait(() -> {
-                    JOptionPane.showMessageDialog(
+                    SwingForeground.showMessageDialog(
                         null,
                         e.toString() + "\n" + traceWriter,
                         "Thallium Relauncher",

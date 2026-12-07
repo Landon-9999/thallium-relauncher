@@ -115,6 +115,7 @@ tasks.named(hotswapSet.compileJavaTaskName).configure {
 }
 
 tasks.named(relauncherStubSet.compileJavaTaskName).configure {
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SwingForeground.java'
     javaCompiler = javaToolchains.compilerFor(newJavaToolchainSpec)
     sourceCompatibility = JavaVersion.VERSION_17.majorVersion
     targetCompatibility = JavaVersion.VERSION_17.majorVersion

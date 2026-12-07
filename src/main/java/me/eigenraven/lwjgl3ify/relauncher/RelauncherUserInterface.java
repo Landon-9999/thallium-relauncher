@@ -132,6 +132,7 @@ public class RelauncherUserInterface {
             });
 
             try {
+                SwingForeground.requestOnOpen(progressDialog);
                 progressDialog.setVisible(true);
             } finally {
                 updater.stop();
@@ -149,7 +150,7 @@ public class RelauncherUserInterface {
             final Throwable failure = e.getCause();
             invokeOnSwingThread(
                 true,
-                () -> JOptionPane.showMessageDialog(
+                () -> SwingForeground.showMessageDialog(
                     null,
                     "Could not download required libraries. The game will not start.\n\n" + failure.getMessage(),
                     "Thallium Relauncher",
@@ -205,7 +206,7 @@ public class RelauncherUserInterface {
         if (GraphicsEnvironment.isHeadless()) return;
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
-            JOptionPane.showMessageDialog(null, message, "Thallium Relauncher", JOptionPane.ERROR_MESSAGE);
+            SwingForeground.showMessageDialog(null, message, "Thallium Relauncher", JOptionPane.ERROR_MESSAGE);
         });
     }
 }

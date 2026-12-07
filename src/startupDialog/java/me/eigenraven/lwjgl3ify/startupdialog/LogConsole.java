@@ -214,7 +214,7 @@ public final class LogConsole {
                 confirm.setText("Upload latest.log?");
                 confirm.setMessage(
                     "This sends logs/latest.log to mclo.gs and creates a public link.\n\nUpload the log?");
-                if (confirm.open() != SWT.YES) return;
+                if (StartupDialogMain.openMessageBox(confirm) != SWT.YES) return;
                 upload.setEnabled(false);
                 upload.setText("Uploading...");
                 status.setText("Uploading latest.log to mclo.gs...");
@@ -255,7 +255,7 @@ public final class LogConsole {
                 MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                 confirm.setText("Stop Minecraft?");
                 confirm.setMessage("Request normal Minecraft shutdown?");
-                if (confirm.open() == SWT.YES) stopGame.run();
+                if (StartupDialogMain.openMessageBox(confirm) == SWT.YES) stopGame.run();
             });
             button(actions, "Close", shell::close);
             shell.addListener(SWT.Dispose, event -> {
@@ -334,7 +334,7 @@ public final class LogConsole {
                 }
             };
             shell.setSize(980, 620);
-            shell.open();
+            StartupDialogMain.openShell(shell);
             update.run();
             while (!shell.isDisposed()) {
                 if (!display.readAndDispatch()) display.sleep();

@@ -65,6 +65,7 @@ public final class LoadingScreenMain {
                     monitor.y + Math.max(0, (monitor.height - shell.getSize().y) / 2));
 
                 Runnable poll = new Runnable() {
+                    private boolean shown;
 
                     @Override
                     public void run() {
@@ -77,6 +78,10 @@ public final class LoadingScreenMain {
                             }
                             if ("loading".equals(state) && !shell.getVisible()) {
                                 shell.setVisible(true);
+                                if (!shown) {
+                                    shown = true;
+                                    StartupDialogMain.requestForeground(shell);
+                                }
                             } else if ("paused".equals(state) && shell.getVisible()) {
                                 shell.setVisible(false);
                             }

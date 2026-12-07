@@ -108,6 +108,7 @@ public final class SettingsDialogMain {
             addJava = button(javaControls, "addJava", () -> {
                 FileDialog picker = new FileDialog(shell, SWT.OPEN);
                 picker.setText(label("javaExecutable"));
+                StartupDialogMain.requestForeground(picker.getParent());
                 String path = picker.open();
                 if (path != null) {
                     if (!javaPaths.contains(path)) {
@@ -196,7 +197,7 @@ public final class SettingsDialogMain {
                     MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText("Override recommended JVM flags");
                     warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection and custom options instead of the recommended JVM defaults?");
-                    if (warning.open() != SWT.YES) recommended.setSelection(true);
+                    if (StartupDialogMain.openMessageBox(warning) != SWT.YES) recommended.setSelection(true);
                 }
                 settingsChanged();
             });
@@ -339,7 +340,7 @@ public final class SettingsDialogMain {
                         "Enabling this option will skip showing the settings window on the next launch.\n\n"
                             + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.\n\n"
                             + "Skip showing the settings window on future launches?");
-                    if (warning.open() != SWT.YES) hideSettings.setSelection(false);
+                    if (StartupDialogMain.openMessageBox(warning) != SWT.YES) hideSettings.setSelection(false);
                 }
                 settingsChanged();
             });
@@ -365,7 +366,7 @@ public final class SettingsDialogMain {
             int preferredHeight = shell.computeSize(760, SWT.DEFAULT).y;
             shell.setSize(Math.min(760, workArea.width), Math.min(preferredHeight, workArea.height - 48));
             shell.setMinimumSize(Math.min(640, workArea.width), Math.min(520, workArea.height));
-            shell.open();
+            StartupDialogMain.openShell(shell);
             Files.write(directory.resolve("ready"), new byte[0]);
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
@@ -415,7 +416,7 @@ public final class SettingsDialogMain {
             (existing == null ? SWT.ICON_QUESTION : SWT.ICON_WARNING) | SWT.YES | SWT.NO);
         confirmation.setText("Confirm Amazon Corretto installation");
         confirmation.setMessage(message);
-        if (confirmation.open() != SWT.YES) return;
+        if (StartupDialogMain.openMessageBox(confirmation) != SWT.YES) return;
         activeJavaDownload = new JavaDownload(download);
         activeJavaDownload.start();
     }
@@ -425,7 +426,7 @@ public final class SettingsDialogMain {
         MessageBox message = new MessageBox(shell, style | SWT.OK);
         message.setText(title);
         message.setMessage(text);
-        message.open();
+        StartupDialogMain.openMessageBox(message);
     }
 
     private final class JavaDownload {
@@ -498,7 +499,7 @@ public final class SettingsDialogMain {
         }
 
         private void start() {
-            dialog.open();
+            StartupDialogMain.openShell(dialog);
             Thread worker = new Thread(() -> {
                 Throwable failure = null;
                 Path executable = null;
@@ -647,7 +648,7 @@ public final class SettingsDialogMain {
                 MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText("Review memory settings");
                     warning.setMessage(String.join("\n", confirmations) + "\n\nRun with these settings anyway?");
-                if (warning.open() != SWT.YES) return;
+                    if (StartupDialogMain.openMessageBox(warning) != SWT.YES) return;
                 }
             }
             values.setProperty("action", action);
@@ -804,7 +805,7 @@ public final class SettingsDialogMain {
                     text.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
                     button(preview, "Close", preview::dispose);
                     preview.setSize(640, 360);
-                    preview.open();
+                    StartupDialogMain.openShell(preview);
                 }
                 if (Boolean.parseBoolean(result.getProperty("close"))) {
                     shell.dispose();

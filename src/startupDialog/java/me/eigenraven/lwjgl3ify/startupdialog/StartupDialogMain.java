@@ -20,12 +20,27 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.swt.widgets.Text;
 
 public final class StartupDialogMain {
+
+    static void requestForeground(Shell shell) {
+        if ("win32".equals(SWT.getPlatform())) shell.forceActive();
+    }
+
+    static void openShell(Shell shell) {
+        shell.open();
+        requestForeground(shell);
+    }
+
+    static int openMessageBox(MessageBox dialog) {
+        requestForeground(dialog.getParent());
+        return dialog.open();
+    }
 
     public static void main(String[] args) {
         boolean[] proceed = { false };
@@ -156,7 +171,7 @@ public final class StartupDialogMain {
                 shell.setLocation(
                     monitor.x + Math.max(0, (monitor.width - shell.getSize().x) / 2),
                     monitor.y + Math.max(0, (monitor.height - shell.getSize().y) / 2));
-                shell.open();
+                openShell(shell);
                 Files.write(Path.of(args[2]), new byte[0]);
                 System.out.println(
                     "Startup dialog opened: SWT=" + SWT.getPlatform()
