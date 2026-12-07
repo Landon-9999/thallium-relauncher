@@ -179,8 +179,14 @@ public class RelauncherUserInterface {
             if (!found.get()) return;
         }
         if (RelauncherConfig.config.hideSettingsOnLaunch) {
-            runClicked = true;
-            return;
+            try {
+                config.launchJvmArgs();
+                runClicked = true;
+                return;
+            } catch (IllegalArgumentException failure) {
+                Relauncher.logger.warn("Cannot launch with saved settings: {}", failure.getMessage());
+                if (GraphicsEnvironment.isHeadless()) return;
+            }
         }
         Boolean swtResult = SwtSettingsBridge.show();
         if (swtResult != null) {

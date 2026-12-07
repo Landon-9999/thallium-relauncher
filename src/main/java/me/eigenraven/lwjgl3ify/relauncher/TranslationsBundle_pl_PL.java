@@ -13,7 +13,7 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
             { KEY_REFRESH, "Odśwież" },
             { KEY_ADD_JAVA, "Dodaj" },
             { KEY_RUN_GAME, "Uruchom" },
-            { KEY_JAVA_EXECUTABLE, "Plik wykonywalny Javy: " },
+            { KEY_JAVA_EXECUTABLE, "Instalacja Javy (wymagana Java 21 lub nowsza, zalecana Java 25)" },
             { KEY_MIN_MOD_JAVA, "Minimalna wersja Javy wymagana przez twoje mody: %s" },
             { KEY_TAB_BASIC, "Podstawowe" },
             { KEY_TAB_ADVANCED, "Zaawansowane" },

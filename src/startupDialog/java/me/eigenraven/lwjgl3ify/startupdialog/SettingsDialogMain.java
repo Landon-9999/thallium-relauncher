@@ -68,6 +68,7 @@ public final class SettingsDialogMain {
     private Label status;
     private String requestError = "";
     private boolean settingsValid;
+    private boolean launchBlocked;
     private boolean pending;
     private JavaDownload activeJavaDownload;
     private GamescopeSettings gamescopeSettings;
@@ -130,9 +131,7 @@ public final class SettingsDialogMain {
             downloads.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             for (int version : new int[] { 21, 25, 27 }) {
                 Button download = button(downloads, "Install Corretto " + version, () -> downloadJava(version));
-                download.setToolTipText(
-                    "Download, verify, install and select Amazon Corretto " + version
-                        + (version == 25 ? " (recommended)" : ""));
+                download.setToolTipText("Download, verify, install and select Amazon Corretto " + version);
             }
             Composite memoryControls = new Composite(basic, SWT.NONE);
             memoryControls.setLayout(layout(3, 0));
@@ -201,11 +200,20 @@ public final class SettingsDialogMain {
                 }
                 settingsChanged();
             });
+            Composite window = tab(tabs, "Window presentation", 1);
+            flag(window, "window.maximized", "Start maximized");
+            flag(window, "window.focused", "Focus the game window on startup");
+            flag(window, "window.iconified", "Start minimized");
+            flag(window, "window.centered", "Center the game window");
+            flag(window, "window.decorated", "Show title bar and window borders");
+            flag(window, "window.borderless", "Use borderless fullscreen instead of exclusive fullscreen");
+            if ("win32".equals(SWT.getPlatform()))
+                flag(window, "window.borderlessWindowsCompatibility", "Add one pixel to borderless fullscreen height to prevent flicker");
             Composite advanced = tab(tabs, "tabAdvanced", 1);
             Composite startingMemory = new Composite(advanced, SWT.NONE);
             startingMemory.setLayout(layout(4, 0));
             startingMemory.setLayoutData(fill());
-            String startingTip = "Initial Java heap. Recommended mode uses the full maximum at startup for heaps up to 10 GiB.\n1024 MiB = 1 GiB.";
+            String startingTip = "Initial Java heap in manual mode. Recommended mode uses the maximum heap size at startup.\n1024 MiB = 1 GiB.";
             Label startingLabel = textLabel(startingMemory, "Starting memory (MiB)", 1);
             startingLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             startingLabel.setToolTipText(startingTip);
@@ -629,6 +637,7 @@ public final class SettingsDialogMain {
             JvmFlags.EffectiveArguments effective = "run".equals(action) || "preview".equals(action)
                 || "save".equals(action) ? effectiveArguments() : null;
             if ("run".equals(action)) {
+                if (launchBlocked) return;
                 List<String> confirmations = new ArrayList<>();
                 if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector))
                     confirmations.add("Maximum memory is above 8 GB without ZGC or Shenandoah.");
@@ -689,6 +698,8 @@ public final class SettingsDialogMain {
             return;
         }
         settingsValid = true;
+        String launchError = memorySnapshot == null ? "" : memorySnapshot.preTouchLaunchError(effective, estimatedMemoryOverheadBytes);
+        launchBlocked = !launchError.isEmpty();
         boolean belowRecommendation = recommendedMinimum > 0 && effective.maximumMiB() < recommendedMinimum;
         List<String> warnings = new ArrayList<>();
         int warningLevel = allocationWarningLevel;
@@ -702,7 +713,9 @@ public final class SettingsDialogMain {
             warnings.add("Maximum memory is below this modpack's recommendation.");
             warningLevel = Math.max(warningLevel, 1);
         }
-        if (!requestError.isEmpty()) {
+        if (launchBlocked) {
+            showGuidance(2, "Not enough RAM to launch", launchError);
+        } else if (!requestError.isEmpty()) {
             showGuidance(2, "Could not apply settings", requestError);
         } else if (!warnings.isEmpty()) {
             String message = warnings.size() == 1 ? warnings.get(0) : "• " + String.join("\n• ", warnings);
@@ -850,7 +863,7 @@ public final class SettingsDialogMain {
         if (addJava != null) addJava.setEnabled(available);
         if (preview != null) preview.setEnabled(ready);
         if (save != null) save.setEnabled(ready);
-        if (run != null) run.setEnabled(ready);
+        if (run != null) run.setEnabled(ready && !launchBlocked);
     }
 
     private void updateMaximumSlider() {

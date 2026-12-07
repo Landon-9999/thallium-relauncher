@@ -103,7 +103,7 @@ public final class JvmFlags {
         }
         long configuredMaximum = Math.multiplyExact((long) maximumMiB, MIB);
         List<String> defaults = new ArrayList<>();
-        defaults.add("-Xms" + (recommended && configuredMaximum <= PRETOUCH_HEAP_LIMIT ? maximumMiB : minimumMiB) + "M");
+        defaults.add("-Xms" + (recommended ? maximumMiB : minimumMiB) + "M");
         defaults.add("-Xmx" + maximumMiB + "M");
         defaults.addAll(
             recommended ? recommendedArguments(major, configuredMaximum) : collectorArguments(manualCollector, major));

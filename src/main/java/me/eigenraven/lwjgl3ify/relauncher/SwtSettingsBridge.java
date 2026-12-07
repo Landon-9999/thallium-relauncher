@@ -15,6 +15,10 @@ import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.concurrent.TimeUnit;
 
+import net.minecraftforge.common.config.ConfigCategory;
+import net.minecraftforge.common.config.Property;
+
+import me.eigenraven.lwjgl3ify.core.Config;
 import me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog;
 
 public final class SwtSettingsBridge {
@@ -47,6 +51,12 @@ public final class SwtSettingsBridge {
             extract("startup-dialog.zip", directory.resolve("dialog.jar"));
             extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
             Properties initial = snapshot(config);
+            Config.loadConfig();
+            ConfigCategory window = Config.config.getCategory(Config.CATEGORY_WINDOW);
+            for (Property property : window.values()) {
+                if (property.getType() == Property.Type.BOOLEAN)
+                    initial.setProperty("window." + property.getName(), Boolean.toString(property.getBoolean()));
+            }
             setInstalls(initial, installs, selected);
             ResourceBundle translations = ResourceBundle
                 .getBundle("me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle");
@@ -117,12 +127,23 @@ public final class SwtSettingsBridge {
                                         p -> p.toString()
                                             .equals(choice)))
                                     throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
-                                updated.toJvmArgs();
+                                if ("run".equals(action)) updated.launchJvmArgs();
+                                else updated.effectiveJvmArguments();
                                 if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
                                 if ("run".equals(action)) Gamescope.executable(updated.useGamescope);
                                 RelauncherConfig.config = updated;
                                 config = updated;
                                 RelauncherConfig.save();
+                                boolean windowChanged = false;
+                                for (Property property : window.values()) {
+                                    String key = "window." + property.getName();
+                                    String value = values.getProperty(key);
+                                    if (value != null && initial.containsKey(key) && !value.equals(initial.getProperty(key))) {
+                                        property.set(Boolean.parseBoolean(value));
+                                        windowChanged = true;
+                                    }
+                                }
+                                if (windowChanged) Config.config.save();
                                 result = "run".equals(action);
                                 response.setProperty("close", "true");
                             }

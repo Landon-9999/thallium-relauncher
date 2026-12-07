@@ -250,7 +250,7 @@ public class Relauncher {
 
         final List<String> cmd = new ArrayList<>();
         cmd.addAll(Arrays.asList(RECOMMENDED_JAVA_ARGS));
-        cmd.addAll(RelauncherConfig.config.toJvmArgs());
+        cmd.addAll(RelauncherConfig.config.launchJvmArgs());
         cmd.add("-cp");
         cmd.add(StringUtils.join(createClasspath(), File.pathSeparatorChar));
         // Forward any custom system properties

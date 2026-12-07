@@ -54,7 +54,7 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_REFRESH, "Refresh" },
             { KEY_ADD_JAVA, "Add Java..." },
             { KEY_RUN_GAME, "Launch" },
-            { KEY_JAVA_EXECUTABLE, "Java installation (21+ required, Corretto 25 recommended)" },
+            { KEY_JAVA_EXECUTABLE, "Java installation (Java 21 or newer required, Java 25 recommended)" },
             { KEY_MIN_MOD_JAVA, "Minimum Java version required by your mods: %s" },
             { KEY_TAB_BASIC, "Basic" },
             { KEY_TAB_ADVANCED, "Advanced" },

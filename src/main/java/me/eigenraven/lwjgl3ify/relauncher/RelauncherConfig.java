@@ -133,8 +133,11 @@ public class RelauncherConfig {
             return effective;
         }
 
-        public List<String> toJvmArgs() {
-            return new ArrayList<>(effectiveJvmArguments().arguments);
+        List<String> launchJvmArgs() {
+            JvmFlags.EffectiveArguments effective = effectiveJvmArguments();
+            String error = SystemMemory.read().preTouchLaunchError(effective, Math.max(0, estimatedMemoryOverheadMB) * JvmFlags.MIB);
+            if (!error.isEmpty()) throw new IllegalArgumentException(error);
+            return effective.arguments;
         }
     }
 

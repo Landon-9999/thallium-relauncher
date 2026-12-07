@@ -132,6 +132,18 @@ public final class SystemMemory {
         return available - estimatedGameBytes(maximumBytes, overheadBytes);
     }
 
+    public String preTouchLaunchError(JvmFlags.EffectiveArguments effective, long overheadBytes) {
+        if (available < 0 || remainingAfterAllocation(effective.initialBytes, overheadBytes) >= 0) return "";
+        List<String> flags = effective.arguments;
+        if (flags.lastIndexOf("-XX:+AlwaysPreTouch") <= flags.lastIndexOf("-XX:-AlwaysPreTouch")) return "";
+        return String.format(
+            Locale.getDefault(),
+            "Minecraft needs about %.1f GiB of RAM to start with your current settings, but only %.1f GiB is available. "
+                + "Lower the amount of memory assigned to Minecraft or close other apps, then try again.",
+            estimatedGameBytes(effective.initialBytes, overheadBytes) / 1073741824.0,
+            available / 1073741824.0);
+    }
+
     private static long estimatedGameBytes(long maximumBytes, long overheadBytes) {
         return Math.min(Math.max(0, maximumBytes), Long.MAX_VALUE - overheadBytes) + overheadBytes;
     }
