@@ -46,6 +46,9 @@ public class TranslationsBundle extends ListResourceBundle {
     static final String KEY_JAVA_SETUP_URL = "javaSetupUrl";
     public static final String KEY_ADD_JAVA = "addJava";
     public static final String KEY_REFRESH = "refresh";
+    static final String KEY_MANAGE_JAVA = "manageJava";
+    static final String KEY_INSTALL_CORRETTO = "installCorretto";
+    static final String KEY_JAVA_DOWNLOAD_HELP = "javaDownloadHelp";
     public static final String KEY_RUN_GAME = "runGame";
     public static final String KEY_JAVA_EXECUTABLE = "javaExecutable";
     public static final String KEY_MIN_MOD_JAVA = "minModJava";
@@ -109,8 +112,11 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_JAVA_SETUP_URL, "Open this address in your browser: %s" },
             { KEY_REFRESH, "Refresh" },
             { KEY_ADD_JAVA, "Add Java..." },
+            { KEY_MANAGE_JAVA, "Manage Java" },
+            { KEY_INSTALL_CORRETTO, "Install Corretto %d" },
+            { KEY_JAVA_DOWNLOAD_HELP, "Downloads / help" },
             { KEY_RUN_GAME, "Launch" },
-            { KEY_JAVA_EXECUTABLE, "Java installation (Java 21 or newer required, Java 25 recommended)" },
+            { KEY_JAVA_EXECUTABLE, "Java (21+ required, 25 recommended)" },
             { KEY_MIN_MOD_JAVA, "Minimum Java version required by your mods: %s" },
             { KEY_TAB_BASIC, "Basic" },
             { KEY_TAB_ADVANCED, "Advanced" },

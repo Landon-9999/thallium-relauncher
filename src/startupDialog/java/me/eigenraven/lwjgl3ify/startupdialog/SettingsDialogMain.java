@@ -60,8 +60,7 @@ public final class SettingsDialogMain {
     private org.eclipse.swt.graphics.Color warningForeground;
     private org.eclipse.swt.graphics.Color criticalBackground;
     private org.eclipse.swt.graphics.Color criticalForeground;
-    private Button refresh;
-    private Button addJava;
+    private Button manageJava;
     private Button preview;
     private Button save;
     private Button run;
@@ -108,13 +107,21 @@ public final class SettingsDialogMain {
             Composite basic = scrollingTab(tabs, "tabBasic", 3);
             textLabel(basic, "javaExecutable", 3);
             Composite javaControls = new Composite(basic, SWT.NONE);
-            javaControls.setLayout(layout(4, 0));
+            javaControls.setLayout(layout(2, 0));
             javaControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             java = new Combo(javaControls, SWT.READ_ONLY);
             java.setLayoutData(fill());
             updateInstalls(values);
-            refresh = button(javaControls, "refresh", () -> request("refresh"));
-            addJava = button(javaControls, "addJava", () -> {
+            manageJava = new Button(javaControls, SWT.PUSH);
+            manageJava.setText(label("manageJava"));
+            Menu javaMenu = new Menu(manageJava);
+            manageJava.setMenu(javaMenu);
+            manageJava.addListener(SWT.Selection, event -> {
+                javaMenu.setLocation(manageJava.toDisplay(0, manageJava.getSize().y));
+                javaMenu.setVisible(true);
+            });
+            menuItem(javaMenu, label("refresh"), () -> request("refresh"));
+            menuItem(javaMenu, label("addJava"), () -> {
                 FileDialog picker = new FileDialog(shell, SWT.OPEN);
                 picker.setText(label("javaExecutable"));
                 StartupDialogMain.requestForeground(picker.getParent());
@@ -128,7 +135,12 @@ public final class SettingsDialogMain {
                     request("refresh");
                 }
             });
-            button(javaControls, "Downloads / help", () -> {
+            new MenuItem(javaMenu, SWT.SEPARATOR);
+            for (int version : new int[] { 21, 25, 27 }) {
+                menuItem(javaMenu, String.format(label("installCorretto"), version), () -> downloadJava(version));
+            }
+            new MenuItem(javaMenu, SWT.SEPARATOR);
+            menuItem(javaMenu, label("javaDownloadHelp"), () -> {
                 if (!Program.launch(CorrettoDownload.HELP_URL)) {
                     downloadMessage(
                         SWT.ICON_INFORMATION,
@@ -136,13 +148,6 @@ public final class SettingsDialogMain {
                         "Open this address in your browser:\n\n" + CorrettoDownload.HELP_URL);
                 }
             });
-            Composite downloads = new Composite(basic, SWT.NONE);
-            downloads.setLayout(layout(3, 0));
-            downloads.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
-            for (int version : new int[] { 21, 25, 27 }) {
-                Button download = button(downloads, "Install Corretto " + version, () -> downloadJava(version));
-                download.setToolTipText("Download, verify, install and select Amazon Corretto " + version);
-            }
             Composite memoryControls = new Composite(basic, SWT.NONE);
             memoryControls.setLayout(layout(3, 0));
             memoryControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
@@ -946,8 +951,7 @@ public final class SettingsDialogMain {
     private void updateActionButtons() {
         boolean available = !pending;
         boolean ready = available && settingsValid && java != null && java.getSelectionIndex() >= 0;
-        if (refresh != null) refresh.setEnabled(available);
-        if (addJava != null) addJava.setEnabled(available);
+        if (manageJava != null) manageJava.setEnabled(available);
         if (preview != null) preview.setEnabled(ready);
         if (save != null) save.setEnabled(ready);
         if (run != null) run.setEnabled(ready && !launchBlocked);
@@ -1049,6 +1053,12 @@ public final class SettingsDialogMain {
         button.setText(label(key));
         button.setSelection(Boolean.parseBoolean(values.getProperty(field)));
         flags.put(field, button);
+    }
+
+    private static void menuItem(Menu parent, String text, Runnable action) {
+        MenuItem item = new MenuItem(parent, SWT.PUSH);
+        item.setText(text);
+        item.addListener(SWT.Selection, event -> action.run());
     }
 
     private Button button(Composite parent, String key, Runnable action) {
