@@ -300,9 +300,9 @@ public final class SettingsDialogMain {
             warningForeground = new org.eclipse.swt.graphics.Color(display, 91, 57, 0);
             criticalBackground = new org.eclipse.swt.graphics.Color(display, 255, 229, 229);
             criticalForeground = new org.eclipse.swt.graphics.Color(display, 139, 0, 0);
-            guidancePanel = new Composite(basic, SWT.NONE);
+            guidancePanel = new Composite(shell, SWT.NONE);
             guidancePanel.setLayout(layout(2, 14));
-            guidancePanel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
+            guidancePanel.setLayoutData(fill());
             guidanceIcon = new Label(guidancePanel, SWT.NONE);
             guidanceIcon.setLayoutData(new GridData(SWT.CENTER, SWT.TOP, false, false, 1, 2));
             guidanceHeading = new Label(guidancePanel, SWT.NONE);
