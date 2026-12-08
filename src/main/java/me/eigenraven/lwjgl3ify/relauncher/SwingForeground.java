@@ -1,11 +1,13 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.awt.Component;
+import java.awt.Image;
 import java.awt.Window;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.Locale;
 
+import javax.swing.ImageIcon;
 import javax.swing.JDialog;
 import javax.swing.JOptionPane;
 
@@ -15,9 +17,12 @@ public final class SwingForeground {
         .toLowerCase(Locale.ROOT)
         .startsWith("windows");
 
+    private static final Image ICON = new ImageIcon(SwingForeground.class.getResource("/assets/lwjgl3ify/logo.png")).getImage();
+
     private SwingForeground() {}
 
     static void requestOnOpen(Window window) {
+        window.setIconImage(ICON);
         if (!WINDOWS) return;
         window.addWindowListener(new WindowAdapter() {
 
@@ -31,10 +36,6 @@ public final class SwingForeground {
     }
 
     public static void showMessageDialog(Component parent, Object message, String title, int messageType) {
-        if (!WINDOWS) {
-            JOptionPane.showMessageDialog(parent, message, title, messageType);
-            return;
-        }
         JOptionPane pane = new JOptionPane(message, messageType, JOptionPane.DEFAULT_OPTION);
         JDialog dialog = pane.createDialog(parent, title);
         try {

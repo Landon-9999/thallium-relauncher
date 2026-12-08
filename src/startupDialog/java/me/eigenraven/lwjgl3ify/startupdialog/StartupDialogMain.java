@@ -1,5 +1,8 @@
 package me.eigenraven.lwjgl3ify.startupdialog;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -12,6 +15,8 @@ import org.eclipse.swt.dnd.TextTransfer;
 import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.graphics.Font;
 import org.eclipse.swt.graphics.FontData;
+import org.eclipse.swt.graphics.Image;
+import org.eclipse.swt.graphics.ImageData;
 import org.eclipse.swt.graphics.Rectangle;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -28,11 +33,29 @@ import org.eclipse.swt.widgets.Text;
 
 public final class StartupDialogMain {
 
+    private static final String ICON = "/assets/lwjgl3ify/logo.png";
+
+    static void setWindowIcon(Shell shell) {
+        Display display = shell.getDisplay();
+        Image icon = (Image) display.getData(ICON);
+        if (icon == null) {
+            try (InputStream input = StartupDialogMain.class.getResourceAsStream(ICON)) {
+                icon = new Image(display, new ImageData(input).scaledTo(128, 128));
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+            display.setData(ICON, icon);
+            display.disposeExec(icon::dispose);
+        }
+        shell.setImage(icon);
+    }
+
     static void requestForeground(Shell shell) {
         if ("win32".equals(SWT.getPlatform())) shell.forceActive();
     }
 
     static void openShell(Shell shell) {
+        setWindowIcon(shell);
         shell.open();
         requestForeground(shell);
     }

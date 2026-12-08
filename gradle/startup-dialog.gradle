@@ -8,6 +8,9 @@ def platforms = [
 ]
 
 sourceSets.create('startupDialog')
+tasks.named('processStartupDialogResources') {
+    from('src/main/resources') { include 'assets/lwjgl3ify/logo.png' }
+}
 configurations.create('startupDialogArchives') {
     canBeConsumed = false
 }

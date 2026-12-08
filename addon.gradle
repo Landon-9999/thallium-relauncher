@@ -122,6 +122,10 @@ tasks.named(relauncherStubSet.compileJavaTaskName).configure {
     options.release = 17
 }
 
+tasks.named(relauncherStubSet.processResourcesTaskName) {
+    from('src/main/resources') { include 'assets/lwjgl3ify/logo.png' }
+}
+
 tasks.createMcLauncherFiles {
     // Override main class
     replacementTokens.put("@@BOUNCERCLIENT@@", "com.gtnewhorizons.retrofuturabootstrap.Main")

@@ -10,7 +10,7 @@
 		"updateUrl": "",
 		"authorList": ["landon9999 - Thallium Relauncher & lwjgl3ify contributors"],
 		"credits": "",
-		"logoFile": "logo.png",
+		"logoFile": "assets/lwjgl3ify/logo.png",
 		"screenshots": [],
 		"parent": "",
 		"requiredMods": [],

@@ -31,6 +31,7 @@ public final class LoadingScreenMain {
             Display display = new Display();
             try {
                 Shell shell = new Shell(display, SWT.DIALOG_TRIM);
+                StartupDialogMain.setWindowIcon(shell);
                 shell.setText("Thallium Relauncher");
                 GridLayout layout = new GridLayout(1, false);
                 layout.marginWidth = 28;
