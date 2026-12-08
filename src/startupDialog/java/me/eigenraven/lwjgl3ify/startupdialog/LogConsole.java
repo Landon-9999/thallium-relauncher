@@ -1,6 +1,7 @@
 package me.eigenraven.lwjgl3ify.startupdialog;
 
 import java.io.BufferedWriter;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.net.URI;
@@ -27,6 +28,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTError;
 import org.eclipse.swt.custom.LineStyleEvent;
 import org.eclipse.swt.custom.StyleRange;
 import org.eclipse.swt.custom.StyledText;
@@ -131,76 +133,81 @@ public final class LogConsole {
             Shell shell = new Shell(display, SWT.SHELL_TRIM);
             shell.setText("Thallium Relauncher log");
             GridLayout layout = new GridLayout(1, false);
-            layout.marginWidth = 20;
-            layout.marginHeight = 20;
-            layout.verticalSpacing = 12;
+            layout.marginWidth = 12;
+            layout.marginHeight = 10;
+            layout.verticalSpacing = 6;
             shell.setLayout(layout);
-            Composite statusRow = new Composite(shell, SWT.NONE);
-            GridLayout statusLayout = new GridLayout(2, false);
-            statusLayout.marginWidth = 0;
-            statusLayout.marginHeight = 0;
-            statusLayout.horizontalSpacing = 10;
-            statusRow.setLayout(statusLayout);
-            statusRow.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+            Composite statusRow = row(shell, 2);
             Label stateLabel = new Label(statusRow, SWT.NONE);
             Label status = new Label(statusRow, SWT.WRAP);
             status.setText("Closing this window does not stop Minecraft."
                 + (transcriptError == null ? "" : " " + transcriptError));
             status.setToolTipText("Full captured output: " + transcriptPath);
             status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+            Composite tools = row(shell, 2);
+            Composite search = new Composite(tools, SWT.NONE);
+            Composite actions = row(tools, 4);
+            actions.setLayoutData(new GridData(SWT.END, SWT.CENTER, false, false));
             StyledText log = new StyledText(shell, SWT.READ_ONLY | SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL | SWT.BORDER);
             log.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
+            ConsoleFind find = new ConsoleFind(search, log);
             Palette palette = new Palette(display, log.getBackground().getRGB());
             List<TextRange> stderrRanges = new ArrayList<>();
             stateLabel.setText(waitingForReady ? "\u25cf Starting" : "\u25cf Running");
             stateLabel.setForeground(waitingForReady ? palette.warning : palette.running);
             log.addLineStyleListener(event -> styleLine(event, palette, stderrRanges));
 
-            Composite toolbar = new Composite(shell, SWT.NONE);
-            GridLayout toolbarLayout = new GridLayout(2, false);
-            toolbarLayout.marginWidth = 0;
-            toolbarLayout.marginHeight = 0;
-            toolbar.setLayout(toolbarLayout);
-            toolbar.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-            Composite options = new Composite(toolbar, SWT.NONE);
-            GridLayout optionsLayout = new GridLayout(4, false);
-            optionsLayout.marginWidth = 0;
-            optionsLayout.marginHeight = 0;
-            options.setLayout(optionsLayout);
+            Composite options = row(shell, 5);
+            ConsolePreferences preferences = new ConsolePreferences();
             Label fontLabel = new Label(options, SWT.NONE);
-            fontLabel.setText("Font");
+            fontLabel.setText("Font size");
             Spinner fontSize = new Spinner(options, SWT.BORDER);
             fontSize.setMinimum(8);
             fontSize.setMaximum(32);
             FontData[] fontData = log.getFont().getFontData();
-            int initialFontSize = fontData.length == 0 ? 10 : fontData[0].getHeight();
+            int initialFontSize = preferences.fontSize(fontData.length == 0 ? 10 : fontData[0].getHeight());
             fontSize.setSelection(initialFontSize);
             Font[] ownedFont = { monospaceFont(display, initialFontSize) };
             log.setFont(ownedFont[0]);
-            fontSize.addListener(SWT.Modify, event -> {
-                Font replacement = monospaceFont(display, fontSize.getSelection());
-                log.setFont(replacement);
-                if (ownedFont[0] != null) ownedFont[0].dispose();
-                ownedFont[0] = replacement;
-            });
+            fontSize.setToolTipText("Log text size");
             Button follow = new Button(options, SWT.CHECK);
             follow.setText("Follow log");
-            follow.setSelection(true);
+            follow.setSelection(preferences.checked("follow"));
+            follow.setToolTipText("Scroll to new output when not searching");
             Button wrap = new Button(options, SWT.CHECK);
             wrap.setText("Wrap lines");
-            wrap.setSelection(true);
-            log.setWordWrap(true);
-            wrap.addListener(SWT.Selection, event -> log.setWordWrap(wrap.getSelection()));
-            Composite actions = new Composite(toolbar, SWT.NONE);
-            GridLayout actionsLayout = new GridLayout(6, false);
-            actionsLayout.marginWidth = 0;
-            actionsLayout.marginHeight = 0;
-            actions.setLayout(actionsLayout);
-            actions.setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
-            button(actions, "Copy", () -> {
+            wrap.setSelection(preferences.checked("wrap"));
+            log.setWordWrap(wrap.getSelection());
+            Runnable savePreferences = () -> {
+                try {
+                    preferences.save(follow.getSelection(), wrap.getSelection(), fontSize.getSelection());
+                } catch (IOException failure) {
+                    status.setText("Could not save console preferences: " + failure.getMessage());
+                    status.requestLayout();
+                }
+            };
+            wrap.addListener(SWT.Selection, event -> {
+                log.setWordWrap(wrap.getSelection());
+                savePreferences.run();
+            });
+            follow.addListener(SWT.Selection, event -> {
+                if (follow.getSelection() && !find.active()) log.setTopIndex(log.getLineCount() - 1);
+                savePreferences.run();
+            });
+            fontSize.addListener(SWT.Selection, event -> {
+                Font replacement = monospaceFont(display, fontSize.getSelection());
+                log.setFont(replacement);
+                ownedFont[0].dispose();
+                ownedFont[0] = replacement;
+                savePreferences.run();
+            });
+            ConsoleIcons.button(actions, ConsoleIcons.COPY, "Copy selection or entire visible log", () -> {
                 String selection = log.getSelectionText();
                 String contents = selection.isEmpty() ? log.getText() : selection;
-                if (!contents.isEmpty()) copyToClipboard(display, contents);
+                if (!contents.isEmpty()) {
+                    status.setText(copyToClipboard(display, contents) ? "Copied to clipboard." : "Clipboard busy. Try copying again.");
+                    status.requestLayout();
+                }
             });
             Path latestLogPath = transcriptPath.resolveSibling("latest.log");
             Button upload = new Button(actions, SWT.PUSH);
@@ -223,8 +230,8 @@ public final class LogConsole {
                         String url = uploadLog(latestLogPath);
                         display.asyncExec(() -> {
                             if (shell.isDisposed()) return;
-                            copyToClipboard(display, url);
-                            status.setText("Uploaded and copied: " + url);
+                            status.setText((copyToClipboard(display, url) ? "Uploaded and copied: " : "Uploaded: ") + url);
+                            status.requestLayout();
                             Program.launch(url);
                             upload.setText("Upload log");
                             upload.setEnabled(true);
@@ -242,22 +249,23 @@ public final class LogConsole {
                 uploader.start();
             });
             upload.setToolTipText("Uploads logs/latest.log to mclo.gs and copies the public link");
-            Button openFolder = button(actions, "Open folder", () -> {
+            ConsoleIcons.button(actions, ConsoleIcons.FOLDER, "Open logs folder", () -> {
                 if (!Program.launch(transcriptPath.getParent().toString()))
                     status.setText("Could not open " + transcriptPath.getParent() + ".");
             });
-            openFolder.setToolTipText(transcriptPath.getParent().toString());
-            button(actions, "Clear", () -> {
+            ConsoleIcons.button(actions, ConsoleIcons.CLEAR, "Clear console view (keeps the log file)", () -> {
+                int removed = log.getCharCount();
                 stderrRanges.clear();
                 log.setText("");
+                find.changed(removed);
             });
-            Button stop = button(actions, "Stop game", () -> {
+            Button stop = button(options, "Stop game", () -> {
                 MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                 confirm.setText("Stop Minecraft?");
                 confirm.setMessage("Request normal Minecraft shutdown?");
                 if (StartupDialogMain.openMessageBox(confirm) == SWT.YES) stopGame.run();
             });
-            button(actions, "Close", shell::close);
+            stop.setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
             shell.addListener(SWT.Dispose, event -> {
                 if (ownedFont[0] != null) ownedFont[0].dispose();
                 palette.dispose();
@@ -283,9 +291,11 @@ public final class LogConsole {
                         if (state.equals("ready")) {
                             starting[0] = false;
                             stateLabel.setText("\u25cf Running");
+                            stateLabel.requestLayout();
                             stateLabel.setForeground(palette.running);
-                        } else if (state.equals("warning")) {
+                        } else if (state.equals("warning") && !stateLabel.getText().equals("\u25cf Awaiting your choice")) {
                             stateLabel.setText("\u25cf Awaiting your choice");
+                            stateLabel.requestLayout();
                             stateLabel.setForeground(palette.warning);
                         } else if (state.equals("exited")) {
                             shell.dispose();
@@ -309,31 +319,39 @@ public final class LogConsole {
                     if (batch.length() > 0) {
                         int top = log.getTopIndex();
                         int insertionStart = log.getCharCount();
+                        int removed = 0;
                         log.append(batch.toString());
                         for (TextRange range : batchStderr)
                             addRange(stderrRanges, insertionStart + range.start, insertionStart + range.end);
                         if (log.getCharCount() > 1024 * 1024) {
-                            int removed = log.getCharCount() - 768 * 1024;
+                            removed = log.getCharCount() - 768 * 1024;
+                            top = Math.max(0, top - log.getLineAtOffset(removed));
                             log.replaceTextRange(0, removed, "");
                             shiftRanges(stderrRanges, removed);
                         }
                         log.redraw();
-                        if (follow.getSelection()) log.setTopIndex(Math.max(0, log.getLineCount() - 1));
+                        if (follow.getSelection() && !find.active()) log.setTopIndex(log.getLineCount() - 1);
                         else log.setTopIndex(Math.min(top, log.getLineCount() - 1));
+                        find.changed(removed);
                     }
                     if (!process.isAlive() && readers.get() == 0 && queue.isEmpty() && !reportedExit) {
                         reportedExit = true;
                         int exitCode = process.exitValue();
                         stateLabel.setText("\u25cf Exited (code " + exitCode + ")");
                         stateLabel.setForeground(exitCode == 0 ? palette.muted : palette.error);
-                        status.setText("The full log is saved at " + transcriptPath + ".");
-                        log.append("\n[Process exited with code " + process.exitValue() + "]\n");
+                        stateLabel.requestLayout();
+                        status.setText(transcriptError == null ? "Log saved to " + transcriptPath : transcriptError);
+                        status.requestLayout();
+                        log.append("\n[Process exited with code " + exitCode + "]\n");
+                        if (follow.getSelection() && !find.active()) log.setTopIndex(log.getLineCount() - 1);
+                        find.changed(0);
                         stop.setEnabled(false);
                     }
                     display.timerExec(100, this);
                 }
             };
-            shell.setSize(980, 620);
+            var area = shell.getMonitor().getClientArea();
+            shell.setSize(Math.min(900, area.width), Math.min(600, area.height));
             StartupDialogMain.openShell(shell);
             update.run();
             while (!shell.isDisposed()) {
@@ -408,6 +426,15 @@ public final class LogConsole {
 
     }
 
+    private static Composite row(Composite parent, int columns) {
+        Composite row = new Composite(parent, SWT.NONE);
+        GridLayout layout = new GridLayout(columns, false);
+        layout.marginWidth = layout.marginHeight = 0;
+        row.setLayout(layout);
+        row.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+        return row;
+    }
+
     private static Button button(Composite parent, String text, Runnable action) {
         Button button = new Button(parent, SWT.PUSH);
         button.setText(text);
@@ -415,10 +442,14 @@ public final class LogConsole {
         return button;
     }
 
-    private static void copyToClipboard(Display display, String contents) {
+    private static boolean copyToClipboard(Display display, String contents) {
         Clipboard clipboard = new Clipboard(display);
         try {
             clipboard.setContents(new Object[] { contents }, new Transfer[] { TextTransfer.getInstance() });
+            return true;
+        } catch (SWTError failure) {
+            if (failure.code != org.eclipse.swt.dnd.DND.ERROR_CANNOT_SET_CLIPBOARD) throw failure;
+            return false;
         } finally {
             clipboard.dispose();
         }
