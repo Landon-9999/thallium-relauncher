@@ -99,7 +99,7 @@ public final class StartupWarningDialog {
         return null;
     }
 
-    static boolean configureDisplay(ProcessBuilder builder, String platform) {
+    public static boolean configureDisplay(ProcessBuilder builder, String platform) {
         if (!platform.startsWith("linux")) return true;
         Map<String, String> env = builder.environment();
         String hostWayland = System.getProperty("thallium.loadingPopup.waylandDisplay");

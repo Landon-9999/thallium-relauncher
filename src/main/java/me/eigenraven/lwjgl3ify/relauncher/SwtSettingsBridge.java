@@ -28,7 +28,8 @@ public final class SwtSettingsBridge {
 
     static Boolean show(String launchError, boolean reachedMenu, boolean reviewSavedMemory) {
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        if (platform == null) return null;
+        ProcessBuilder builder = new ProcessBuilder();
+        if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return null;
         Path directory = null;
         Process helper = null;
         boolean opened = false;
@@ -66,12 +67,8 @@ public final class SwtSettingsBridge {
             Path log = new File("logs/relauncher-settings.log").toPath()
                 .toAbsolutePath();
             Files.createDirectories(log.getParent());
-            ProcessBuilder builder = new ProcessBuilder(command).redirectErrorStream(true)
+            builder.command(command).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()));
-            if (platform.startsWith("linux") && System.getenv("WAYLAND_DISPLAY") != null) {
-                builder.environment()
-                    .put("GDK_BACKEND", "wayland");
-            }
             helper = builder.start();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
             boolean result = false;
