@@ -93,9 +93,10 @@ public final class SettingsDialogMain {
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
-            boolean reachedMenu = Boolean.parseBoolean(values.getProperty("reachedMenu"));
-            if (reachedMenu) {
-                requestError = values.getProperty("launchError", "");
+            boolean reviewSavedMemory = Boolean.parseBoolean(values.getProperty("reviewSavedMemory"));
+            boolean directSettings = reviewSavedMemory || Boolean.parseBoolean(values.getProperty("reachedMenu"));
+            if (directSettings) {
+                if (!reviewSavedMemory) requestError = values.getProperty("launchError", "");
             } else if (!new Welcome(display).open(smoke)) {
                 return;
             }
@@ -372,10 +373,15 @@ public final class SettingsDialogMain {
             shell.setSize(width, height);
             shell.setMinimumSize(Math.min(640, width), Math.min(520, height));
             StartupDialogMain.openShell(shell);
-            if (reachedMenu) Files.writeString(directory.resolve("ready"), "");
+            if (directSettings) Files.writeString(directory.resolve("ready"), "");
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             poll();
+            if (reviewSavedMemory && confirmMemory(shell, values.getProperty("launchError"))) {
+                request("run", values.getProperty("launchError"));
+            } else if (reviewSavedMemory) {
+                maximumSlider.setFocus();
+            }
             if (smoke) display.timerExec(1200, shell::dispose);
             while (!display.isDisposed()
                 && (!shell.isDisposed() || activeJavaDownload != null && !activeJavaDownload.finished)) {
@@ -442,8 +448,13 @@ public final class SettingsDialogMain {
         }
 
         private void send(String action) {
+            send(action, null);
+        }
+
+        private void send(String action, String confirmedWarning) {
             Properties request = new Properties();
             request.setProperty("action", action);
+            if (confirmedWarning != null) request.setProperty("confirmedWarning", confirmedWarning);
             try {
                 writeRequest(request);
                 setStatus(label("welcomeLaunching"), true);
@@ -462,13 +473,11 @@ public final class SettingsDialogMain {
                 } else if (result.containsKey("error")) {
                     setStatus(result.getProperty("error"), false);
                 } else if (result.containsKey("confirm")) {
-                    MessageBox review = new MessageBox(window, SWT.ICON_WARNING | SWT.YES | SWT.NO);
-                    review.setText(label("welcomeReviewTitle"));
-                    review.setMessage(result.getProperty("confirm") + "\n\n" + label("welcomeReviewPrompt"));
-                    int answer = StartupDialogMain.openMessageBox(review);
-                    if (window.isDisposed()) return;
-                    if (answer == SWT.YES) send("launchSavedConfirmed");
-                    else setStatus("", false);
+                    if (confirmLaunch(window, result)) send("launchSaved", result.getProperty("confirm"));
+                    else if (result.containsKey("lowerMemory")) {
+                        openSettings = true;
+                        window.dispose();
+                    } else setStatus("", false);
                 } else if (!closeOnResponse(window, result)) {
                     setStatus("The launcher did not return a launch decision.", false);
                 }
@@ -727,22 +736,52 @@ public final class SettingsDialogMain {
         }
     }
 
+    private boolean confirmLaunch(Shell parent, Properties result) {
+        String warning = result.getProperty("confirm");
+        if (result.containsKey("lowerMemory")) return confirmMemory(parent, warning);
+        MessageBox review = new MessageBox(parent, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+        review.setText(label("welcomeReviewTitle"));
+        review.setMessage(warning + "\n\n" + label("welcomeReviewPrompt"));
+        return StartupDialogMain.openMessageBox(review) == SWT.YES;
+    }
+
+    private boolean confirmMemory(Shell parent, String warning) {
+        Shell dialog = new Shell(parent, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
+        dialog.setText(label("welcomeReviewTitle"));
+        dialog.setLayout(layout(2, 16));
+        Label message = new Label(dialog, SWT.WRAP);
+        message.setText(warning);
+        GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+        data.widthHint = Math.min(420, parent.getMonitor().getClientArea().width - 64);
+        message.setLayoutData(data);
+        Button lower = button(dialog, "lowerMemory", dialog::dispose);
+        boolean[] accepted = { false };
+        button(dialog, "launchAnyway", () -> {
+            accepted[0] = true;
+            dialog.dispose();
+        }).setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
+        dialog.setDefaultButton(lower);
+        dialog.pack();
+        StartupDialogMain.openShell(dialog);
+        lower.setFocus();
+        Display display = parent.getDisplay();
+        while (!dialog.isDisposed()) {
+            if (!display.readAndDispatch()) display.sleep();
+        }
+        return accepted[0];
+    }
+
     private void request(String action) {
+        request(action, null);
+    }
+
+    private void request(String action, String confirmedWarning) {
         if (pending) return;
         requestError = "";
         try {
-            JvmFlags.EffectiveArguments effective = "run".equals(action) || "preview".equals(action)
-                || "save".equals(action) ? effectiveArguments() : null;
-            if ("run".equals(action)) {
-                if (launchBlocked) return;
-                String confirmation = memorySnapshot.launchConfirmation(effective, estimatedMemoryOverheadBytes);
-                if (!confirmation.isEmpty()) {
-                    MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
-                    warning.setText("Review memory settings");
-                    warning.setMessage(confirmation + "\n\nRun with these settings anyway?");
-                    if (StartupDialogMain.openMessageBox(warning) != SWT.YES) return;
-                }
-            }
+            if ("run".equals(action) && launchBlocked) return;
+            if (confirmedWarning == null) values.remove("confirmedWarning");
+            else values.setProperty("confirmedWarning", confirmedWarning);
             values.setProperty("action", action);
             values.setProperty("java.count", Integer.toString(java.getItemCount()));
             for (int i = 0; i < javaPaths.size(); i++) values.setProperty("java." + i, javaPaths.get(i));
@@ -789,7 +828,7 @@ public final class SettingsDialogMain {
             return;
         }
         settingsValid = true;
-        String launchError = memorySnapshot == null ? "" : memorySnapshot.preTouchLaunchError(effective, estimatedMemoryOverheadBytes);
+        String launchError = memorySnapshot == null ? "" : memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes);
         launchBlocked = !launchError.isEmpty();
         boolean belowRecommendation = recommendedMinimum > 0 && effective.maximumMiB() < recommendedMinimum;
         List<String> warnings = new ArrayList<>();
@@ -884,6 +923,13 @@ public final class SettingsDialogMain {
                 }
                 requestError = result.getProperty("error", "");
                 status.setText("");
+                if (result.containsKey("confirm")) {
+                    if (confirmLaunch(shell, result)) request("run", result.getProperty("confirm"));
+                    else if (result.containsKey("lowerMemory")) {
+                        ((TabFolder) basicScroll.getParent()).setSelection(0);
+                        maximumSlider.setFocus();
+                    }
+                }
                 if (result.containsKey("preview")) {
                     Shell preview = new Shell(shell, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
                     preview.setText(label("previewJavaOpts"));
@@ -1078,6 +1124,8 @@ public final class SettingsDialogMain {
             case "welcomeLaunching" -> "Checking saved launch settings...";
             case "welcomeReviewTitle" -> "Review launch settings";
             case "welcomeReviewPrompt" -> "Launch with these settings anyway?";
+            case "lowerMemory" -> "Lower memory";
+            case "launchAnyway" -> "Launch anyway";
             default -> key;
         });
     }

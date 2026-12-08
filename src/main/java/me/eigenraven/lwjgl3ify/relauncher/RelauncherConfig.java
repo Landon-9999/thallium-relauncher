@@ -139,19 +139,20 @@ public class RelauncherConfig {
 
         JvmFlags.EffectiveArguments launchJvmArgs(SystemMemory memory) {
             JvmFlags.EffectiveArguments effective = effectiveJvmArguments();
-            String error = memory.preTouchLaunchError(effective, overheadBytes());
+            String error = memory.launchMemoryError(effective, overheadBytes());
             if (!error.isEmpty()) throw new IllegalArgumentException(error);
             return effective;
         }
 
-        String reviewLaunch() throws IOException {
+        SystemMemory.LaunchReview reviewLaunch() throws IOException {
             SystemMemory memory = SystemMemory.read();
             JvmFlags.EffectiveArguments effective = launchJvmArgs(memory);
             if (useGamescope) {
                 Gamescope.arguments(gamescopeOptions);
                 Gamescope.executable(true);
             }
-            return memory.launchConfirmation(effective, overheadBytes());
+            return memory.launchConfirmation(effective, overheadBytes(),
+                key -> java.util.ResourceBundle.getBundle(TranslationsBundle.class.getName()).getString(key));
         }
 
         private long overheadBytes() {

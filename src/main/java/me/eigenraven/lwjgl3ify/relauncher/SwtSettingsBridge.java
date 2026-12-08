@@ -1,6 +1,7 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.io.File;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
@@ -25,7 +26,7 @@ public final class SwtSettingsBridge {
 
     private SwtSettingsBridge() {}
 
-    static Boolean show(String launchError, boolean reachedMenu) {
+    static Boolean show(String launchError, boolean reachedMenu, boolean reviewSavedMemory) {
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
         if (platform == null) return null;
         Path directory = null;
@@ -42,6 +43,7 @@ public final class SwtSettingsBridge {
             Properties initial = snapshot(config);
             initial.setProperty("launchError", launchError);
             initial.setProperty("reachedMenu", Boolean.toString(reachedMenu));
+            initial.setProperty("reviewSavedMemory", Boolean.toString(reviewSavedMemory));
             Config.loadConfig();
             ConfigCategory window = Config.config.getCategory(Config.CATEGORY_WINDOW);
             for (Property property : window.values()) {
@@ -73,7 +75,6 @@ public final class SwtSettingsBridge {
             helper = builder.start();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
             boolean result = false;
-            String pendingConfirmation = "";
             while (helper.isAlive()) {
                 opened |= Files.exists(directory.resolve("ready"));
                 if (!opened && System.nanoTime() > deadline)
@@ -85,13 +86,8 @@ public final class SwtSettingsBridge {
                     Properties response = new Properties();
                     try {
                         String action = values.getProperty("action");
-                        if ("launchSaved".equals(action) || "launchSavedConfirmed".equals(action)) {
-                            String warning = config.reviewLaunch();
-                            if (!warning.isEmpty()
-                                && !("launchSavedConfirmed".equals(action) && warning.equals(pendingConfirmation))) {
-                                pendingConfirmation = warning;
-                                response.setProperty("confirm", warning);
-                            } else {
+                        if ("launchSaved".equals(action)) {
+                            if (!needsConfirmation(config, values, response)) {
                                 result = true;
                                 response.setProperty("launch", "true");
                                 response.setProperty("close", "true");
@@ -131,9 +127,11 @@ public final class SwtSettingsBridge {
                                         p -> p.toString()
                                             .equals(choice)))
                                     throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
-                                if ("run".equals(action)) {
-                                    updated.reviewLaunch();
-                                } else {
+                                if ("run".equals(action) && needsConfirmation(updated, values, response)) {
+                                    write(directory.resolve("response"), response);
+                                    continue;
+                                }
+                                if ("save".equals(action)) {
                                     updated.effectiveJvmArguments();
                                     if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
                                 }
@@ -197,6 +195,15 @@ public final class SwtSettingsBridge {
                 } catch (Exception ignored) {}
             }
         }
+    }
+
+    private static boolean needsConfirmation(RelauncherConfig.ConfigObject config, Properties request, Properties response)
+        throws IOException {
+        SystemMemory.LaunchReview review = config.reviewLaunch();
+        if (review.warning.isEmpty() || review.warning.equals(request.getProperty("confirmedWarning"))) return false;
+        response.setProperty("confirm", review.warning);
+        if (review.lowerMemory) response.setProperty("lowerMemory", "true");
+        return true;
     }
 
     public static Properties snapshot(RelauncherConfig.ConfigObject config) throws Exception {

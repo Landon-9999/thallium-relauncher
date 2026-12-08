@@ -5,8 +5,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.text.NumberFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
 
 import javax.management.MBeanServer;
 import javax.management.ObjectName;
@@ -15,6 +17,7 @@ public final class SystemMemory {
 
     public final long total;
     public final long available;
+    private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
     private final boolean includesCache;
     private final boolean constrained;
 
@@ -132,16 +135,26 @@ public final class SystemMemory {
         return available - estimatedGameBytes(maximumBytes, overheadBytes);
     }
 
-    public String preTouchLaunchError(JvmFlags.EffectiveArguments effective, long overheadBytes) {
-        if (available < 0 || remainingAfterAllocation(effective.initialBytes, overheadBytes) >= 0) return "";
-        List<String> flags = effective.arguments;
-        if (flags.lastIndexOf("-XX:+AlwaysPreTouch") <= flags.lastIndexOf("-XX:-AlwaysPreTouch")) return "";
-        return String.format(
-            Locale.getDefault(),
-            "Minecraft needs about %.1f GiB of RAM to start with your current settings, but only %.1f GiB is available. "
-                + "Lower the amount of memory assigned to Minecraft or close other apps, then try again.",
-            estimatedGameBytes(effective.initialBytes, overheadBytes) / 1073741824.0,
-            available / 1073741824.0);
+    public String launchMemoryError(JvmFlags.EffectiveArguments effective, long overheadBytes) {
+        if (WINDOWS || !preTouchExceedsAvailable(effective, overheadBytes)) return "";
+        long needed = estimatedGameBytes(effective.initialBytes, overheadBytes);
+        return "The pre-touched starting heap plus estimated overhead needs " + ramAmount(needed)
+            + ", but only " + ramAmount(available) + " of RAM is available. Lower the starting heap or close other apps.";
+    }
+
+    private boolean preTouchExceedsAvailable(JvmFlags.EffectiveArguments effective, long overheadBytes) {
+        return available >= 0 && effective.maximumBytes <= JvmFlags.PRETOUCH_HEAP_LIMIT
+            && effective.preTouchesHeap() && remainingAfterAllocation(effective.initialBytes, overheadBytes) < 0;
+    }
+
+    private static String ramAmount(long bytes) {
+        long magnitude = Math.abs(bytes);
+        String sign = bytes < 0 ? "−" : "";
+        if (magnitude != 0 && magnitude < JvmFlags.GIB / 20) {
+            if (magnitude < JvmFlags.MIB) return sign + NumberFormat.getIntegerInstance().format(magnitude) + " B";
+            return sign + String.format("%.1f MiB", magnitude / (double) JvmFlags.MIB);
+        }
+        return sign + String.format("%.1f GB", magnitude / (double) JvmFlags.GIB);
     }
 
     private static long estimatedGameBytes(long maximumBytes, long overheadBytes) {
@@ -184,13 +197,24 @@ public final class SystemMemory {
         return 0;
     }
 
-    public String launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes) {
-        String warning = effective.highHeapWarning() ? "Maximum memory is above 8 GB without ZGC or Shenandoah." : "";
-        if (allocationWarningLevel(effective.maximumBytes, overheadBytes) == 2) {
-            if (!warning.isEmpty()) warning += "\n";
-            warning += "Maximum memory plus estimated overhead exceeds usable system RAM.";
+    static final class LaunchReview {
+        final String warning;
+        final boolean lowerMemory;
+
+        LaunchReview(String warning, boolean lowerMemory) {
+            this.warning = warning;
+            this.lowerMemory = lowerMemory;
         }
-        return warning;
+    }
+
+    LaunchReview launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes, Function<String, String> label) {
+        boolean lowerMemory = WINDOWS && preTouchExceedsAvailable(effective, overheadBytes);
+        String warning = lowerMemory ? label.apply("windowsPreTouchWarning") : "";
+        if (effective.highHeapWarning()) {
+            if (!warning.isEmpty()) warning += "\n";
+            warning += "Maximum memory is above 8 GB without ZGC or Shenandoah.";
+        }
+        return new LaunchReview(warning, lowerMemory);
     }
 
     public String allocationWarning(long maximumBytes, long overheadBytes) {

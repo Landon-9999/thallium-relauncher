@@ -13,8 +13,8 @@ import java.util.regex.Pattern;
 public final class JvmFlags {
 
     public static final long MIB = 1024L * 1024;
-    private static final long GIB = 1024L * MIB;
-    private static final long PRETOUCH_HEAP_LIMIT = 10 * GIB;
+    static final long GIB = 1024L * MIB;
+    static final long PRETOUCH_HEAP_LIMIT = 10 * GIB;
     private static final Pattern MEMORY_VALUE = Pattern.compile("(?i)([0-9]+)([kmgt]?)");
     private static final Set<String> MANAGED_KEYS = Collections.unmodifiableSet(
         new LinkedHashSet<>(
@@ -50,6 +50,10 @@ public final class JvmFlags {
 
         public int maximumMiB() {
             return (int) Math.min(Integer.MAX_VALUE, maximumBytes / MIB);
+        }
+
+        public boolean preTouchesHeap() {
+            return arguments.lastIndexOf("-XX:+AlwaysPreTouch") > arguments.lastIndexOf("-XX:-AlwaysPreTouch");
         }
 
         public boolean highHeapWarning() {
