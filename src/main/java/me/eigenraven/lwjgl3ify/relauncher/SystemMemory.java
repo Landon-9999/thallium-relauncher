@@ -1,12 +1,14 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.BufferedReader;
+import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.text.NumberFormat;
-import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
@@ -21,7 +23,7 @@ public final class SystemMemory {
 
     private SystemMemory(long total, long available) {
         this.total = total;
-        this.available = available >= 0 && total > 0 ? Math.min(total, available) : -1;
+        this.available = available >= 0 && total >= 0 ? Math.min(total, available) : -1;
     }
 
     public static SystemMemory read() {
@@ -53,63 +55,20 @@ public final class SystemMemory {
         }
         if (total <= 0 || available < 0) return null;
 
-        CgroupMemory cgroup = readCgroup(procRoot, cgroupRoot);
-        if (cgroup != null && cgroup.limit > 0 && cgroup.limit < Long.MAX_VALUE / 2) {
-            long cgroupAvailable = Math.max(0, cgroup.limit - Math.max(0, cgroup.usage));
-            return new SystemMemory(Math.min(total, cgroup.limit), Math.min(available, cgroupAvailable));
-        }
-        return new SystemMemory(total, available);
-    }
-
-    private static CgroupMemory readCgroup(Path procRoot, Path cgroupRoot) {
-        try {
-            List<String> membership = Files.readAllLines(procRoot.resolve("self/cgroup"), StandardCharsets.UTF_8);
-            for (String line : membership) {
+        CgroupMemory bounds = new CgroupMemory(total, available);
+        try (BufferedReader reader = Files.newBufferedReader(procRoot.resolve("self/cgroup"), StandardCharsets.UTF_8)) {
+            String line;
+            while ((line = reader.readLine()) != null) {
                 String[] fields = line.split(":", 3);
                 if (fields.length != 3) continue;
-                Path relative = relative(fields[2]);
-                if (fields[0].equals("0") && fields[1].isEmpty()) {
-                    CgroupMemory value = readCgroupFiles(cgroupRoot.resolve(relative), "memory.max", "memory.current");
-                    if (value != null) return value;
-                }
-                if (ArraysSupport.contains(fields[1], "memory")) {
-                    CgroupMemory value = readCgroupFiles(
-                        cgroupRoot.resolve("memory")
-                            .resolve(relative),
-                        "memory.limit_in_bytes",
-                        "memory.usage_in_bytes");
-                    if (value == null) value = readCgroupFiles(
-                        cgroupRoot.resolve(relative),
-                        "memory.limit_in_bytes",
-                        "memory.usage_in_bytes");
-                    if (value != null) return value;
-                }
+                boolean unified = fields[0].equals("0") && fields[1].isEmpty();
+                if (!unified && !ArraysSupport.contains(fields[1], "memory")) continue;
+                Path conventionalMount = unified || !Files.isDirectory(cgroupRoot.resolve("memory"))
+                    ? cgroupRoot : cgroupRoot.resolve("memory");
+                bounds.readMounts(procRoot, conventionalMount, Paths.get(fields[2]), unified);
             }
-            CgroupMemory direct = readCgroupFiles(cgroupRoot, "memory.max", "memory.current");
-            return direct != null ? direct
-                : readCgroupFiles(cgroupRoot.resolve("memory"), "memory.limit_in_bytes", "memory.usage_in_bytes");
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private static CgroupMemory readCgroupFiles(Path directory, String limitName, String usageName) {
-        try {
-            Path limitPath = directory.resolve(limitName);
-            Path usagePath = directory.resolve(usageName);
-            if (!Files.isRegularFile(limitPath) || !Files.isRegularFile(usagePath)) return null;
-            String limitText = new String(Files.readAllBytes(limitPath), StandardCharsets.UTF_8).trim();
-            long limit = limitText.equals("max") ? Long.MAX_VALUE : Long.parseLong(limitText);
-            long usage = Long.parseLong(new String(Files.readAllBytes(usagePath), StandardCharsets.UTF_8).trim());
-            return new CgroupMemory(limit, usage);
-        } catch (Exception ignored) {
-            return null;
-        }
-    }
-
-    private static Path relative(String path) {
-        while (path.startsWith("/")) path = path.substring(1);
-        return path.isEmpty() ? Paths.get("") : Paths.get(path);
+        } catch (IOException ignored) {}
+        return new SystemMemory(bounds.total, bounds.available);
     }
 
     private static long kibibytes(String line) {
@@ -242,12 +201,77 @@ public final class SystemMemory {
 
     private static final class CgroupMemory {
 
-        final long limit;
-        final long usage;
+        private static final long V1_UNLIMITED_MIN = Long.MAX_VALUE & ~0xffffL;
+        long total;
+        long available;
 
-        CgroupMemory(long limit, long usage) {
-            this.limit = limit;
-            this.usage = usage;
+        CgroupMemory(long total, long available) {
+            this.total = total;
+            this.available = available;
+        }
+
+        void readMounts(Path procRoot, Path conventionalMount, Path group, boolean unified) {
+            boolean safeGroup = group.isAbsolute() && group.equals(group.normalize());
+            boolean found = false;
+            String marker = unified ? " - cgroup2 " : " - cgroup ";
+            try (BufferedReader reader = Files.newBufferedReader(procRoot.resolve("self/mountinfo"), StandardCharsets.UTF_8)) {
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (!line.contains(marker)) continue;
+                    if (!unified && !ArraysSupport.contains(line.substring(line.lastIndexOf(' ') + 1), "memory")) continue;
+                    String[] mount = line.split(" ", 6);
+                    if (mount.length < 6) continue;
+                    Path root = mountPath(mount[3]);
+                    Path directory = mountPath(mount[4]);
+                    if (safeGroup && group.startsWith(root)) {
+                        readHierarchy(directory, root.relativize(group), unified);
+                        found = true;
+                    } else if (directory.equals(conventionalMount)) {
+                        readHierarchy(directory, safeGroup ? group.getRoot().relativize(group) : null, unified);
+                        found = true;
+                    }
+                }
+            } catch (IOException ignored) {}
+            if (!found) {
+                readHierarchy(conventionalMount, safeGroup ? group.getRoot().relativize(group) : null, unified);
+            }
+        }
+
+        private static Path mountPath(String field) {
+            return Paths.get(field.replace("\\040", " ").replace("\\011", "\t").replace("\\012", "\n").replace("\\134", "\\"));
+        }
+
+        private void readHierarchy(Path directory, Path relative, boolean unified) {
+            String limitName = unified ? "memory.max" : "memory.limit_in_bytes";
+            String usageName = unified ? "memory.current" : "memory.usage_in_bytes";
+            if (relative != null && !relative.toString().isEmpty()) {
+                for (Path component : relative) {
+                    if (unified || readCounter(directory.resolve("memory.use_hierarchy")) != 0) {
+                        applyLimit(directory, limitName, usageName, unified);
+                    }
+                    directory = directory.resolve(component);
+                    if (!Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return;
+                }
+            }
+            applyLimit(directory, limitName, usageName, unified);
+        }
+
+        private void applyLimit(Path directory, String limitName, String usageName, boolean unified) {
+            long limit = readCounter(directory.resolve(limitName));
+            if (limit < 0 || (!unified && limit >= V1_UNLIMITED_MIN)) return;
+            total = Math.min(total, limit);
+            long usage = readCounter(directory.resolve(usageName));
+            if (usage >= 0) available = Math.min(available, Math.max(0, limit - usage));
+        }
+
+        private static long readCounter(Path file) {
+            try {
+                if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) return -1;
+                String value = new String(Files.readAllBytes(file), StandardCharsets.UTF_8).trim();
+                return value.equals("max") ? -1 : Long.parseLong(value);
+            } catch (IOException | NumberFormatException ignored) {
+                return -1;
+            }
         }
     }
 
