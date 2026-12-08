@@ -89,7 +89,7 @@ public final class GamescopeSettings {
         --vr-overlay-physical-width|Physical width||Overlay width in metres.
         --vr-overlay-physical-curvature|Physical curvature||Overlay curvature.
         --vr-overlay-physical-pre-curve-pitch|Pre-curve pitch||Overlay pitch before curvature is applied.
-        --vr-scrolls-speed|Scroll speed||Trackpad scrolling speed. Gamescope default: 8.0.
+        --vr-scroll-speed|Scroll speed||Trackpad scrolling speed. Gamescope default: 8.0.
         [Reshade]
         --reshade-effect|Shader effect||Shader name under /usr/share/gamescope/reshade/Shaders or ~/.local/share/gamescope/reshade/Shaders.
         --reshade-technique-idx|Technique index||Technique index within the shader effect.
