@@ -25,7 +25,7 @@ public final class SwtSettingsBridge {
 
     private SwtSettingsBridge() {}
 
-    public static Boolean show() {
+    static Boolean show(String launchError) {
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
         if (platform == null) return null;
         Path directory = null;
@@ -33,31 +33,21 @@ public final class SwtSettingsBridge {
         boolean opened = false;
         try {
             RelauncherConfig.ConfigObject config = RelauncherConfig.config;
-            List<Path> installs = JvmLocator.detectJavaInstalls(Arrays.asList(config.javaInstallationsCache));
-            if (installs.isEmpty()) return null;
-            String selected = config.javaInstallation >= 0
-                && config.javaInstallation < config.javaInstallationsCache.length
-                    ? config.javaInstallationsCache[config.javaInstallation]
-                    : installs.get(0)
-                        .toString();
-            String java = installs.stream()
-                .map(Path::toString)
-                .filter(selected::equals)
-                .findFirst()
-                .orElse(
-                    installs.get(0)
-                        .toString());
+            List<Path> installs = new ArrayList<>(config.javaInstallationsCache.length);
+            for (String path : config.javaInstallationsCache) installs.add(Paths.get(path));
+            String java = config.javaInstallationsCache[config.javaInstallation];
             directory = Files.createTempDirectory("lwjgl3ify-settings-");
             extract("startup-dialog.zip", directory.resolve("dialog.jar"));
             extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
             Properties initial = snapshot(config);
+            initial.setProperty("launchError", launchError);
             Config.loadConfig();
             ConfigCategory window = Config.config.getCategory(Config.CATEGORY_WINDOW);
             for (Property property : window.values()) {
                 if (property.getType() == Property.Type.BOOLEAN)
                     initial.setProperty("window." + property.getName(), Boolean.toString(property.getBoolean()));
             }
-            setInstalls(initial, installs, selected);
+            setInstalls(initial, installs, java);
             ResourceBundle translations = ResourceBundle
                 .getBundle("me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle");
             for (String key : translations.keySet()) initial.setProperty("label." + key, translations.getString(key));
@@ -80,7 +70,8 @@ public final class SwtSettingsBridge {
             }
             helper = builder.start();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
-            Boolean result = false;
+            boolean result = false;
+            String pendingConfirmation = "";
             while (helper.isAlive()) {
                 opened |= Files.exists(directory.resolve("ready"));
                 if (!opened && System.nanoTime() > deadline)
@@ -92,7 +83,18 @@ public final class SwtSettingsBridge {
                     Properties response = new Properties();
                     try {
                         String action = values.getProperty("action");
-                        if ("refresh".equals(action) || "selectInstalledJava".equals(action)) {
+                        if ("launchSaved".equals(action) || "launchSavedConfirmed".equals(action)) {
+                            String warning = config.reviewLaunch();
+                            if (!warning.isEmpty()
+                                && !("launchSavedConfirmed".equals(action) && warning.equals(pendingConfirmation))) {
+                                pendingConfirmation = warning;
+                                response.setProperty("confirm", warning);
+                            } else {
+                                result = true;
+                                response.setProperty("launch", "true");
+                                response.setProperty("close", "true");
+                            }
+                        } else if ("refresh".equals(action) || "selectInstalledJava".equals(action)) {
                             List<String> candidates = new ArrayList<>();
                             for (int i = 0; i < Integer.parseInt(values.getProperty("java.count")); i++)
                                 candidates.add(values.getProperty("java." + i));
@@ -127,10 +129,12 @@ public final class SwtSettingsBridge {
                                         p -> p.toString()
                                             .equals(choice)))
                                     throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
-                                if ("run".equals(action)) updated.launchJvmArgs();
-                                else updated.effectiveJvmArguments();
-                                if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
-                                if ("run".equals(action)) Gamescope.executable(updated.useGamescope);
+                                if ("run".equals(action)) {
+                                    updated.reviewLaunch();
+                                } else {
+                                    updated.effectiveJvmArguments();
+                                    if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
+                                }
                                 RelauncherConfig.config = updated;
                                 config = updated;
                                 RelauncherConfig.save();
@@ -145,6 +149,7 @@ public final class SwtSettingsBridge {
                                 }
                                 if (windowChanged) Config.config.save();
                                 result = "run".equals(action);
+                                if (result) response.setProperty("launch", "true");
                                 response.setProperty("close", "true");
                             }
                         }
@@ -159,7 +164,8 @@ public final class SwtSettingsBridge {
                 helper.waitFor(100, TimeUnit.MILLISECONDS);
             }
             if (helper.exitValue() != 0) throw new IllegalStateException("Settings helper failed; see " + log);
-            return opened ? result : null;
+            if (!opened && !Files.exists(directory.resolve("ready"))) return null;
+            return result && Files.exists(directory.resolve("launchAccepted"));
         } catch (InterruptedException failure) {
             Thread.currentThread()
                 .interrupt();
@@ -179,7 +185,7 @@ public final class SwtSettingsBridge {
             }
             if (directory != null) {
                 for (String name : new String[] { "dialog.jar", "swt.jar", "initial", "initial.tmp", "ready", "request",
-                    "request.tmp", "response", "response.tmp" }) {
+                    "request.tmp", "response", "response.tmp", "launchAccepted" }) {
                     try {
                         Files.deleteIfExists(directory.resolve(name));
                     } catch (Exception ignored) {}
@@ -200,6 +206,7 @@ public final class SwtSettingsBridge {
                 values.setProperty(field.getName(), String.valueOf(field.get(config)));
         }
         values.setProperty("customOptions", config.customOptionsToQuotedString());
+        if (config.welcomeMessage != null) values.setProperty("welcomeMessage", config.welcomeMessage);
         values.setProperty("gamescopeOptions", config.gamescopeOptions);
         values.setProperty("java.count", Integer.toString(config.javaInstallationsCache.length));
         for (int i = 0; i < config.javaInstallationsCache.length; i++)
@@ -219,6 +226,7 @@ public final class SwtSettingsBridge {
             if (field.getType() == boolean.class) field.setBoolean(config, Boolean.parseBoolean(value));
             else if (field.getType() == int.class) field.setInt(config, Integer.parseInt(value));
         }
+        config.welcomeMessage = values.getProperty("welcomeMessage", config.welcomeMessage);
         config.gamescopeOptions = values.getProperty("gamescopeOptions", config.gamescopeOptions);
         config.garbageCollector = RelauncherConfig.GCOption
             .valueOf(values.getProperty("garbageCollector", config.garbageCollector.name()));

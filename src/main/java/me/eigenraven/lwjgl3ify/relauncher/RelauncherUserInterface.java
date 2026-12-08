@@ -6,6 +6,7 @@ import java.awt.GraphicsEnvironment;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.lang.reflect.InvocationTargetException;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -179,17 +180,22 @@ public class RelauncherUserInterface {
             });
             if (!found.get()) return;
         }
-        if (RelauncherConfig.config.hideSettingsOnLaunch) {
+        String launchError = "";
+        if (config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch
+            && LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory()))) {
             try {
-                config.launchJvmArgs();
-                runClicked = true;
-                return;
-            } catch (IllegalArgumentException failure) {
-                Relauncher.logger.warn("Cannot launch with saved settings: {}", failure.getMessage());
-                if (GraphicsEnvironment.isHeadless()) return;
+                launchError = config.reviewLaunch();
+                if (launchError.isEmpty()) {
+                    runClicked = true;
+                    return;
+                }
+            } catch (IllegalArgumentException | IOException failure) {
+                launchError = failure.getMessage();
             }
+            Relauncher.logger.warn("Cannot automatically launch with saved settings: {}", launchError);
+            if (GraphicsEnvironment.isHeadless()) return;
         }
-        Boolean swtResult = SwtSettingsBridge.show();
+        Boolean swtResult = SwtSettingsBridge.show(launchError);
         if (swtResult != null) {
             runClicked = swtResult;
             return;
@@ -200,7 +206,7 @@ public class RelauncherUserInterface {
     private void showSettingsUnavailable() {
         Path log = Paths.get("logs", "relauncher-settings.log")
             .toAbsolutePath();
-        String message = "Thallium Relauncher could not open its settings window.\n\nLog: " + log
+        String message = "Thallium Relauncher could not open its welcome or settings window.\n\nLog: " + log
             + "\n\nIf your saved settings are correct, set hideSettingsOnLaunch to true in the relauncher config.";
         Relauncher.logger.error(message.replace('\n', ' '));
         if (GraphicsEnvironment.isHeadless()) return;

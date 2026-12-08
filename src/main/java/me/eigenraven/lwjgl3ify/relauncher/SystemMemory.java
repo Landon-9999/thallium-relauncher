@@ -184,6 +184,15 @@ public final class SystemMemory {
         return 0;
     }
 
+    public String launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes) {
+        String warning = effective.highHeapWarning() ? "Maximum memory is above 8 GB without ZGC or Shenandoah." : "";
+        if (allocationWarningLevel(effective.maximumBytes, overheadBytes) == 2) {
+            if (!warning.isEmpty()) warning += "\n";
+            warning += "Maximum memory plus estimated overhead exceeds usable system RAM.";
+        }
+        return warning;
+    }
+
     public String allocationWarning(long maximumBytes, long overheadBytes) {
         int level = allocationWarningLevel(maximumBytes, overheadBytes);
         if (level == 0) return "";

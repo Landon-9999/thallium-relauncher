@@ -51,6 +51,11 @@ public final class JvmFlags {
         public int maximumMiB() {
             return (int) Math.min(Integer.MAX_VALUE, maximumBytes / MIB);
         }
+
+        public boolean highHeapWarning() {
+            return maximumMiB() > 8192 && !collector.equals("ZGC") && !collector.equals("GenerationalZGC")
+                && !collector.equals("Shenandoah") && !collector.equals("GenerationalShenandoah");
+        }
     }
 
     public static String recommendedCollector(int major, long maximumBytes) {

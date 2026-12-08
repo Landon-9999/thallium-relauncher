@@ -250,7 +250,7 @@ public class Relauncher {
 
         final List<String> cmd = new ArrayList<>();
         cmd.addAll(Arrays.asList(RECOMMENDED_JAVA_ARGS));
-        cmd.addAll(RelauncherConfig.config.launchJvmArgs());
+        cmd.addAll(RelauncherConfig.config.launchJvmArgs(SystemMemory.read()).arguments);
         cmd.add("-cp");
         cmd.add(StringUtils.join(createClasspath(), File.pathSeparatorChar));
         // Forward any custom system properties
@@ -269,6 +269,10 @@ public class Relauncher {
             final String value = prop.getValue()
                 .toString();
             cmd.add("-D" + key + "=" + value);
+        }
+        if (RelauncherConfig.config.skipWelcomeAfterFirstSuccessfulLaunch
+            && !LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory())) {
+            cmd.add("-D" + LaunchHistory.TRACK_FIRST_MENU + "=true");
         }
         if (!gamescope.isEmpty()) {
             String hostWayland = System.getenv("WAYLAND_DISPLAY");

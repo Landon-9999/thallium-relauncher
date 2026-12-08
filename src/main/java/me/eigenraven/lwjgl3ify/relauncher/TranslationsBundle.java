@@ -14,6 +14,19 @@ public class TranslationsBundle extends ListResourceBundle {
     public static final String KEY_PROGRESS_DOWNLOADING_HEADER = "progressDownloading";
 
     public static final String KEY_SETTINGS_HEADER = "settingsHeader";
+    static final String KEY_WELCOME_TITLE = "welcomeTitle";
+    static final String KEY_WELCOME_DESCRIPTION = "welcomeDescription";
+    static final String KEY_WELCOME_SETTINGS_DESCRIPTION = "welcomeSettingsDescription";
+    static final String KEY_WELCOME_SETTINGS = "welcomeSettings";
+    static final String KEY_SKIP_DESCRIPTION = "skipDescription";
+    static final String KEY_SKIP_RESTORE = "skipRestore";
+    static final String KEY_SKIP_RESTORE_PACK = "skipRestorePack";
+    static final String KEY_SKIP_CONFIRM = "skipConfirm";
+    static final String KEY_WELCOME_LAUNCH = "welcomeLaunch";
+    static final String KEY_WELCOME_ADVANCED = "welcomeAdvanced";
+    static final String KEY_WELCOME_LAUNCHING = "welcomeLaunching";
+    static final String KEY_WELCOME_REVIEW_TITLE = "welcomeReviewTitle";
+    static final String KEY_WELCOME_REVIEW_PROMPT = "welcomeReviewPrompt";
     static final String KEY_JAVA_SETUP_HEADING = "javaSetupHeading";
     static final String KEY_JAVA_SETUP_DESCRIPTION = "javaSetupDescription";
     static final String KEY_JAVA_SETUP_INSTALL = "javaSetupInstall";
@@ -68,6 +81,15 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading Thallium Relauncher libraries..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
+            { KEY_WELCOME_TITLE, "Thallium Relauncher" },
+            { KEY_WELCOME_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Choose Launch to play, or Advanced to change Java, memory, and other settings." },
+            { KEY_WELCOME_SETTINGS_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Open Settings to review Java and memory before launching the game." },
+            { KEY_WELCOME_SETTINGS, "Settings" },
+            { KEY_WELCOME_LAUNCH, "Launch" },
+            { KEY_WELCOME_ADVANCED, "Advanced" },
+            { KEY_WELCOME_LAUNCHING, "Checking launch settings..." },
+            { KEY_WELCOME_REVIEW_TITLE, "Review memory settings" },
+            { KEY_WELCOME_REVIEW_PROMPT, "Launch with these settings anyway?" },
             { KEY_JAVA_SETUP_HEADING, "Java 21 or newer is required" },
             { KEY_JAVA_SETUP_DESCRIPTION, "Install Amazon Corretto 25 for this instance without changing your system Java, or choose a Java installation you already have." },
             { KEY_JAVA_SETUP_INSTALL, "Install Java 25" },
@@ -97,7 +119,11 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_MAX_MEMORY_MB, "Maximum memory (MiB)" },
             { KEY_GARBAGE_COLLECTOR, "Manual garbage collector" },
             { KEY_CUSTOM_OPTIONS, "Custom options" },
-            { KEY_SKIP_IN_FUTURE, "Skip the settings window in the future" },
+            { KEY_SKIP_IN_FUTURE, "Skip Welcome and Settings on future launches" },
+            { KEY_SKIP_DESCRIPTION, "Minecraft will use your saved settings without showing either window." },
+            { KEY_SKIP_RESTORE, "To show Welcome again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json." },
+            { KEY_SKIP_RESTORE_PACK, "To show Welcome again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json." },
+            { KEY_SKIP_CONFIRM, "Skip both windows on future launches?" },
 
             { KEY_FORWARD_LOGS, "Forward logs to the parent launcher (uses more memory)" },
             { KEY_FORWARD_LOGS_TIP, "Requires you to keep running this old java instance in parallel with the new java instance, so if you didn't configure your launcher to use less memory, the game might use double the memory or more." },

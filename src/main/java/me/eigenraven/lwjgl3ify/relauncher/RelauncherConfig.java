@@ -52,6 +52,8 @@ public class RelauncherConfig {
         public GCOption garbageCollector = GCOption.G1GC;
         public String[] customOptions = new String[0];
         public boolean hideSettingsOnLaunch = false;
+        public boolean skipWelcomeAfterFirstSuccessfulLaunch = false;
+        public String welcomeMessage = "";
         public boolean useGamescope = false;
         public String gamescopeOptions = "";
         // Advanced
@@ -133,11 +135,25 @@ public class RelauncherConfig {
             return effective;
         }
 
-        List<String> launchJvmArgs() {
+        JvmFlags.EffectiveArguments launchJvmArgs(SystemMemory memory) {
             JvmFlags.EffectiveArguments effective = effectiveJvmArguments();
-            String error = SystemMemory.read().preTouchLaunchError(effective, Math.max(0, estimatedMemoryOverheadMB) * JvmFlags.MIB);
+            String error = memory.preTouchLaunchError(effective, overheadBytes());
             if (!error.isEmpty()) throw new IllegalArgumentException(error);
-            return effective.arguments;
+            return effective;
+        }
+
+        String reviewLaunch() throws IOException {
+            SystemMemory memory = SystemMemory.read();
+            JvmFlags.EffectiveArguments effective = launchJvmArgs(memory);
+            if (useGamescope) {
+                Gamescope.arguments(gamescopeOptions);
+                Gamescope.executable(true);
+            }
+            return memory.launchConfirmation(effective, overheadBytes());
+        }
+
+        private long overheadBytes() {
+            return Math.max(0, estimatedMemoryOverheadMB) * JvmFlags.MIB;
         }
     }
 
@@ -145,9 +161,12 @@ public class RelauncherConfig {
     private static final Gson gson = new GsonBuilder().setPrettyPrinting()
         .create();
 
+    static Path gameDirectory() {
+        return Launch.minecraftHome == null ? Paths.get(".") : Launch.minecraftHome.toPath();
+    }
+
     public static void load() {
-        final Path gamePath = (Launch.minecraftHome == null) ? Paths.get(".") : Launch.minecraftHome.toPath();
-        final Path configPath = gamePath.resolve("config")
+        final Path configPath = gameDirectory().resolve("config")
             .resolve(CONFIG_FILE);
 
         if (Files.exists(configPath)) {
@@ -176,8 +195,7 @@ public class RelauncherConfig {
     }
 
     public static void save() {
-        final Path gamePath = (Launch.minecraftHome == null) ? Paths.get(".") : Launch.minecraftHome.toPath();
-        final Path configPath = gamePath.resolve("config")
+        final Path configPath = gameDirectory().resolve("config")
             .resolve(CONFIG_FILE);
 
         final String jsonCfg = gson.toJson(config);

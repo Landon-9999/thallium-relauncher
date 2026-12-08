@@ -1,5 +1,6 @@
 package me.eigenraven.lwjgl3ify.startupdialog;
 
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
@@ -71,11 +72,13 @@ public final class SettingsDialogMain {
     private boolean launchBlocked;
     private boolean pending;
     private JavaDownload activeJavaDownload;
+    private final boolean skipWelcomeAfterFirstSuccessfulLaunch;
     private GamescopeSettings gamescopeSettings;
 
     private SettingsDialogMain(Path directory) throws Exception {
         this.directory = directory;
         values = read(directory.resolve("initial"));
+        skipWelcomeAfterFirstSuccessfulLaunch = Boolean.parseBoolean(values.getProperty("skipWelcomeAfterFirstSuccessfulLaunch"));
         estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "1024"))) * 1024L * 1024;
     }
 
@@ -91,6 +94,7 @@ public final class SettingsDialogMain {
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
+            if (!new Welcome(display).open(smoke)) return;
             shell = new Shell(display, SWT.DIALOG_TRIM | SWT.RESIZE);
             shell.setText(label("settingsHeader"));
             shell.setLayout(layout(1, 24));
@@ -329,17 +333,14 @@ public final class SettingsDialogMain {
             flag(footerOptions, "hideSettingsOnLaunch", "skipInFuture");
             Button hideSettings = flags.get("hideSettingsOnLaunch");
             hideSettings.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
-            hideSettings.setToolTipText(
-                "Skip showing the settings window on the next launch."
-                    + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.");
+            String skipDetails = label("skipDescription") + " " + label(
+                skipWelcomeAfterFirstSuccessfulLaunch ? "skipRestorePack" : "skipRestore");
+            hideSettings.setToolTipText(skipDetails);
             hideSettings.addListener(SWT.Selection, event -> {
                 if (hideSettings.getSelection()) {
                     MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText(label("skipInFuture"));
-                    warning.setMessage(
-                        "Enabling this option will skip showing the settings window on the next launch.\n\n"
-                            + "To show it again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.\n\n"
-                            + "Skip showing the settings window on future launches?");
+                    warning.setMessage(skipDetails + "\n\n" + label("skipConfirm"));
                     if (StartupDialogMain.openMessageBox(warning) != SWT.YES) hideSettings.setSelection(false);
                 }
                 settingsChanged();
@@ -367,7 +368,6 @@ public final class SettingsDialogMain {
             shell.setSize(Math.min(760, workArea.width), Math.min(preferredHeight, workArea.height - 48));
             shell.setMinimumSize(Math.min(640, workArea.width), Math.min(520, workArea.height));
             StartupDialogMain.openShell(shell);
-            Files.write(directory.resolve("ready"), new byte[0]);
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             poll();
@@ -379,6 +379,97 @@ public final class SettingsDialogMain {
         } finally {
             if (activeJavaDownload != null) activeJavaDownload.download.cancel();
             if (!display.isDisposed()) display.dispose();
+        }
+    }
+
+    private final class Welcome {
+        private final Shell window;
+        private final Label message;
+        private final Composite actions;
+        private final Button primary;
+        private boolean openSettings;
+
+        private Welcome(Display display) {
+            window = new Shell(display, SWT.DIALOG_TRIM);
+            window.setText(label("welcomeTitle"));
+            window.setLayout(layout(1, 20));
+            String description = values.getProperty("welcomeMessage", "");
+            WelcomeMessage.show(window, description.isBlank()
+                ? label(skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeDescription" : "welcomeSettingsDescription")
+                : description);
+            message = textLabel(window, "", 1);
+            actions = new Composite(window, SWT.NONE);
+            actions.setLayout(layout(skipWelcomeAfterFirstSuccessfulLaunch ? 2 : 1, 0));
+            actions.setLayoutData(fill());
+            Button settings = button(actions, skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeAdvanced" : "welcomeSettings", () -> {
+                openSettings = true;
+                window.dispose();
+            });
+            settings.setLayoutData(new GridData(skipWelcomeAfterFirstSuccessfulLaunch ? SWT.LEFT : SWT.RIGHT, SWT.CENTER, true, false));
+            primary = skipWelcomeAfterFirstSuccessfulLaunch ? button(actions, "welcomeLaunch", () -> send("launchSaved")) : settings;
+            window.setDefaultButton(primary);
+            setStatus(values.getProperty("launchError", ""), false);
+        }
+
+        private boolean open(boolean smoke) throws IOException {
+            StartupDialogMain.openShell(window);
+            primary.setFocus();
+            Files.writeString(directory.resolve("ready"), "");
+            System.out.println(
+                "Welcome dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
+            Display display = window.getDisplay();
+            if (smoke) display.timerExec(1200, window::dispose);
+            while (!window.isDisposed()) {
+                if (!display.readAndDispatch()) display.sleep();
+            }
+            return openSettings;
+        }
+
+        private void setStatus(String text, boolean busy) {
+            actions.setEnabled(!busy);
+            message.setText(text);
+            message.setVisible(!text.isEmpty());
+            ((GridData) message.getLayoutData()).exclude = text.isEmpty();
+            org.eclipse.swt.graphics.Rectangle area = window.getMonitor().getClientArea();
+            int width = Math.min(480, area.width);
+            window.setSize(width, Math.min(window.computeSize(width, SWT.DEFAULT, true).y, area.height));
+            window.layout(true, true);
+        }
+
+        private void send(String action) {
+            Properties request = new Properties();
+            request.setProperty("action", action);
+            try {
+                writeRequest(request);
+                setStatus(label("welcomeLaunching"), true);
+                window.getDisplay().timerExec(100, this::receive);
+            } catch (IOException failure) {
+                setStatus(failure.toString(), false);
+            }
+        }
+
+        private void receive() {
+            if (window.isDisposed()) return;
+            try {
+                Properties result = readResponse();
+                if (result == null) {
+                    window.getDisplay().timerExec(100, this::receive);
+                } else if (result.containsKey("error")) {
+                    setStatus(result.getProperty("error"), false);
+                } else if (result.containsKey("confirm")) {
+                    MessageBox review = new MessageBox(window, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                    review.setText(label("welcomeReviewTitle"));
+                    review.setMessage(result.getProperty("confirm") + "\n\n" + label("welcomeReviewPrompt"));
+                    int answer = StartupDialogMain.openMessageBox(review);
+                    if (window.isDisposed()) return;
+                    if (answer == SWT.YES) send("launchSavedConfirmed");
+                    else setStatus("", false);
+                } else if (!closeOnResponse(window, result)) {
+                    setStatus("The launcher did not return a launch decision.", false);
+                }
+            } catch (IOException failure) {
+                setStatus(failure.toString(), false);
+            }
         }
     }
 
@@ -639,15 +730,11 @@ public final class SettingsDialogMain {
                 || "save".equals(action) ? effectiveArguments() : null;
             if ("run".equals(action)) {
                 if (launchBlocked) return;
-                List<String> confirmations = new ArrayList<>();
-                if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector))
-                    confirmations.add("Maximum memory is above 8 GB without ZGC or Shenandoah.");
-                if (allocationWarningLevel == 2)
-                    confirmations.add("Maximum memory plus estimated overhead exceeds usable system RAM.");
-                if (!confirmations.isEmpty()) {
-                MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                String confirmation = memorySnapshot.launchConfirmation(effective, estimatedMemoryOverheadBytes);
+                if (!confirmation.isEmpty()) {
+                    MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                     warning.setText("Review memory settings");
-                    warning.setMessage(String.join("\n", confirmations) + "\n\nRun with these settings anyway?");
+                    warning.setMessage(confirmation + "\n\nRun with these settings anyway?");
                     if (StartupDialogMain.openMessageBox(warning) != SWT.YES) return;
                 }
             }
@@ -661,11 +748,7 @@ public final class SettingsDialogMain {
             values.setProperty("customOptions", custom.getText());
             flags.forEach((key, button) -> values.setProperty(key, Boolean.toString(button.getSelection())));
             if (gamescopeSettings != null) gamescopeSettings.store(values);
-            Path temporary = directory.resolve("request.tmp");
-            try (OutputStream output = Files.newOutputStream(temporary)) {
-                values.store(output, null);
-            }
-            Files.move(temporary, directory.resolve("request"), StandardCopyOption.REPLACE_EXISTING);
+            writeRequest(values);
             pending = true;
             status.setText(pendingMessage(action));
             updateActionButtons();
@@ -705,7 +788,7 @@ public final class SettingsDialogMain {
         List<String> warnings = new ArrayList<>();
         int warningLevel = allocationWarningLevel;
         if (!allocationWarningMessage.isEmpty()) warnings.add(allocationWarningMessage);
-        if (SettingsAdvice.highHeapWarning(effective.maximumMiB(), effective.collector)) {
+        if (effective.highHeapWarning()) {
             warnings.add(
                 "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21-24 or Generational Shenandoah on Java 25+, or lower Maximum memory.");
             warningLevel = Math.max(warningLevel, 1);
@@ -782,10 +865,8 @@ public final class SettingsDialogMain {
     private void poll() {
         if (shell.isDisposed()) return;
         try {
-            Path response = directory.resolve("response");
-            if (pending && Files.exists(response)) {
-                Properties result = read(response);
-                Files.delete(response);
+            Properties result = pending ? readResponse() : null;
+            if (result != null) {
                 pending = false;
                 JavaDownload installation = activeJavaDownload;
                 if (installation != null && installation.awaitingRefresh) {
@@ -807,10 +888,7 @@ public final class SettingsDialogMain {
                     preview.setSize(640, 360);
                     StartupDialogMain.openShell(preview);
                 }
-                if (Boolean.parseBoolean(result.getProperty("close"))) {
-                    shell.dispose();
-                    return;
-                }
+                if (closeOnResponse(shell, result)) return;
                 updateGuidance();
             }
         } catch (Exception failure) {
@@ -973,7 +1051,23 @@ public final class SettingsDialogMain {
     }
 
     private String label(String key) {
-        return values.getProperty("label." + key, key);
+        return values.getProperty("label." + key, switch (key) {
+            case "welcomeTitle" -> "Welcome to Thallium Relauncher";
+            case "welcomeDescription" -> "Launch Minecraft with modern Java and LWJGL 3. Choose Advanced to change your settings.";
+            case "welcomeSettingsDescription" -> "Open Settings to review Java and memory before launching Minecraft with LWJGL 3.";
+            case "welcomeSettings" -> "Settings";
+            case "skipInFuture" -> "Skip Welcome and Settings on future launches";
+            case "skipDescription" -> "Minecraft will use your saved settings without showing either window.";
+            case "skipRestore" -> "To show Welcome again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.";
+            case "skipRestorePack" -> "To show Welcome again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json.";
+            case "skipConfirm" -> "Skip both windows on future launches?";
+            case "welcomeLaunch" -> "Launch";
+            case "welcomeAdvanced" -> "Advanced";
+            case "welcomeLaunching" -> "Checking saved launch settings...";
+            case "welcomeReviewTitle" -> "Review launch settings";
+            case "welcomeReviewPrompt" -> "Launch with these settings anyway?";
+            default -> key;
+        });
     }
 
     private static GridData fill() {
@@ -989,7 +1083,30 @@ public final class SettingsDialogMain {
         return layout;
     }
 
-    private static Properties read(Path path) throws Exception {
+    private void writeRequest(Properties request) throws IOException {
+        Path temporary = directory.resolve("request.tmp");
+        try (OutputStream output = Files.newOutputStream(temporary)) {
+            request.store(output, null);
+        }
+        Files.move(temporary, directory.resolve("request"), StandardCopyOption.ATOMIC_MOVE);
+    }
+
+    private Properties readResponse() throws IOException {
+        Path path = directory.resolve("response");
+        if (!Files.exists(path)) return null;
+        Properties result = read(path);
+        Files.delete(path);
+        return result;
+    }
+
+    private boolean closeOnResponse(Shell target, Properties result) throws IOException {
+        if (!Boolean.parseBoolean(result.getProperty("close"))) return false;
+        if (Boolean.parseBoolean(result.getProperty("launch"))) Files.createFile(directory.resolve("launchAccepted"));
+        target.dispose();
+        return true;
+    }
+
+    private static Properties read(Path path) throws IOException {
         Properties values = new Properties();
         try (InputStream input = Files.newInputStream(path)) {
             values.load(input);
