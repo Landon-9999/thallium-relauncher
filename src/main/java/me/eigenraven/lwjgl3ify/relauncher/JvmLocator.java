@@ -35,6 +35,7 @@ public final class JvmLocator {
     private static final int MIN_JAVA_MAJOR = 21;
     private static final java.util.Set<String> SUPPORTED_FLAGS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
+    private static final Pattern MANAGED_BUILD = Pattern.compile("[0-9a-f]{64}");
 
     private JvmLocator() {}
 
@@ -171,24 +172,8 @@ public final class JvmLocator {
         searchHomeTree(out, System.getProperty("java.home"), 1);
         searchHomeTree(out, System.getenv("JAVA_HOME"), 1);
         searchHomeTree(out, System.getenv("JDK_HOME"), 1);
-        Path managed = Paths.get("java");
-        if (Files.isDirectory(managed)) {
-            try (Stream<Path> versions = Files.list(managed)) {
-                versions.filter(
-                    p -> p.getFileName()
-                        .toString()
-                        .startsWith("corretto-"))
-                    .forEach(version -> {
-                        try (Stream<Path> releases = Files.list(version)) {
-                            releases.filter(
-                                p -> p.getFileName()
-                                    .toString()
-                                    .matches("[0-9a-f]{64}"))
-                                .forEach(release -> searchHomeTree(out, release.toString(), 6));
-                        } catch (IOException | java.io.UncheckedIOException ignored) {}
-                    });
-            } catch (IOException | java.io.UncheckedIOException ignored) {}
-        }
+        searchManagedHomes(out, UserStorage.javaRoot());
+        searchManagedHomes(out, Paths.get("java"));
         String user = System.getProperty("user.home");
         for (String relative : new String[] { ".jdks", ".sdkman/candidates/java", ".gradle/jdks", ".jabba/jdk" }) {
             if (user != null) searchHomeTree(
@@ -220,6 +205,19 @@ public final class JvmLocator {
                 } catch (InvalidPathException ignored) {}
             }
         }
+    }
+
+    private static void searchManagedHomes(List<Path> out, Path root) {
+        if (!Files.isDirectory(root)) return;
+        try (Stream<Path> versions = Files.list(root)) {
+            versions.filter(p -> p.getFileName().toString().startsWith("corretto-"))
+                .forEach(version -> {
+                    try (Stream<Path> releases = Files.list(version)) {
+                        releases.filter(p -> MANAGED_BUILD.matcher(p.getFileName().toString()).matches())
+                            .forEach(release -> searchHomeTree(out, release.toString(), 6));
+                    } catch (IOException | java.io.UncheckedIOException ignored) {}
+                });
+        } catch (IOException | java.io.UncheckedIOException ignored) {}
     }
 
     public static void searchHomeTree(List<Path> out, String root, int depth) {

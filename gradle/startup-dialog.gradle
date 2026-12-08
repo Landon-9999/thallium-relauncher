@@ -23,6 +23,7 @@ tasks.named('compileStartupDialogJava', JavaCompile) {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SystemMemory.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoDownload.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoInstallation.java'
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/UserStorage.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/Gamescope.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/DownloadTask.java'
     javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }

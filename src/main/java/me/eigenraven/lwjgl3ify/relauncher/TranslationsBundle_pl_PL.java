@@ -20,7 +20,7 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
             { KEY_WELCOME_REVIEW_TITLE, "Sprawdź ustawienia pamięci" },
             { KEY_WELCOME_REVIEW_PROMPT, "Mimo to uruchomić grę z tymi ustawieniami?" },
             { KEY_JAVA_SETUP_HEADING, "Wymagana jest Java 21 lub nowsza" },
-            { KEY_JAVA_SETUP_DESCRIPTION, "Zainstaluj Amazon Corretto 25 dla tej instancji bez zmieniania systemowej Javy albo wybierz już zainstalowaną Javę." },
+            { KEY_JAVA_SETUP_DESCRIPTION, "Zainstaluj Amazon Corretto 25 raz dla wszystkich swoich instancji z Thallium albo wybierz istniejącą instalację Javy. Systemowa Java pozostanie bez zmian." },
             { KEY_JAVA_SETUP_INSTALL, "Zainstaluj Javę 25" },
             { KEY_JAVA_SETUP_CHOOSE, "Wybierz zainstalowaną Javę" },
             { KEY_JAVA_SETUP_PICKER, "Wybierz katalog instalacji lub plik wykonywalny Javy" },

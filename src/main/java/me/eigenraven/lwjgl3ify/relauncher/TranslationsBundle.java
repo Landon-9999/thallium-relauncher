@@ -91,7 +91,7 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_WELCOME_REVIEW_TITLE, "Review memory settings" },
             { KEY_WELCOME_REVIEW_PROMPT, "Launch with these settings anyway?" },
             { KEY_JAVA_SETUP_HEADING, "Java 21 or newer is required" },
-            { KEY_JAVA_SETUP_DESCRIPTION, "Install Amazon Corretto 25 for this instance without changing your system Java, or choose a Java installation you already have." },
+            { KEY_JAVA_SETUP_DESCRIPTION, "Install Amazon Corretto 25 once for your Thallium instances, or choose an existing Java installation. Your system Java stays unchanged." },
             { KEY_JAVA_SETUP_INSTALL, "Install Java 25" },
             { KEY_JAVA_SETUP_CHOOSE, "Choose existing Java" },
             { KEY_JAVA_SETUP_PICKER, "Choose a Java installation folder or executable" },

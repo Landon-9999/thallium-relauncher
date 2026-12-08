@@ -497,7 +497,7 @@ public final class SettingsDialogMain {
             .findFirst()
             .orElse(null);
         String message = "Download, verify, and install Amazon Corretto " + version
-            + ", then select it for this instance?\n\nSource: " + download.uri;
+            + " for your Thallium instances, then select it for this instance?\n\nSource: " + download.uri;
         if (existing != null) {
             message = "Java " + version + " is already installed:\n" + existing
                 + "\n\nYou can select the existing installation in the dropdown instead.\n\n" + message;
@@ -545,7 +545,7 @@ public final class SettingsDialogMain {
             dialog.setText("Install Amazon Corretto");
             dialog.setLayout(layout(1, 16));
             message = new Text(dialog, SWT.READ_ONLY | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL);
-            message.setText("Downloading and verifying " + download.fileName + "\n\n" + download.targetPath());
+            message.setText("Preparing " + download.fileName + " for your Thallium instances.");
             message.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
             bytes = new Label(dialog, SWT.NONE);
             bytes.setText("Connecting...");

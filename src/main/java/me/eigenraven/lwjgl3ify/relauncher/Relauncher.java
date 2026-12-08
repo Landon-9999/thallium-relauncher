@@ -11,7 +11,6 @@ import java.net.URL;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
@@ -43,7 +42,6 @@ public class Relauncher {
     static final String[] SYSTEM_PROPERTY_PREFIXES = new String[] { "java.", "os.", "path.", "file.", "line.", "user.",
         "native.", "com.sun.", "sun.", "awt.", };
     static final String[] RECOMMENDED_JAVA_ARGS = Tags.RECOMMENDED_JAVA_ARGS.split("\t");
-    final Path osCache;
     final Path mavenDownloadPath;
     final String[] args;
     final Downloader downloader;
@@ -74,48 +72,10 @@ public class Relauncher {
     public Relauncher(String[] args) {
         this.args = args;
 
-        final String userHome = System.getProperty("user.home");
-        final String system = System.getProperty("os.name")
-            .toLowerCase();
-        Path cacheDir;
-        try {
-            if (system.contains("win")) {
-                String temp = System.getenv("TEMP");
-                String localAppData = System.getenv("LOCALAPPDATA");
-                if (temp != null) {
-                    cacheDir = Paths.get(temp, "lwjgl3ify");
-                } else if (localAppData != null) {
-                    cacheDir = Paths.get(localAppData, "Temp", "lwjgl3ify");
-                } else {
-                    cacheDir = Paths.get(userHome, "AppData", "Local", "Temp", "lwjgl3ify");
-                }
-            } else if (system.contains("mac")) {
-                cacheDir = Paths.get(userHome, "Library", "Caches", "lwjgl3ify");
-            } else {
-                String xdgCacheHome = System.getenv("XDG_CACHE_HOME");
-                if (xdgCacheHome == null) {
-                    cacheDir = Paths.get(userHome, ".cache", "lwjgl3ify");
-                } else {
-                    cacheDir = Paths.get(xdgCacheHome, "lwjgl3ify");
-                }
-            }
-        } catch (InvalidPathException e) {
-            if (system.contains("win")) {
-                cacheDir = Paths.get(userHome, "AppData", "Local", "Temp", "lwjgl3ify");
-            } else {
-                cacheDir = Paths.get(userHome, ".cache", "lwjgl3ify");
-            }
-            logger.warn(
-                "Thallium Relauncher could not create its cache path. TEMP or LOCALAPPDATA may be set incorrectly. Using the default cache location: {}",
-                cacheDir,
-                e);
-        }
-        osCache = cacheDir;
-
         final String mavenDownloadRoot = System.getProperty("lwjgl3ify.relauncher.mavenDownloadRoot", "");
         final Path mavenDownloadPath;
         if (mavenDownloadRoot.isEmpty()) {
-            mavenDownloadPath = osCache.resolve("maven");
+            mavenDownloadPath = UserStorage.cacheRoot().resolve("maven");
         } else {
             mavenDownloadPath = Paths.get(mavenDownloadRoot);
         }

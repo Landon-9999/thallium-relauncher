@@ -40,14 +40,16 @@ final class CorrettoInstallation {
 
     private CorrettoInstallation() {}
 
+    static Path findInstalled(Path destination, int version, Runnable checkCancelled) throws IOException {
+        checkCancelled.run();
+        if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) return null;
+        if (Files.isSymbolicLink(destination))
+            throw new IOException("Managed Java installation must not be a symbolic link.");
+        return validate(destination, version, checkCancelled);
+    }
+
     static Path install(Path archive, Path destination, int version, Runnable checkCancelled) throws IOException {
         checkCancelled.run();
-        if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
-            if (Files.isSymbolicLink(destination))
-                throw new IOException("Managed Java installation must not be a symbolic link.");
-            return validate(destination, version, checkCancelled);
-        }
-        Files.createDirectories(destination.getParent());
         Path staging = Files.createTempDirectory(destination.getParent(), ".extracting-");
         try {
             extract(archive, staging, checkCancelled);

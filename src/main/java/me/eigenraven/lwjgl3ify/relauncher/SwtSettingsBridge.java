@@ -54,6 +54,7 @@ public final class SwtSettingsBridge {
             write(directory.resolve("initial"), initial);
             List<String> command = new ArrayList<>();
             command.add(java);
+            command.add("-Duser.home=" + System.getProperty("user.home"));
             if (platform.startsWith("macos")) command.add("-XstartOnFirstThread");
             command.add("-cp");
             command.add(directory.resolve("dialog.jar") + File.pathSeparator + directory.resolve("swt.jar"));

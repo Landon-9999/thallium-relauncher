@@ -5,24 +5,29 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URI;
+import java.nio.channels.FileChannel;
+import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
-import java.nio.file.Paths;
-import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class CorrettoDownload {
+
+    private static final Set<Path> ACTIVE_INSTALLS = ConcurrentHashMap.newKeySet();
 
     public static final String HELP_URL = "https://downloads.corretto.aws/";
     public final String fileName;
     public final URI uri;
     private final URI checksumUri;
     private final int version;
-    private byte[] verifiedChecksum;
     private volatile boolean cancelled;
     private volatile HttpURLConnection connection;
 
@@ -66,27 +71,69 @@ public final class CorrettoDownload {
             version);
     }
 
-    public Path targetPath() {
-        return Paths.get("downloads", "corretto", fileName)
-            .toAbsolutePath()
-            .normalize();
+    public Path install(Progress progress) throws IOException {
+        checkCancelled();
+        try {
+            byte[] checksum = readChecksum();
+            String build = hex(checksum);
+            Path parent = UserStorage.javaRoot().resolve("corretto-" + version);
+            Path installed = CorrettoInstallation.findInstalled(parent.resolve(build), version, this::checkCancelled);
+            if (installed != null) return installed;
+
+            parent = Files.createDirectories(parent).toRealPath();
+            Path destination = parent.resolve(build);
+            Path lockPath = parent.resolve("." + build + ".lock");
+            while (!ACTIVE_INSTALLS.add(lockPath)) waitForInstaller();
+            try (FileChannel channel = FileChannel.open(lockPath, StandardOpenOption.CREATE,
+                StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS); FileLock lock = lockBuild(channel)) {
+                installed = CorrettoInstallation.findInstalled(destination, version, this::checkCancelled);
+                if (installed != null) return installed;
+                Path downloads = Files.createDirectories(UserStorage.cacheRoot().resolve("downloads/corretto"));
+                Path archive = Files.createTempFile(downloads, ".corretto-", "-" + fileName);
+                try {
+                    downloadArchive(archive, checksum, progress);
+                    checkCancelled();
+                    progress.update(-1, -1);
+                    return CorrettoInstallation.install(archive, destination, version, this::checkCancelled);
+                } finally {
+                    Files.deleteIfExists(archive);
+                }
+            } finally {
+                ACTIVE_INSTALLS.remove(lockPath);
+            }
+        } catch (IOException failure) {
+            checkCancelled();
+            throw failure;
+        }
     }
 
-    public Path install(Progress progress) throws IOException {
-        Path archive = targetPath();
-        download(archive, progress);
-        checkCancelled();
-        char[] hash = new char[verifiedChecksum.length * 2];
-        String digits = "0123456789abcdef";
-        for (int i = 0; i < verifiedChecksum.length; i++) {
-            hash[i * 2] = digits.charAt((verifiedChecksum[i] & 255) >>> 4);
-            hash[i * 2 + 1] = digits.charAt(verifiedChecksum[i] & 15);
+    private FileLock lockBuild(FileChannel channel) throws IOException {
+        while (true) {
+            checkCancelled();
+            FileLock lock = channel.tryLock();
+            if (lock != null) return lock;
+            waitForInstaller();
         }
-        Path destination = Paths.get("java", "corretto-" + version, new String(hash))
-            .toAbsolutePath()
-            .normalize();
-        progress.update(-1, -1);
-        return CorrettoInstallation.install(archive, destination, version, this::checkCancelled);
+    }
+
+    private void waitForInstaller() {
+        checkCancelled();
+        try {
+            Thread.sleep(100);
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+        }
+        checkCancelled();
+    }
+
+    private static String hex(byte[] bytes) {
+        char[] result = new char[bytes.length * 2];
+        String digits = "0123456789abcdef";
+        for (int i = 0; i < bytes.length; i++) {
+            result[i * 2] = digits.charAt((bytes[i] & 255) >>> 4);
+            result[i * 2 + 1] = digits.charAt(bytes[i] & 15);
+        }
+        return new String(result);
     }
 
     public void cancel() {
@@ -103,20 +150,17 @@ public final class CorrettoDownload {
         }
     }
 
-    public void download(Path target, Progress progress) throws IOException {
+    private void downloadArchive(Path archive, byte[] expected, Progress progress) throws IOException {
         checkCancelled();
-        Path destination = target.toAbsolutePath();
-        Files.createDirectories(destination.getParent());
-        Path temporary = Files.createTempFile(destination.getParent(), ".corretto-", ".part");
+        MessageDigest digest;
+        try {
+            digest = MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException failure) {
+            throw new IOException("SHA-256 verification is unavailable.", failure);
+        }
+        byte[] buffer = new byte[64 * 1024];
         HttpURLConnection transfer = null;
         try {
-            byte[] expected = readChecksum();
-            MessageDigest digest;
-            try {
-                digest = MessageDigest.getInstance("SHA-256");
-            } catch (NoSuchAlgorithmException failure) {
-                throw new IOException("SHA-256 verification is unavailable.", failure);
-            }
             transfer = openConnection(uri);
             checkResponse(transfer);
             long total = transfer.getContentLengthLong();
@@ -124,8 +168,7 @@ public final class CorrettoDownload {
             long lastUpdate = System.nanoTime();
             progress.update(0, total);
             try (InputStream input = transfer.getInputStream();
-                OutputStream output = Files.newOutputStream(temporary)) {
-                byte[] buffer = new byte[64 * 1024];
+                OutputStream output = Files.newOutputStream(archive)) {
                 int count;
                 while ((count = input.read(buffer)) != -1) {
                     checkCancelled();
@@ -145,19 +188,10 @@ public final class CorrettoDownload {
                 "Incomplete Corretto download: received " + downloaded + " of " + total + " bytes.");
             if (!MessageDigest.isEqual(expected, digest.digest())) throw new IOException(
                 "Corretto SHA-256 verification failed. Retry the download; no package was saved.");
-            synchronized (this) {
-                checkCancelled();
-                Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            }
-            verifiedChecksum = expected;
             progress.update(downloaded, total);
-        } catch (IOException failure) {
-            checkCancelled();
-            throw failure;
         } finally {
             connection = null;
             if (transfer != null) transfer.disconnect();
-            Files.deleteIfExists(temporary);
         }
     }
 
