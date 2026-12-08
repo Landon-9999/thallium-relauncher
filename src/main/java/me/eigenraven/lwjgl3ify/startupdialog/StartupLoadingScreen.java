@@ -19,7 +19,7 @@ public final class StartupLoadingScreen {
     private StartupLoadingScreen() {}
 
     public static synchronized void start(File gameDirectory) {
-        if (directory != null || Boolean.getBoolean("java.awt.headless")) return;
+        if (directory != null || System.getenv("LWJGL3IFY_CONSOLE_GATE") != null || Boolean.getBoolean("java.awt.headless")) return;
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
         ProcessBuilder builder = new ProcessBuilder();
         if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return;
