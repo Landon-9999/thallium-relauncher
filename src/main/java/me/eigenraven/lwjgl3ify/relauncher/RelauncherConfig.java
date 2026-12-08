@@ -50,6 +50,7 @@ public class RelauncherConfig {
         public boolean inheritLauncherXmx = true;
         public int recommendedMinMemoryMB = 0;
         public int estimatedMemoryOverheadMB = 1024;
+        public boolean showMemoryBar = false;
         public boolean useRecommendedJvmFlags = true;
         public GCOption garbageCollector = GCOption.G1GC;
         public String[] customOptions = new String[0];

@@ -57,6 +57,15 @@ public class TranslationsBundle extends ListResourceBundle {
     public static final String KEY_JAVA_OPTIONS = "javaOptions";
     public static final String KEY_MIN_MEMORY_MB = "minMemoryMB";
     public static final String KEY_MAX_MEMORY_MB = "maxMemoryMB";
+    static final String KEY_RAM_HEADING = "ramHeading";
+    static final String KEY_SHOW_MEMORY_BAR = "showMemoryBar";
+    static final String KEY_MEMORY_BAR_LEGEND = "memoryBarLegend";
+    static final String KEY_RAM_EQUATION = "ramEquation";
+    static final String KEY_RAM_REMAINING = "ramRemaining";
+    static final String KEY_RAM_UNKNOWN = "ramUnknown";
+    static final String KEY_RAM_ESTIMATE_TIP = "ramEstimateTip";
+    static final String KEY_RAM_PRE_TOUCH_TIP = "ramPreTouchTip";
+    static final String KEY_RAM_NO_PRE_TOUCH_TIP = "ramNoPreTouchTip";
     public static final String KEY_GARBAGE_COLLECTOR = "garbageCollector";
     public static final String KEY_CUSTOM_OPTIONS = "customOptions";
     public static final String KEY_SKIP_IN_FUTURE = "skipInFuture";
@@ -126,6 +135,15 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_JAVA_OPTIONS, "Java options: " },
             { KEY_MIN_MEMORY_MB, "Starting heap (MiB)" },
             { KEY_MAX_MEMORY_MB, "Max heap (MiB)" },
+            { KEY_RAM_HEADING, "Estimated Minecraft RAM" },
+            { KEY_SHOW_MEMORY_BAR, "Show RAM bar" },
+            { KEY_MEMORY_BAR_LEGEND, "Blue: RAM already in use. Orange: Minecraft heap plus estimated overhead. Gray: RAM left. Red: the estimate exceeds available RAM." },
+            { KEY_RAM_EQUATION, "%1$s Maximum + %2$s Overhead = %3$s Total" },
+            { KEY_RAM_REMAINING, "Remaining RAM: %s" },
+            { KEY_RAM_UNKNOWN, "unknown" },
+            { KEY_RAM_ESTIMATE_TIP, "This estimate adds %s to the maximum heap for RAM used outside the heap. Actual overhead varies with your mods and what the game is doing.\nWith pre-touch off or a maximum heap above 10 GB, low RAM is only a warning. Otherwise, if the starting heap plus overhead exceeds available RAM, Windows asks before launching; other systems block launch." },
+            { KEY_RAM_PRE_TOUCH_TIP, "Java touches the %s starting heap at launch." },
+            { KEY_RAM_NO_PRE_TOUCH_TIP, "Without pre-touch, Java need not use the whole heap at startup." },
             { KEY_GARBAGE_COLLECTOR, "Garbage collector" },
             { KEY_CUSTOM_OPTIONS, "Custom options" },
             { KEY_SKIP_IN_FUTURE, "Skip Welcome and Settings on future launches" },

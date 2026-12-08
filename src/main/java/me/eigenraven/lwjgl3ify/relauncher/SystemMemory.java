@@ -18,14 +18,10 @@ public final class SystemMemory {
     public final long total;
     public final long available;
     private static final boolean WINDOWS = System.getProperty("os.name", "").startsWith("Windows");
-    private final boolean includesCache;
-    private final boolean constrained;
 
-    private SystemMemory(long total, long available, boolean includesCache, boolean constrained) {
+    private SystemMemory(long total, long available) {
         this.total = total;
         this.available = available >= 0 && total > 0 ? Math.min(total, available) : -1;
-        this.includesCache = includesCache;
-        this.constrained = constrained;
     }
 
     public static SystemMemory read() {
@@ -42,9 +38,9 @@ public final class SystemMemory {
             ObjectName name = new ObjectName("java.lang:type=OperatingSystem");
             long total = ((Number) server.getAttribute(name, "TotalPhysicalMemorySize")).longValue();
             long free = ((Number) server.getAttribute(name, "FreePhysicalMemorySize")).longValue();
-            return new SystemMemory(total, free, false, false);
+            return new SystemMemory(total, free);
         } catch (Exception ignored) {
-            return new SystemMemory(-1, -1, false, false);
+            return new SystemMemory(-1, -1);
         }
     }
 
@@ -60,13 +56,9 @@ public final class SystemMemory {
         CgroupMemory cgroup = readCgroup(procRoot, cgroupRoot);
         if (cgroup != null && cgroup.limit > 0 && cgroup.limit < Long.MAX_VALUE / 2) {
             long cgroupAvailable = Math.max(0, cgroup.limit - Math.max(0, cgroup.usage));
-            return new SystemMemory(
-                Math.min(total, cgroup.limit),
-                Math.min(available, cgroupAvailable),
-                false,
-                cgroup.limit < total);
+            return new SystemMemory(Math.min(total, cgroup.limit), Math.min(available, cgroupAvailable));
         }
-        return new SystemMemory(total, available, true, false);
+        return new SystemMemory(total, available);
     }
 
     private static CgroupMemory readCgroup(Path procRoot, Path cgroupRoot) {
@@ -127,10 +119,6 @@ public final class SystemMemory {
             * 1024;
     }
 
-    public int usedPercent() {
-        return total > 0 && available >= 0 ? (int) Math.round(100.0 * (total - available) / total) : 0;
-    }
-
     public long remainingAfterAllocation(long maximumBytes, long overheadBytes) {
         return available - estimatedGameBytes(maximumBytes, overheadBytes);
     }
@@ -147,6 +135,25 @@ public final class SystemMemory {
             && effective.preTouchesHeap() && remainingAfterAllocation(effective.initialBytes, overheadBytes) < 0;
     }
 
+    private static long estimatedGameBytes(long maximumBytes, long overheadBytes) {
+        return Math.min(Math.max(0, maximumBytes), Long.MAX_VALUE - overheadBytes) + overheadBytes;
+    }
+
+    public String allocationDescription(long maximumBytes, long overheadBytes, String format) {
+        long combined = maximumBytes | overheadBytes;
+        long unit = (combined % (JvmFlags.GIB / 8) == 0) ? JvmFlags.GIB : (combined % JvmFlags.MIB == 0 ? JvmFlags.MIB : 1);
+        String suffix = unit == JvmFlags.GIB ? " GB" : unit == JvmFlags.MIB ? " MiB" : " B";
+        NumberFormat number = NumberFormat.getNumberInstance();
+        return String.format(format, number.format(maximumBytes / (double) unit) + suffix,
+            number.format(overheadBytes / (double) unit) + suffix,
+            number.format(estimatedGameBytes(maximumBytes, overheadBytes) / (double) unit) + suffix);
+    }
+
+    public String remainingDescription(long maximumBytes, long overheadBytes, Function<String, String> label) {
+        long remaining = remainingAfterAllocation(maximumBytes, overheadBytes);
+        return String.format(label.apply("ramRemaining"), available < 0 ? label.apply("ramUnknown") : ramAmount(remaining));
+    }
+
     private static String ramAmount(long bytes) {
         long magnitude = Math.abs(bytes);
         String sign = bytes < 0 ? "−" : "";
@@ -157,43 +164,19 @@ public final class SystemMemory {
         return sign + String.format("%.1f GB", magnitude / (double) JvmFlags.GIB);
     }
 
-    private static long estimatedGameBytes(long maximumBytes, long overheadBytes) {
-        return Math.min(Math.max(0, maximumBytes), Long.MAX_VALUE - overheadBytes) + overheadBytes;
-    }
-
-    public String allocationDescription(long maximumBytes, long overheadBytes) {
-        if (total <= 0 || available < 0) return "Allocation estimate unavailable";
-        long remaining = remainingAfterAllocation(maximumBytes, overheadBytes);
-        return String.format(
-            Locale.getDefault(),
-            "Estimate: %.1f GB in use · %.1f GB game max + %.1f GB overhead · %.1f GB %s",
-            (total - available) / 1073741824.0,
-            maximumBytes / 1073741824.0,
-            overheadBytes / 1073741824.0,
-            Math.abs(remaining) / 1073741824.0,
-            remaining < 0 ? "short" : "left");
-    }
-
-    public int allocationEndPercent(long maximumBytes, long overheadBytes) {
-        if (total <= 0 || available < 0) return 0;
-        return (int) Math
-            .round(100.0 * (total - available + Math.min(available, estimatedGameBytes(maximumBytes, overheadBytes))) / total);
-    }
-
-    public String allocationTooltip(long overheadBytes) {
-        return String.format(
-            Locale.getDefault(),
-            "Blue: memory already in use.\nAmber: selected maximum game memory plus %.1f GB estimated overhead."
-                + "\nRed: game memory plus overhead exceeds currently available RAM.\nGray: estimated memory left."
-                + "\n\nThe bar is capped at total RAM; any shortfall is shown below."
-                + "\nThis is an estimate, not a reservation.\nActual overhead can exceed this estimate; the maximum heap setting is unchanged.",
-            overheadBytes / 1073741824.0);
+    public String allocationTooltip(long overheadBytes, JvmFlags.EffectiveArguments effective, Function<String, String> label) {
+        String estimate = String.format(label.apply("ramEstimateTip"), ramAmount(overheadBytes));
+        if (effective == null) return estimate;
+        return estimate + "\n\n" + (effective.preTouchesHeap()
+            ? String.format(label.apply("ramPreTouchTip"), ramAmount(effective.initialBytes))
+            : label.apply("ramNoPreTouchTip"));
     }
 
     public int allocationWarningLevel(long maximumBytes, long overheadBytes) {
         long estimatedBytes = estimatedGameBytes(maximumBytes, overheadBytes);
-        if ((total > 0 && estimatedBytes > total) || (available >= 0 && estimatedBytes > available)) return 2;
-        if (available >= 0 && estimatedBytes > Math.max(0, available - 2L * 1024 * 1024 * 1024)) return 1;
+        if (available < 0) return 0;
+        if (estimatedBytes > available) return 2;
+        if (estimatedBytes > Math.max(0, available - 2 * JvmFlags.GIB)) return 1;
         return 0;
     }
 
@@ -221,9 +204,7 @@ public final class SystemMemory {
         int level = allocationWarningLevel(maximumBytes, overheadBytes);
         if (level == 0) return "";
         return (level == 2 ? "Warning: Maximum memory plus estimated overhead exceeds your usable system RAM."
-            : "Warning: Maximum memory plus estimated overhead leaves less than 2 GB of "
-                + (includesCache ? "available" : "usable")
-                + " RAM to spare.")
+            : "Warning: Less than 2 GB of RAM may remain if Minecraft uses its full heap.")
             + "\nThis may cause stuttering or leave too little memory for other apps.";
     }
 
@@ -232,24 +213,6 @@ public final class SystemMemory {
         String amount = minimumMiB % 1024 == 0 ? Integer.toString(minimumMiB / 1024)
             : String.format(Locale.getDefault(), "%.1f", minimumMiB / 1024.0);
         return "Modpack recommendation: at least " + amount + " GB maximum memory.";
-    }
-
-    public String description() {
-        if (total <= 0 || available < 0) return "System RAM reading unavailable";
-        return String.format(
-            Locale.getDefault(),
-            "System RAM: %.1f GB %s of %.1f GB %s",
-            available / 1073741824.0,
-            includesCache ? "available" : "usable",
-            total / 1073741824.0,
-            constrained ? "process limit" : "total");
-    }
-
-    public String tooltip() {
-        return "Current system memory use. Updates every two seconds."
-            + (constrained ? " Values respect the active Linux control-group memory limit."
-                : includesCache ? " Available memory includes reclaimable cache." : "")
-            + " Your selected game memory is not reserved yet.";
     }
 
     private static final class CgroupMemory {

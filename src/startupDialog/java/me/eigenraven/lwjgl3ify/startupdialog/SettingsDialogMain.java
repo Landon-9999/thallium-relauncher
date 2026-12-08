@@ -44,11 +44,12 @@ public final class SettingsDialogMain {
     private Spinner maximum;
     private Scale maximumSlider;
     private Label maximumValue;
-    private Label systemMemory;
-    private Canvas memoryMeter;
     private Label allocationEstimate;
+    private Label allocationRemaining;
+    private Label remainingBullet;
+    private Canvas memoryBar;
+    private long barRemainingBytes;
     private Label modpackRecommendation;
-    private long maximumAllocation;
     private int allocationWarningLevel;
     private String allocationWarningMessage = "";
     private SystemMemory memorySnapshot;
@@ -153,8 +154,8 @@ public final class SettingsDialogMain {
                 }
             });
             Composite memoryControls = new Composite(basic, SWT.NONE);
-            memoryControls.setLayout(layout(3, 0));
-            memoryControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
+            memoryControls.setLayout(layout(4, 0));
+            memoryControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             Label maximumLabel = textLabel(memoryControls, "Maximum memory", 1);
             maximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             maximumSlider = new Scale(memoryControls, SWT.HORIZONTAL);
@@ -162,46 +163,67 @@ public final class SettingsDialogMain {
             maximumSlider.setMaximum(64);
             maximumSlider.setIncrement(1);
             maximumSlider.setPageIncrement(2);
-            GridData sliderData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
+            GridData sliderData = new GridData(SWT.FILL, SWT.CENTER, true, false);
             sliderData.widthHint = 280;
             maximumSlider.setLayoutData(sliderData);
-            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. For an exact value, turn off recommended JVM flags and use Advanced tab.");
+            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. For an exact value, turn off recommended JVM flags and use the Advanced tab.");
             maximumValue = textLabel(memoryControls, "", 1);
             maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             maximumSlider.addListener(SWT.Selection, event -> {
                 maximum.setSelection(maximumSlider.getSelection() * 512);
                 settingsChanged();
             });
-            systemMemory = textLabel(basic, "", 3);
-            memoryMeter = new Canvas(basic, SWT.DOUBLE_BUFFERED);
-            GridData meterData = new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1);
-            meterData.heightHint = 16;
-            memoryMeter.setLayoutData(meterData);
-            org.eclipse.swt.graphics.Color usedColor = new org.eclipse.swt.graphics.Color(display, 59, 130, 246);
+            flag(memoryControls, "showMemoryBar", "showMemoryBar");
+            Button showBar = flags.get("showMemoryBar");
+            Group estimatePanel = new Group(basic, SWT.NONE);
+            estimatePanel.setText(label("ramHeading"));
+            GridLayout estimateLayout = layout(2, 10);
+            estimateLayout.horizontalSpacing = 6;
+            estimateLayout.verticalSpacing = 6;
+            estimatePanel.setLayout(estimateLayout);
+            estimatePanel.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             org.eclipse.swt.graphics.Color allocationColor = new org.eclipse.swt.graphics.Color(display, 245, 158, 11);
-            org.eclipse.swt.graphics.Color overallocatedColor = new org.eclipse.swt.graphics.Color(display, 239, 68, 68);
-            org.eclipse.swt.graphics.Color remainingColor = new org.eclipse.swt.graphics.Color(display, 148, 148, 148);
-            memoryMeter.addDisposeListener(event -> {
-                usedColor.dispose();
-                allocationColor.dispose();
-                overallocatedColor.dispose();
-                remainingColor.dispose();
-            });
-            memoryMeter.addPaintListener(event -> {
-                org.eclipse.swt.graphics.Rectangle area = memoryMeter.getClientArea();
-                event.gc.setBackground(display.getSystemColor(SWT.COLOR_WIDGET_BACKGROUND));
-                event.gc.fillRectangle(area);
-                if (memorySnapshot == null || memorySnapshot.total <= 0 || memorySnapshot.available < 0) return;
-                int used = area.width * memorySnapshot.usedPercent() / 100;
-                int allocated = area.width * memorySnapshot.allocationEndPercent(maximumAllocation, estimatedMemoryOverheadBytes) / 100;
+            org.eclipse.swt.graphics.Color remainingColor = display.getSystemColor(SWT.COLOR_DARK_GREEN);
+            memoryBullet(estimatePanel, allocationColor);
+            allocationEstimate = textLabel(estimatePanel, "", 1);
+            remainingBullet = memoryBullet(estimatePanel, remainingColor);
+            allocationRemaining = textLabel(estimatePanel, "", 1);
+            memoryBar = new Canvas(estimatePanel, SWT.DOUBLE_BUFFERED);
+            GridData barData = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+            barData.heightHint = 16;
+            barData.exclude = !showBar.getSelection();
+            memoryBar.setLayoutData(barData);
+            memoryBar.setVisible(showBar.getSelection());
+            String barLegend = label("memoryBarLegend");
+            memoryBar.setToolTipText(barLegend);
+            showBar.setToolTipText(barLegend);
+            org.eclipse.swt.graphics.Color usedColor = new org.eclipse.swt.graphics.Color(display, 59, 130, 246);
+            memoryBar.addPaintListener(event -> {
+                if (memorySnapshot == null || memorySnapshot.available < 0) {
+                    event.gc.drawText(label("ramUnknown"), 0, 0, true);
+                    return;
+                }
+                org.eclipse.swt.graphics.Rectangle area = memoryBar.getClientArea();
+                double scale = (double) area.width / memorySnapshot.total;
+                int used = area.width - (int) Math.round(scale * memorySnapshot.available);
+                int end = area.width - (int) Math.round(scale * Math.max(0L, barRemainingBytes));
                 event.gc.setBackground(usedColor);
                 event.gc.fillRectangle(0, 0, used, area.height);
-                event.gc.setBackground(memorySnapshot.remainingAfterAllocation(maximumAllocation, estimatedMemoryOverheadBytes) < 0 ? overallocatedColor : allocationColor);
-                event.gc.fillRectangle(used, 0, allocated - used, area.height);
-                event.gc.setBackground(remainingColor);
-                event.gc.fillRectangle(allocated, 0, area.width - allocated, area.height);
+                event.gc.setBackground(barRemainingBytes < 0 ? display.getSystemColor(SWT.COLOR_RED) : allocationColor);
+                event.gc.fillRectangle(used, 0, end - used, area.height);
+                event.gc.setBackground(display.getSystemColor(SWT.COLOR_DARK_GRAY));
+                event.gc.fillRectangle(end, 0, area.width - end, area.height);
             });
-            allocationEstimate = textLabel(basic, "", 3);
+            showBar.addListener(SWT.Selection, event -> {
+                barData.exclude = !showBar.getSelection();
+                memoryBar.setVisible(showBar.getSelection());
+                basic.layout(true, true);
+                updateBasicScroll();
+            });
+            estimatePanel.addDisposeListener(event -> {
+                usedColor.dispose();
+                allocationColor.dispose();
+            });
             modpackRecommendation = textLabel(basic, "", 3);
             modpackRecommendation.setVisible(false);
             ((GridData) modpackRecommendation.getLayoutData()).exclude = true;
@@ -806,7 +828,6 @@ public final class SettingsDialogMain {
     private void updateGuidance() {
         if (java != null) java.setToolTipText(selectedJavaPath().isEmpty() ? null : selectedJavaPath());
         if (guidance == null) return;
-        updateAllocationWarning();
         boolean automatic = recommended.getSelection();
         minimum.setEnabled(!automatic);
         maximum.setEnabled(!automatic);
@@ -821,12 +842,14 @@ public final class SettingsDialogMain {
         try {
             effective = effectiveArguments();
         } catch (IllegalArgumentException failure) {
+            updateAllocationWarning(null);
             settingsValid = false;
             showGuidance(2, "Invalid settings", failure.getMessage());
             updateActionButtons();
             updateBasicScroll();
             return;
         }
+        updateAllocationWarning(effective);
         settingsValid = true;
         String launchError = memorySnapshot == null ? "" : memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes);
         launchBlocked = !launchError.isEmpty();
@@ -881,30 +904,37 @@ public final class SettingsDialogMain {
         if (shell.isVisible()) shell.layout(true, true);
     }
 
+    private static Label memoryBullet(Composite parent, org.eclipse.swt.graphics.Color color) {
+        Label bullet = new Label(parent, SWT.NONE);
+        bullet.setText("●");
+        bullet.setForeground(color);
+        bullet.setLayoutData(new GridData(SWT.BEGINNING, SWT.BEGINNING, false, false));
+        return bullet;
+    }
+
     private void updateSystemMemory() {
         if (shell.isDisposed()) return;
-        SystemMemory memory = SystemMemory.read();
-        memorySnapshot = memory;
-        systemMemory.setText(memory.description());
-        systemMemory.setToolTipText(memory.tooltip());
-        memoryMeter.setEnabled(memory.total > 0 && memory.available >= 0);
-        memoryMeter.setToolTipText(memory.allocationTooltip(estimatedMemoryOverheadBytes));
-        allocationEstimate.setToolTipText(memory.allocationTooltip(estimatedMemoryOverheadBytes));
-        if (guidance == null) updateAllocationWarning();
-        else updateGuidance();
+        memorySnapshot = SystemMemory.read();
+        updateGuidance();
         shell.getDisplay().timerExec(2000, this::updateSystemMemory);
     }
 
-    private void updateAllocationWarning() {
-        if (memorySnapshot == null || warningBackground == null) return;
-        long maximumBytes = maximum.getSelection() * 1024L * 1024;
-        try {
-            maximumBytes = effectiveArguments().maximumBytes;
-        } catch (IllegalArgumentException ignored) {}
-        maximumAllocation = maximumBytes;
-        allocationEstimate.setText(memorySnapshot.allocationDescription(maximumBytes, estimatedMemoryOverheadBytes));
-        memoryMeter.redraw();
+    private void updateAllocationWarning(JvmFlags.EffectiveArguments effective) {
+        if (memorySnapshot == null) return;
+        long maximumBytes = effective == null ? maximum.getSelection() * 1024L * 1024 : effective.maximumBytes;
+        String tooltip = memorySnapshot.allocationTooltip(estimatedMemoryOverheadBytes, effective, this::label);
+        allocationEstimate.setToolTipText(tooltip);
+        allocationRemaining.setToolTipText(tooltip);
+        allocationEstimate.setText(memorySnapshot.allocationDescription(maximumBytes, estimatedMemoryOverheadBytes, label("ramEquation")));
+        allocationRemaining.setText(memorySnapshot.remainingDescription(maximumBytes, estimatedMemoryOverheadBytes, this::label));
+        barRemainingBytes = memorySnapshot.remainingAfterAllocation(maximumBytes, estimatedMemoryOverheadBytes);
+        if (memoryBar.getVisible()) memoryBar.redraw();
         allocationWarningLevel = memorySnapshot.allocationWarningLevel(maximumBytes, estimatedMemoryOverheadBytes);
+        boolean unknown = memorySnapshot.available < 0;
+        remainingBullet.setText(unknown ? "?" : allocationWarningLevel == 2 ? "✕" : allocationWarningLevel == 1 ? "⚠" : "✓");
+        int color = unknown ? SWT.COLOR_DARK_GRAY : allocationWarningLevel == 2 ? SWT.COLOR_RED
+            : allocationWarningLevel == 1 ? SWT.COLOR_DARK_YELLOW : SWT.COLOR_DARK_GREEN;
+        remainingBullet.setForeground(shell.getDisplay().getSystemColor(color));
         allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes, estimatedMemoryOverheadBytes).replace("Warning: ", "");
     }
 
