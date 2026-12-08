@@ -157,7 +157,7 @@ public final class SettingsDialogMain {
             Composite memoryControls = new Composite(basic, SWT.NONE);
             memoryControls.setLayout(layout(4, 0));
             memoryControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
-            Label maximumLabel = textLabel(memoryControls, "Maximum memory", 1);
+            Label maximumLabel = textLabel(memoryControls, "maximumMemory", 1);
             maximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             maximumSlider = new Scale(memoryControls, SWT.HORIZONTAL);
             maximumSlider.setMinimum(2);
@@ -167,7 +167,7 @@ public final class SettingsDialogMain {
             GridData sliderData = new GridData(SWT.FILL, SWT.CENTER, true, false);
             sliderData.widthHint = 280;
             maximumSlider.setLayoutData(sliderData);
-            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. For an exact value, turn off recommended JVM flags and use the Advanced tab.");
+            maximumSlider.setToolTipText(label("maximumSliderTip"));
             maximumValue = textLabel(memoryControls, "", 1);
             maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             maximumSlider.addListener(SWT.Selection, event -> setMaximumHeap(maximumSlider.getSelection() * 512));
@@ -228,15 +228,15 @@ public final class SettingsDialogMain {
             applyRecommendedMemory = button(basic, "packApplyMemory", this::applyPackTarget);
             applyRecommendedMemory.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
             recommended = new Button(shell, SWT.CHECK);
-            recommended.setText("Use recommended JVM flags");
+            recommended.setText(label("useRecommendedJvmFlags"));
             recommended.setSelection(Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags", "true")));
             recommended.setLayoutData(fill());
             flags.put("useRecommendedJvmFlags", recommended);
             recommended.addListener(SWT.Selection, event -> {
                 if (!recommended.getSelection()) {
                     MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
-                    warning.setText("Override recommended JVM flags");
-                    warning.setMessage("Manual JVM flags can prevent startup or reduce performance.\n\nUse your saved GC selection and custom options instead of the recommended JVM defaults?");
+                    warning.setText(label("overrideFlagsTitle"));
+                    warning.setMessage(label("overrideFlagsPrompt"));
                     if (StartupDialogMain.openMessageBox(warning) != SWT.YES) recommended.setSelection(true);
                 }
                 settingsChanged();
@@ -258,9 +258,9 @@ public final class SettingsDialogMain {
             heapLayout.verticalSpacing = 3;
             heapControls.setLayout(heapLayout);
             heapControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            String startingTip = "Initial Java heap in manual mode. Recommended mode uses the maximum heap size at startup.";
+            String startingTip = label("startingHeapTip");
             textLabel(heapControls, "minMemoryMB", 1).setToolTipText(startingTip);
-            String maximumTip = "The most memory Java can use for game objects. Minecraft also uses memory outside this limit.\nLeave room for your operating system and other apps.";
+            String maximumTip = label("maximumHeapTip");
             textLabel(heapControls, "maxMemoryMB", 1).setToolTipText(maximumTip);
             textLabel(heapControls, "garbageCollector", 1);
             minimum = memory(heapControls, "minMemoryMB");
@@ -272,7 +272,7 @@ public final class SettingsDialogMain {
             gc.setItems("G1GC", "ZGC", "Shenandoah", "GenerationalZGC", "GenerationalShenandoah", "Custom");
             gc.select(Math.max(0, gc.indexOf(values.getProperty("garbageCollector", "G1GC"))));
             gc.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            gc.setToolTipText("Turn off Use recommended JVM flags below the tabs to use this collector selection.");
+            gc.setToolTipText(label("collectorTip"));
             textLabel(advanced, "customOptions", 1);
             custom = new Text(advanced, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             GridData editorData = fill();
@@ -280,13 +280,10 @@ public final class SettingsDialogMain {
             editorData.widthHint = 300;
             custom.setLayoutData(editorData);
             custom.setText(values.getProperty("customOptions", ""));
-            custom.setToolTipText(
-                "Turn off Use recommended JVM flags below the tabs to use custom options. Saved custom options are ignored while recommended flags are enabled.\n"
-                    + "Deduplicate JVM options controls whether matching defaults and earlier custom options are replaced.\n"
-                    + "Drag the divider below this box to change its height.");
+            custom.setToolTipText(label("customOptionsTip"));
             Sash divider = new Sash(advanced, SWT.HORIZONTAL | SWT.SMOOTH);
             divider.setLayoutData(fill());
-            divider.setToolTipText("Drag to resize Custom options.");
+            divider.setToolTipText(label("resizeOptionsTip"));
             divider.addListener(SWT.Selection, event -> {
                 event.doit = false;
                 editorData.heightHint = Math.max(2 * custom.getLineHeight(), editorData.heightHint + event.y - divider.getBounds().y);
@@ -328,16 +325,11 @@ public final class SettingsDialogMain {
             flag(advancedFlags, "deduplicateJvmOptions", "deduplicateJvmOptions");
             Button deduplicate = flags.get("deduplicateJvmOptions");
             deduplicate.setSelection(Boolean.parseBoolean(values.getProperty("deduplicateJvmOptions", "true")));
-            deduplicate.setToolTipText(
-                "Replace earlier options with the same JVM setting. Turn off to preserve repeated CompileCommand options.\n"
-                    + "When off, conflicting garbage collectors and other incompatible options can prevent startup.");
+            deduplicate.setToolTipText(label("deduplicateTip"));
             deduplicate.addListener(SWT.Selection, event -> settingsChanged());
             flag(advancedFlags, "recordJfr", "recordJfr");
             Button recordJfr = flags.get("recordJfr");
-            recordJfr.setToolTipText(
-                "Record JVM profiling data automatically and save launch.jfr in the instance folder on normal exit.\n"
-                    + "Uses profile settings and maxsize=256M. Replaces the previous launch.jfr; forced termination may lose it.\n"
-                    + "Native memory tracking and compiler diagnostics still require custom JVM options.");
+            recordJfr.setToolTipText(label("recordJfrTip"));
             recordJfr.addListener(SWT.Selection, event -> settingsChanged());
             flag(advancedFlags, "forwardLogs", "forwardLogs");
             flag(advancedFlags, "showLogWindow", "showLogWindow");
@@ -848,7 +840,7 @@ public final class SettingsDialogMain {
             updatePackAction(false);
             updateAllocationWarning(null);
             settingsValid = false;
-            showGuidance(2, "Invalid settings", failure.getMessage());
+            showGuidance(2, label("invalidSettings"), failure.getMessage());
             updateActionButtons();
             updateBasicScroll();
             return;
@@ -856,7 +848,7 @@ public final class SettingsDialogMain {
         updateMaximumSlider(effective.maximumBytes);
         updateAllocationWarning(effective);
         settingsValid = true;
-        String launchError = memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes);
+        String launchError = memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes, this::label);
         launchBlocked = !launchError.isEmpty();
         boolean belowMinimum = SystemMemory.belowPackMinimum(effective.maximumBytes, packMinimumMiB);
         updatePackAction(belowMinimum);
@@ -864,8 +856,7 @@ public final class SettingsDialogMain {
         int warningLevel = allocationWarningLevel;
         if (!allocationWarningMessage.isEmpty()) warnings.add(allocationWarningMessage);
         if (effective.highHeapWarning()) {
-            warnings.add(
-                "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21-24 or Generational Shenandoah on Java 25+, or lower Maximum memory.");
+            warnings.add(label("highHeapGuidance"));
             warningLevel = Math.max(warningLevel, 1);
         }
         if (belowMinimum) {
@@ -873,12 +864,12 @@ public final class SettingsDialogMain {
             warningLevel = Math.max(warningLevel, 1);
         }
         if (launchBlocked) {
-            showGuidance(2, "Not enough RAM to launch", launchError);
+            showGuidance(2, label("insufficientRam"), launchError);
         } else if (!requestError.isEmpty()) {
-            showGuidance(2, "Could not apply settings", requestError);
+            showGuidance(2, label("applySettingsError"), requestError);
         } else if (!warnings.isEmpty()) {
             String message = warnings.size() == 1 ? warnings.get(0) : "• " + String.join("\n• ", warnings);
-            showGuidance(warningLevel, warnings.size() == 1 ? "Warning" : "Warnings", message);
+            showGuidance(warningLevel, label(warnings.size() == 1 ? "warningTitle" : "warningsTitle"), message);
         } else {
             hideGuidance();
         }
@@ -941,7 +932,7 @@ public final class SettingsDialogMain {
         int color = unknown ? SWT.COLOR_DARK_GRAY : allocationWarningLevel == 2 ? SWT.COLOR_RED
             : allocationWarningLevel == 1 ? SWT.COLOR_DARK_YELLOW : SWT.COLOR_DARK_GREEN;
         remainingBullet.setForeground(shell.getDisplay().getSystemColor(color));
-        allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes, estimatedMemoryOverheadBytes).replace("Warning: ", "");
+        allocationWarningMessage = memorySnapshot.allocationWarning(maximumBytes, estimatedMemoryOverheadBytes, this::label);
     }
 
     private void poll() {
@@ -1071,7 +1062,8 @@ public final class SettingsDialogMain {
         maximumSlider.setSelection((int) Math.max(maximumSlider.getMinimum(), Math.min(maximumSlider.getMaximum(), halfGigabytes)));
         boolean exactStep = maximumBytes % (512 * JvmFlags.MIB) == 0 && halfGigabytes >= maximumSlider.getMinimum()
             && halfGigabytes <= maximumSlider.getMaximum();
-        maximumValue.setText((exactStep ? "" : "Custom: ") + formatGigabytes(maximumBytes));
+        String amount = formatGigabytes(maximumBytes);
+        maximumValue.setText(exactStep ? amount : String.format(label("customMemory"), amount));
         maximumValue.getParent()
             .layout(true, true);
     }
@@ -1079,7 +1071,7 @@ public final class SettingsDialogMain {
     private static String formatGigabytes(long bytes) {
         long gib = 1024 * JvmFlags.MIB;
         if (bytes % gib == 0) return (bytes / gib) + " GB";
-        return String.format(Locale.ROOT, bytes % (gib / 2) == 0 ? "%.1f GB" : "%.2f GB", bytes / (double) gib);
+        return String.format(bytes % (gib / 2) == 0 ? "%.1f GB" : "%.2f GB", bytes / (double) gib);
     }
 
     private String pendingMessage(String action) {

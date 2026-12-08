@@ -82,11 +82,11 @@ public final class SystemMemory {
         return available - estimatedGameBytes(maximumBytes, overheadBytes);
     }
 
-    public String launchMemoryError(JvmFlags.EffectiveArguments effective, long overheadBytes) {
+    public String launchMemoryError(JvmFlags.EffectiveArguments effective, long overheadBytes,
+        Function<String, String> label) {
         if (WINDOWS || !preTouchExceedsAvailable(effective, overheadBytes)) return "";
         long needed = estimatedGameBytes(effective.initialBytes, overheadBytes);
-        return "The pre-touched starting heap plus estimated overhead needs " + ramAmount(needed)
-            + ", but only " + ramAmount(available) + " of RAM is available. Lower the starting heap or close other apps.";
+        return String.format(label.apply("ramPreTouchError"), ramAmount(needed), ramAmount(available));
     }
 
     private boolean preTouchExceedsAvailable(JvmFlags.EffectiveArguments effective, long overheadBytes) {
@@ -155,23 +155,20 @@ public final class SystemMemory {
         String warning = lowerMemory ? label.apply("windowsPreTouchWarning") : "";
         if (effective.highHeapWarning()) {
             if (!warning.isEmpty()) warning += "\n";
-            warning += "Maximum memory is above 8 GB without ZGC or Shenandoah.";
+            warning += label.apply("ramHighHeapWarning");
         }
         if (belowPackMinimum(effective.maximumBytes, minimumMiB)) {
             if (!warning.isEmpty()) warning += "\n";
-            warning += "Maximum memory is below the modpack minimum of " + heapAmount(minimumMiB)
-                + ". In Settings, apply the recommended " + heapAmount(recommendedTargetMiB(minimumMiB, recommendedMiB))
-                + " or adjust your heap in Advanced.";
+            warning += String.format(label.apply("ramBelowMinimumWarning"), heapAmount(minimumMiB),
+                heapAmount(recommendedTargetMiB(minimumMiB, recommendedMiB)));
         }
         return new LaunchReview(warning, lowerMemory);
     }
 
-    public String allocationWarning(long maximumBytes, long overheadBytes) {
+    public String allocationWarning(long maximumBytes, long overheadBytes, Function<String, String> label) {
         int level = allocationWarningLevel(maximumBytes, overheadBytes);
         if (level == 0) return "";
-        return (level == 2 ? "Warning: Maximum memory plus estimated overhead exceeds your usable system RAM."
-            : "Warning: Less than 2 GB of RAM may remain if Minecraft uses its full heap.")
-            + "\nThis may cause stuttering or leave too little memory for other apps.";
+        return label.apply(level == 2 ? "ramExceededWarning" : "ramLowWarning") + "\n" + label.apply("ramWarningImpact");
     }
 
     public static boolean belowPackMinimum(long maximumBytes, int minimumMiB) {
@@ -180,11 +177,6 @@ public final class SystemMemory {
 
     public static int recommendedTargetMiB(int minimumMiB, int recommendedMiB) {
         return Math.max(0, Math.max(minimumMiB, recommendedMiB));
-    }
-
-    public static String modpackRecommendation(int minimumMiB, int recommendedMiB) {
-        return modpackRecommendation(minimumMiB, recommendedMiB,
-            key -> key.equals("packMemoryMinimum") ? "Modpack minimum: %s." : "Modpack recommendation: %s.");
     }
 
     public static String modpackRecommendation(int minimumMiB, int recommendedMiB, Function<String, String> label) {

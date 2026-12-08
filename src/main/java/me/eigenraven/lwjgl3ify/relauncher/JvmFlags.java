@@ -301,7 +301,7 @@ public final class JvmFlags {
 
     private static long parseMemory(String option, String raw) {
         Matcher match = MEMORY_VALUE.matcher(raw);
-        if (!match.matches()) throw new IllegalArgumentException("Invalid heap option: " + option);
+        if (!match.matches()) throw new IllegalArgumentException("Invalid memory size: " + option);
         String suffix = match.group(2)
             .toLowerCase(Locale.ROOT);
         long unit = suffix.equals("t") ? 1024L * GIB
@@ -309,7 +309,7 @@ public final class JvmFlags {
         try {
             return Math.multiplyExact(Long.parseLong(match.group(1)), unit);
         } catch (ArithmeticException | NumberFormatException failure) {
-            throw new IllegalArgumentException("Invalid heap option: " + option, failure);
+            throw new IllegalArgumentException("Invalid memory size: " + option, failure);
         }
     }
 

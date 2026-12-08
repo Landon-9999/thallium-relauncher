@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.ResourceBundle;
 
 import net.minecraft.launchwrapper.Launch;
 
@@ -148,7 +149,7 @@ public class RelauncherConfig {
 
         JvmFlags.EffectiveArguments launchJvmArgs(SystemMemory memory) {
             JvmFlags.EffectiveArguments effective = effectiveJvmArguments();
-            String error = memory.launchMemoryError(effective, overheadBytes());
+            String error = memory.launchMemoryError(effective, overheadBytes(), RelauncherConfig::label);
             if (!error.isEmpty()) throw new IllegalArgumentException(error);
             return effective;
         }
@@ -161,7 +162,7 @@ public class RelauncherConfig {
                 Gamescope.executable(true);
             }
             return memory.launchConfirmation(effective, overheadBytes(), recommendedMinMemoryMB, recommendedMemoryMB,
-                key -> java.util.ResourceBundle.getBundle(TranslationsBundle.class.getName()).getString(key));
+                RelauncherConfig::label);
         }
 
         private long overheadBytes() {
@@ -172,6 +173,10 @@ public class RelauncherConfig {
     public static ConfigObject config = new ConfigObject();
     private static final Gson gson = new GsonBuilder().setPrettyPrinting()
         .create();
+
+    private static String label(String key) {
+        return ResourceBundle.getBundle(TranslationsBundle.class.getName()).getString(key);
+    }
 
     static Path gameDirectory() {
         return Launch.minecraftHome == null ? Paths.get(".") : Launch.minecraftHome.toPath();
