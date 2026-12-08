@@ -5,10 +5,12 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileVisitResult;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
@@ -24,6 +26,8 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
@@ -42,25 +46,64 @@ final class CorrettoInstallation {
 
     static Path findInstalled(Path destination, int version, Runnable checkCancelled) throws IOException {
         checkCancelled.run();
-        if (!Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) return null;
-        if (Files.isSymbolicLink(destination))
-            throw new IOException("Managed Java installation must not be a symbolic link.");
-        return validate(destination, version, checkCancelled);
+        if (!hasInstallationDirectory(destination)) return null;
+        try {
+            return validate(destination, version, checkCancelled);
+        } catch (IOException failure) {
+            checkCancelled.run();
+            return null;
+        }
+    }
+
+    private static boolean hasInstallationDirectory(Path destination) throws IOException {
+        try {
+            if (!Files.readAttributes(destination, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS).isDirectory())
+                throw new IOException("Managed Java installation must be a directory, not a file or link: "
+                    + destination);
+            return true;
+        } catch (NoSuchFileException missing) {
+            return false;
+        }
     }
 
     static Path install(Path archive, Path destination, int version, Runnable checkCancelled) throws IOException {
         checkCancelled.run();
-        Path staging = Files.createTempDirectory(destination.getParent(), ".extracting-");
+        Path workspace = Files.createTempDirectory(destination.getParent(), ".extracting-");
+        Path staging = workspace.resolve("new");
+        Path previous = workspace.resolve("previous");
         try {
+            Files.createDirectory(staging);
             extract(archive, staging, checkCancelled);
             Path executable = validate(staging, version, checkCancelled);
             Path relative = staging.relativize(executable);
             checkCancelled.run();
-            Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE);
-            return destination.resolve(relative)
-                .toRealPath();
+            boolean replacing = hasInstallationDirectory(destination);
+            if (replacing) Files.move(destination, previous, StandardCopyOption.ATOMIC_MOVE);
+            try {
+                Files.move(staging, destination, StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException failure) {
+                if (replacing) {
+                    try {
+                        Files.move(previous, destination, StandardCopyOption.ATOMIC_MOVE);
+                    } catch (IOException rollback) {
+                        failure.addSuppressed(rollback);
+                    }
+                }
+                throw failure;
+            }
+            if (replacing) {
+                try {
+                    deleteTree(previous);
+                } catch (IOException failure) {
+                    Logger.getLogger(CorrettoInstallation.class.getName())
+                        .log(Level.WARNING, "Java was repaired, but its previous installation remains at " + previous,
+                            failure);
+                }
+            }
+            return destination.resolve(relative);
         } finally {
             deleteTree(staging);
+            if (Files.notExists(previous, LinkOption.NOFOLLOW_LINKS)) Files.delete(workspace);
         }
     }
 
@@ -184,12 +227,12 @@ final class CorrettoInstallation {
                         .getFileName()
                         .toString()
                         .equals("bin")
-                    || !Files.isRegularFile(candidate)) continue;
+                    || !Files.isRegularFile(candidate, LinkOption.NOFOLLOW_LINKS)) continue;
                 if (executable != null) throw new IOException("Java archive contains multiple Java installations.");
-                executable = candidate.toRealPath();
-                if (!executable.startsWith(root.toRealPath()))
-                    throw new IOException("Java executable escapes its installation directory.");
+                executable = candidate;
             }
+        } catch (UncheckedIOException failure) {
+            throw failure.getCause();
         }
         if (executable == null) throw new IOException("The Java archive did not contain a Java executable.");
         Process process = new ProcessBuilder(executable.toString(), "-Xms16M", "-Xmx64M", "-version")

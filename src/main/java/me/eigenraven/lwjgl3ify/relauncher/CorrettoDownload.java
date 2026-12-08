@@ -8,6 +8,7 @@ import java.net.URI;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -76,19 +77,15 @@ public final class CorrettoDownload {
         try {
             byte[] checksum = readChecksum();
             String build = hex(checksum);
-            Path parent = UserStorage.javaRoot().resolve("corretto-" + version);
-            Path installed = CorrettoInstallation.findInstalled(parent.resolve(build), version, this::checkCancelled);
-            if (installed != null) return installed;
-
-            parent = Files.createDirectories(parent).toRealPath();
+            Path parent = createDirectories(UserStorage.javaRoot().resolve("corretto-" + version));
             Path destination = parent.resolve(build);
             Path lockPath = parent.resolve("." + build + ".lock");
             while (!ACTIVE_INSTALLS.add(lockPath)) waitForInstaller();
             try (FileChannel channel = FileChannel.open(lockPath, StandardOpenOption.CREATE,
                 StandardOpenOption.WRITE, LinkOption.NOFOLLOW_LINKS); FileLock lock = lockBuild(channel)) {
-                installed = CorrettoInstallation.findInstalled(destination, version, this::checkCancelled);
+                Path installed = CorrettoInstallation.findInstalled(destination, version, this::checkCancelled);
                 if (installed != null) return installed;
-                Path downloads = Files.createDirectories(UserStorage.cacheRoot().resolve("downloads/corretto"));
+                Path downloads = createDirectories(UserStorage.cacheRoot().resolve("downloads/corretto"));
                 Path archive = Files.createTempFile(downloads, ".corretto-", "-" + fileName);
                 try {
                     downloadArchive(archive, checksum, progress);
@@ -105,6 +102,21 @@ public final class CorrettoDownload {
             checkCancelled();
             throw failure;
         }
+    }
+
+    private static Path createDirectories(Path path) throws IOException {
+        Path directory = path.toAbsolutePath().normalize();
+        Path current = directory.getRoot();
+        for (Path component : directory) {
+            current = current.resolve(component);
+            if (Files.isDirectory(current, LinkOption.NOFOLLOW_LINKS)) continue;
+            try {
+                Files.createDirectory(current);
+            } catch (FileAlreadyExistsException failure) {
+                if (!Files.isDirectory(current, LinkOption.NOFOLLOW_LINKS)) throw failure;
+            }
+        }
+        return directory;
     }
 
     private FileLock lockBuild(FileChannel channel) throws IOException {
