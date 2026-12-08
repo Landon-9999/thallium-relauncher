@@ -91,25 +91,8 @@ public final class SwtSettingsBridge {
                                 response.setProperty("launch", "true");
                                 response.setProperty("close", "true");
                             }
-                        } else if ("refresh".equals(action) || "selectInstalledJava".equals(action)) {
-                            List<String> candidates = new ArrayList<>();
-                            for (int i = 0; i < Integer.parseInt(values.getProperty("java.count")); i++)
-                                candidates.add(values.getProperty("java." + i));
-                            String preferred = values.getProperty("java.selected");
-                            Path installed = null;
-                            if ("selectInstalledJava".equals(action)) {
-                                installed = JvmLocator
-                                    .resolveExecutable(Paths.get(values.getProperty("java.installed")));
-                                if (!JvmLocator.isSupportedJavaExecutable(installed))
-                                    throw new IllegalArgumentException(
-                                        "The installed Java executable could not be validated.");
-                                preferred = installed.toString();
-                                candidates.add(preferred);
-                            }
-                            List<Path> detected = JvmLocator.detectJavaInstalls(candidates);
-                            if (installed != null && !detected.contains(installed)) throw new IllegalArgumentException(
-                                "The installed Java executable was not found during refresh.");
-                            setInstalls(response, detected, preferred);
+                        } else if ("refresh".equals(action) || "selectJava".equals(action)) {
+                            refreshInstalls(values, response, translations);
                         } else {
                             RelauncherConfig.ConfigObject updated = settingsFromRequest(config, values);
                             if ("preview".equals(action)) {
@@ -201,6 +184,27 @@ public final class SwtSettingsBridge {
         response.setProperty("confirm", review.warning);
         if (review.lowerMemory) response.setProperty("lowerMemory", "true");
         return true;
+    }
+
+    static void refreshInstalls(Properties request, Properties response, ResourceBundle translations) throws IOException {
+        int count = Integer.parseInt(request.getProperty("java.count"));
+        List<String> candidates = new ArrayList<>(count + 1);
+        for (int i = 0; i < count; i++) candidates.add(request.getProperty("java." + i));
+        String preferred = request.getProperty("java.selected");
+        Path candidate = null;
+        if ("selectJava".equals(request.getProperty("action"))) {
+            try {
+                candidate = JvmLocator.resolveExecutable(Paths.get(request.getProperty("java.candidate")));
+            } catch (IOException failure) {
+                throw new IllegalArgumentException(translations.getString("javaSetupInvalid"), failure);
+            }
+            preferred = candidate.toString();
+            candidates.add(preferred);
+        }
+        List<Path> detected = JvmLocator.detectJavaInstalls(candidates);
+        if (candidate != null && !detected.contains(candidate))
+            throw new IllegalArgumentException(translations.getString("javaSetupInvalid"));
+        setInstalls(response, detected, preferred);
     }
 
     static RelauncherConfig.ConfigObject settingsFromRequest(RelauncherConfig.ConfigObject saved, Properties values)

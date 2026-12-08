@@ -139,14 +139,7 @@ public final class SettingsDialogMain {
                 picker.setText(label("javaExecutable"));
                 StartupDialogMain.requestForeground(picker.getParent());
                 String path = picker.open();
-                if (path != null) {
-                    if (!javaPaths.contains(path)) {
-                        javaPaths.add(path);
-                        java.add(Path.of(path).getFileName().toString());
-                    }
-                    java.select(javaPaths.indexOf(path));
-                    request("refresh");
-                }
+                if (path != null) selectJava(path);
             });
             new MenuItem(javaMenu, SWT.SEPARATOR);
             for (int version : new int[] { 21, 25, 27 }) {
@@ -707,9 +700,7 @@ public final class SettingsDialogMain {
             ((GridData) unknownProgress.getLayoutData()).exclude = false;
             dialog.layout(true, true);
             awaitingRefresh = true;
-            values.setProperty("java.installed", installed.toString());
-            request("selectInstalledJava");
-            values.remove("java.installed");
+            selectJava(installed.toString());
             if (!pending) {
                 awaitingRefresh = false;
                 complete(new IllegalStateException(requestError.isEmpty() ? "Unable to refresh Java installations." : requestError));
@@ -801,6 +792,12 @@ public final class SettingsDialogMain {
             if (!display.readAndDispatch()) display.sleep();
         }
         return accepted[0];
+    }
+
+    private void selectJava(String path) {
+        values.setProperty("java.candidate", path);
+        request("selectJava");
+        values.remove("java.candidate");
     }
 
     private void request(String action) {
@@ -957,6 +954,8 @@ public final class SettingsDialogMain {
                 if (installation != null && installation.awaitingRefresh) {
                     installation.refreshed(result);
                     if (shell.isDisposed()) return;
+                } else if (result.containsKey("error") && "selectJava".equals(values.getProperty("action"))) {
+                    downloadMessage(SWT.ICON_WARNING, label("addJava"), result.getProperty("error"));
                 } else if (!result.containsKey("error") && result.containsKey("java.count")) {
                     updateInstalls(result);
                 }
@@ -1030,6 +1029,7 @@ public final class SettingsDialogMain {
     private void updateActionButtons() {
         boolean available = !pending;
         boolean ready = available && settingsValid && java != null && java.getSelectionIndex() >= 0;
+        if (java != null) java.setEnabled(available);
         if (manageJava != null) manageJava.setEnabled(available);
         if (preview != null) preview.setEnabled(ready);
         if (save != null) save.setEnabled(ready);
@@ -1083,7 +1083,7 @@ public final class SettingsDialogMain {
     }
 
     private String pendingMessage(String action) {
-        if ("refresh".equals(action) || "selectInstalledJava".equals(action)) return "Refreshing Java installations...";
+        if ("refresh".equals(action) || "selectJava".equals(action)) return "Refreshing Java installations...";
         if ("preview".equals(action)) return "Preparing Java options...";
         if ("save".equals(action)) return "Saving settings...";
         if ("run".equals(action)) return "Starting Minecraft...";
