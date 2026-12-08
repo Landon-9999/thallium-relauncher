@@ -9,6 +9,8 @@ import net.minecraft.launchwrapper.Launch;
 
 public final class LoaderEnvironment {
 
+    static final String FERMIUM_REGISTRY_API = "fermiumbooter/FermiumRegistryAPI.class";
+
     private static Boolean mixinBooter;
     private static Boolean fermiumBooter;
     private static Boolean modDiscoverer;
@@ -21,7 +23,7 @@ public final class LoaderEnvironment {
     }
 
     public static boolean hasFermiumBooter() {
-        if (fermiumBooter == null) fermiumBooter = hasPlugin("fermiumbooter/FermiumPlugin.class");
+        if (fermiumBooter == null) fermiumBooter = hasPlugin(FERMIUM_REGISTRY_API);
         return fermiumBooter;
     }
 

@@ -29,7 +29,7 @@ public final class MixinLibraries {
                 if (source.isDirectory()) continue;
                 try (ZipFile zip = new ZipFile(source)) {
                     if (zip.getEntry("zone/rong/mixinbooter/MixinBooterPlugin.class") != null) mixinBooter = source;
-                    if (zip.getEntry("fermiumbooter/FermiumPlugin.class") != null) fermiumBooter = source;
+                    if (zip.getEntry(LoaderEnvironment.FERMIUM_REGISTRY_API) != null) fermiumBooter = source;
                 }
             }
             // MixinBooter's engine implements its native extension APIs. Never shadow it with the fallback engine.

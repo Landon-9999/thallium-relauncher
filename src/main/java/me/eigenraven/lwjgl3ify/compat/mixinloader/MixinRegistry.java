@@ -15,6 +15,22 @@ public final class MixinRegistry {
 
     private MixinRegistry() {}
 
+    public static void enqueueMixin(String... configs) {
+        enqueueMixin(false, configs);
+    }
+
+    public static void enqueueMixin(String config) {
+        enqueueMixin(false, config);
+    }
+
+    public static void enqueueMixin(String config, boolean enabled) {
+        enqueueMixin(false, config, enabled);
+    }
+
+    public static void enqueueMixin(String config, Supplier<Boolean> enabled) {
+        enqueueMixin(false, config, enabled);
+    }
+
     public static void enqueueMixin(boolean late, String... configs) {
         for (String config : configs) enqueueMixin(late, config);
     }
