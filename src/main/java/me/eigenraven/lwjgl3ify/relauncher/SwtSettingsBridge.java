@@ -86,7 +86,9 @@ public final class SwtSettingsBridge {
                     Properties response = new Properties();
                     try {
                         String action = values.getProperty("action");
-                        if ("launchSaved".equals(action)) {
+                        if ("launchSaved".equals(action) && config.belowPackMinimum()) {
+                            response.setProperty("reviewSettings", "true");
+                        } else if ("launchSaved".equals(action)) {
                             if (!needsConfirmation(config, values, response)) {
                                 result = true;
                                 response.setProperty("launch", "true");

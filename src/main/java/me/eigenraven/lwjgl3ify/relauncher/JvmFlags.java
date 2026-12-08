@@ -166,19 +166,49 @@ public final class JvmFlags {
     public static String[] parseOptions(String input) {
         List<String> tokens = new ArrayList<>();
         StringBuilder token = new StringBuilder();
+        for (int start = skipWhitespace(input, 0); start < input.length();) {
+            int end = readOption(input, start, token);
+            tokens.add(token.toString());
+            start = skipWhitespace(input, end);
+        }
+        return tokens.toArray(new String[0]);
+    }
+
+    public static String withoutMaximumHeapOptions(String input) {
+        StringBuilder token = new StringBuilder();
+        StringBuilder kept = null;
+        int lastEnd = 0;
+        boolean keepTrailingWhitespace = false;
+        for (int start = skipWhitespace(input, 0); start < input.length();) {
+            int end = readOption(input, start, token);
+            keepTrailingWhitespace = !isMaximumHeap(token.toString().trim());
+            if (!keepTrailingWhitespace) {
+                if (kept == null) kept = new StringBuilder(input.length()).append(input, 0, lastEnd);
+            } else if (kept != null) {
+                kept.append(input, kept.length() == 0 ? start : lastEnd, end);
+            }
+            lastEnd = end;
+            start = skipWhitespace(input, end);
+        }
+        if (kept == null) return input;
+        if (keepTrailingWhitespace) kept.append(input, lastEnd, input.length());
+        return kept.toString();
+    }
+
+    private static int skipWhitespace(String input, int i) {
+        while (i < input.length() && Character.isWhitespace(input.charAt(i))) i++;
+        return i;
+    }
+
+    private static int readOption(String input, int start, StringBuilder token) {
+        token.setLength(0);
         boolean quoted = false;
-        boolean started = false;
-        for (int i = 0; i < input.length(); i++) {
+        int i = start;
+        for (; i < input.length(); i++) {
             char c = input.charAt(i);
-            if (!quoted && Character.isWhitespace(c)) {
-                if (started) {
-                    tokens.add(token.toString());
-                    token.setLength(0);
-                    started = false;
-                }
-            } else if (c == '"') {
+            if (!quoted && Character.isWhitespace(c)) break;
+            if (c == '"') {
                 quoted = !quoted;
-                started = true;
             } else if (c == '\\' && i + 1 < input.length()) {
                 char next = input.charAt(i + 1);
                 if (next == '"' || next == '\\' || Character.isWhitespace(next)) {
@@ -187,15 +217,12 @@ public final class JvmFlags {
                 } else {
                     token.append(c);
                 }
-                started = true;
             } else {
                 token.append(c);
-                started = true;
             }
         }
         if (quoted) throw new IllegalArgumentException("Custom JVM options contain an unmatched quote.");
-        if (started) tokens.add(token.toString());
-        return tokens.toArray(new String[0]);
+        return i;
     }
 
     public static String collectorName(List<String> flags, int major) {
@@ -290,14 +317,16 @@ public final class JvmFlags {
         return flag.matches("-XX:[+-]Use\\w+GC");
     }
 
+    private static boolean isMaximumHeap(String flag) {
+        return flag.startsWith("-Xmx") || flag.startsWith("-XX:MaxHeapSize=");
+    }
+
     private static boolean isHeap(String flag) {
-        return flag.startsWith("-Xmx") || flag.startsWith("-Xms")
-            || flag.startsWith("-XX:MaxHeapSize=")
-            || flag.startsWith("-XX:InitialHeapSize=");
+        return isMaximumHeap(flag) || flag.startsWith("-Xms") || flag.startsWith("-XX:InitialHeapSize=");
     }
 
     private static String key(String flag) {
-        if (flag.startsWith("-Xmx") || flag.startsWith("-XX:MaxHeapSize=")) return "heap.maximum";
+        if (isMaximumHeap(flag)) return "heap.maximum";
         if (flag.startsWith("-Xms") || flag.startsWith("-XX:InitialHeapSize=")) return "heap.initial";
         if (!flag.startsWith("-XX:")) return null;
         String key = flag.substring(4);

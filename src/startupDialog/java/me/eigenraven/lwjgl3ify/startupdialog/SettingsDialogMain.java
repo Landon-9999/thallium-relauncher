@@ -31,6 +31,9 @@ public final class SettingsDialogMain {
     private final Path directory;
     private final Properties values;
     private final long estimatedMemoryOverheadBytes;
+    private final int packMinimumMiB;
+    private final int packTargetMiB;
+    private final String packMemorySummary;
     private final Map<String, Button> flags = new LinkedHashMap<>();
     private Shell shell;
     private org.eclipse.swt.custom.ScrolledComposite basicScroll;
@@ -50,6 +53,7 @@ public final class SettingsDialogMain {
     private Canvas memoryBar;
     private long barRemainingBytes;
     private Label modpackRecommendation;
+    private Button applyRecommendedMemory;
     private int allocationWarningLevel;
     private String allocationWarningMessage = "";
     private SystemMemory memorySnapshot;
@@ -80,6 +84,10 @@ public final class SettingsDialogMain {
         values = read(directory.resolve("initial"));
         skipWelcomeAfterFirstSuccessfulLaunch = Boolean.parseBoolean(values.getProperty("skipWelcomeAfterFirstSuccessfulLaunch"));
         estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "1024"))) * 1024L * 1024;
+        packMinimumMiB = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
+        int recommendedMiB = Integer.parseInt(values.getProperty("recommendedMemoryMB", "0"));
+        packTargetMiB = SystemMemory.recommendedTargetMiB(packMinimumMiB, recommendedMiB);
+        packMemorySummary = SystemMemory.modpackRecommendation(packMinimumMiB, recommendedMiB, this::label);
     }
 
     public static void main(String[] args) {
@@ -169,10 +177,7 @@ public final class SettingsDialogMain {
             maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. For an exact value, turn off recommended JVM flags and use the Advanced tab.");
             maximumValue = textLabel(memoryControls, "", 1);
             maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            maximumSlider.addListener(SWT.Selection, event -> {
-                maximum.setSelection(maximumSlider.getSelection() * 512);
-                settingsChanged();
-            });
+            maximumSlider.addListener(SWT.Selection, event -> setMaximumHeap(maximumSlider.getSelection() * 512));
             flag(memoryControls, "showMemoryBar", "showMemoryBar");
             Button showBar = flags.get("showMemoryBar");
             Group estimatePanel = new Group(basic, SWT.NONE);
@@ -225,8 +230,10 @@ public final class SettingsDialogMain {
                 allocationColor.dispose();
             });
             modpackRecommendation = textLabel(basic, "", 3);
-            modpackRecommendation.setVisible(false);
-            ((GridData) modpackRecommendation.getLayoutData()).exclude = true;
+            modpackRecommendation.setVisible(!packMemorySummary.isEmpty());
+            ((GridData) modpackRecommendation.getLayoutData()).exclude = packMemorySummary.isEmpty();
+            applyRecommendedMemory = button(basic, "packApplyMemory", this::applyPackTarget);
+            applyRecommendedMemory.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
             recommended = new Button(shell, SWT.CHECK);
             recommended.setText("Use recommended JVM flags");
             recommended.setSelection(Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags", "true")));
@@ -494,6 +501,9 @@ public final class SettingsDialogMain {
                     window.getDisplay().timerExec(100, this::receive);
                 } else if (result.containsKey("error")) {
                     setStatus(result.getProperty("error"), false);
+                } else if (result.containsKey("reviewSettings")) {
+                    openSettings = true;
+                    window.dispose();
                 } else if (result.containsKey("confirm")) {
                     if (confirmLaunch(window, result)) send("launchSaved", result.getProperty("confirm"));
                     else if (result.containsKey("lowerMemory")) {
@@ -833,15 +843,12 @@ public final class SettingsDialogMain {
         maximum.setEnabled(!automatic);
         gc.setEnabled(!automatic);
         custom.setEnabled(!automatic);
-        int recommendedMinimum = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
-        modpackRecommendation.setText(SystemMemory.modpackRecommendation(recommendedMinimum));
-        modpackRecommendation.setVisible(recommendedMinimum > 0);
-        ((GridData) modpackRecommendation.getLayoutData()).exclude = recommendedMinimum <= 0;
-        updateMaximumSlider();
         JvmFlags.EffectiveArguments effective;
         try {
             effective = effectiveArguments();
         } catch (IllegalArgumentException failure) {
+            updateMaximumSlider(maximum.getSelection() * JvmFlags.MIB);
+            updatePackAction(false);
             updateAllocationWarning(null);
             settingsValid = false;
             showGuidance(2, "Invalid settings", failure.getMessage());
@@ -849,11 +856,13 @@ public final class SettingsDialogMain {
             updateBasicScroll();
             return;
         }
+        updateMaximumSlider(effective.maximumBytes);
         updateAllocationWarning(effective);
         settingsValid = true;
-        String launchError = memorySnapshot == null ? "" : memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes);
+        String launchError = memorySnapshot.launchMemoryError(effective, estimatedMemoryOverheadBytes);
         launchBlocked = !launchError.isEmpty();
-        boolean belowRecommendation = recommendedMinimum > 0 && effective.maximumMiB() < recommendedMinimum;
+        boolean belowMinimum = SystemMemory.belowPackMinimum(effective.maximumBytes, packMinimumMiB);
+        updatePackAction(belowMinimum);
         List<String> warnings = new ArrayList<>();
         int warningLevel = allocationWarningLevel;
         if (!allocationWarningMessage.isEmpty()) warnings.add(allocationWarningMessage);
@@ -862,8 +871,8 @@ public final class SettingsDialogMain {
                 "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21-24 or Generational Shenandoah on Java 25+, or lower Maximum memory.");
             warningLevel = Math.max(warningLevel, 1);
         }
-        if (belowRecommendation) {
-            warnings.add("Maximum memory is below this modpack's recommendation.");
+        if (belowMinimum) {
+            warnings.add(label("packBelowMinimum"));
             warningLevel = Math.max(warningLevel, 1);
         }
         if (launchBlocked) {
@@ -1027,21 +1036,50 @@ public final class SettingsDialogMain {
         if (run != null) run.setEnabled(ready && !launchBlocked);
     }
 
-    private void updateMaximumSlider() {
-        int maximumMiB = maximum.getSelection();
-        int halfGigabytes = (int) Math.round(maximumMiB / 512.0);
-        maximumSlider.setSelection(Math.max(maximumSlider.getMinimum(), Math.min(maximumSlider.getMaximum(), halfGigabytes)));
-        boolean exactStep = maximumMiB % 512 == 0 && halfGigabytes >= maximumSlider.getMinimum()
+    private void updatePackAction(boolean belowMinimum) {
+        String reason = belowMinimum ? packTargetUnavailableReason() : "";
+        modpackRecommendation.setText(reason.isEmpty() ? packMemorySummary : packMemorySummary + "\n" + reason);
+        applyRecommendedMemory.setVisible(belowMinimum);
+        ((GridData) applyRecommendedMemory.getLayoutData()).exclude = !belowMinimum;
+        applyRecommendedMemory.setEnabled(belowMinimum && reason.isEmpty());
+    }
+
+    private String packTargetUnavailableReason() {
+        if (memorySnapshot.available < 0) return label("packTargetUnknownRam");
+        return memorySnapshot.remainingAfterAllocation(packTargetMiB * JvmFlags.MIB, estimatedMemoryOverheadBytes) < 0
+            ? label("packTargetUnavailable") : "";
+    }
+
+    private void applyPackTarget() {
+        memorySnapshot = SystemMemory.read();
+        if (packTargetUnavailableReason().isEmpty()) setMaximumHeap(packTargetMiB);
+        else updateGuidance();
+    }
+
+    private void setMaximumHeap(int maximumMiB) {
+        if (!recommended.getSelection() && settingsValid) {
+            String options = custom.getText();
+            String updated = JvmFlags.withoutMaximumHeapOptions(options);
+            if (!updated.equals(options)) custom.setText(updated);
+        }
+        maximum.setSelection(maximumMiB);
+        settingsChanged();
+    }
+
+    private void updateMaximumSlider(long maximumBytes) {
+        long halfGigabytes = Math.round(maximumBytes / (512.0 * JvmFlags.MIB));
+        maximumSlider.setSelection((int) Math.max(maximumSlider.getMinimum(), Math.min(maximumSlider.getMaximum(), halfGigabytes)));
+        boolean exactStep = maximumBytes % (512 * JvmFlags.MIB) == 0 && halfGigabytes >= maximumSlider.getMinimum()
             && halfGigabytes <= maximumSlider.getMaximum();
-        maximumValue.setText((exactStep ? "" : "Custom: ") + formatGigabytes(maximumMiB));
+        maximumValue.setText((exactStep ? "" : "Custom: ") + formatGigabytes(maximumBytes));
         maximumValue.getParent()
             .layout(true, true);
     }
 
-    private static String formatGigabytes(int mebibytes) {
-        if (mebibytes % 1024 == 0) return (mebibytes / 1024) + " GB";
-        if (mebibytes % 512 == 0) return String.format(Locale.ROOT, "%.1f GB", mebibytes / 1024.0);
-        return String.format(Locale.ROOT, "%.2f GB", mebibytes / 1024.0);
+    private static String formatGigabytes(long bytes) {
+        long gib = 1024 * JvmFlags.MIB;
+        if (bytes % gib == 0) return (bytes / gib) + " GB";
+        return String.format(Locale.ROOT, bytes % (gib / 2) == 0 ? "%.1f GB" : "%.2f GB", bytes / (double) gib);
     }
 
     private String pendingMessage(String action) {

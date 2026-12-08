@@ -66,6 +66,12 @@ public class TranslationsBundle extends ListResourceBundle {
     static final String KEY_RAM_ESTIMATE_TIP = "ramEstimateTip";
     static final String KEY_RAM_PRE_TOUCH_TIP = "ramPreTouchTip";
     static final String KEY_RAM_NO_PRE_TOUCH_TIP = "ramNoPreTouchTip";
+    static final String KEY_PACK_MEMORY_MINIMUM = "packMemoryMinimum";
+    static final String KEY_PACK_MEMORY_RECOMMENDATION = "packMemoryRecommendation";
+    static final String KEY_PACK_APPLY_MEMORY = "packApplyMemory";
+    static final String KEY_PACK_BELOW_MINIMUM = "packBelowMinimum";
+    static final String KEY_PACK_TARGET_UNAVAILABLE = "packTargetUnavailable";
+    static final String KEY_PACK_TARGET_UNKNOWN_RAM = "packTargetUnknownRam";
     public static final String KEY_GARBAGE_COLLECTOR = "garbageCollector";
     public static final String KEY_CUSTOM_OPTIONS = "customOptions";
     public static final String KEY_SKIP_IN_FUTURE = "skipInFuture";
@@ -144,6 +150,12 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_RAM_ESTIMATE_TIP, "This estimate adds %s to the maximum heap for RAM used outside the heap. Actual overhead varies with your mods and what the game is doing.\nWith pre-touch off or a maximum heap above 10 GB, low RAM is only a warning. Otherwise, if the starting heap plus overhead exceeds available RAM, Windows asks before launching; other systems block launch." },
             { KEY_RAM_PRE_TOUCH_TIP, "Java touches the %s starting heap at launch." },
             { KEY_RAM_NO_PRE_TOUCH_TIP, "Without pre-touch, Java need not use the whole heap at startup." },
+            { KEY_PACK_MEMORY_MINIMUM, "Modpack minimum: %s." },
+            { KEY_PACK_MEMORY_RECOMMENDATION, "Modpack recommendation: %s." },
+            { KEY_PACK_APPLY_MEMORY, "Apply recommended memory" },
+            { KEY_PACK_BELOW_MINIMUM, "Maximum memory is below the modpack minimum." },
+            { KEY_PACK_TARGET_UNAVAILABLE, "Available RAM is too low for the recommended heap plus estimated overhead." },
+            { KEY_PACK_TARGET_UNKNOWN_RAM, "Available RAM is unknown. Choose the heap size manually." },
             { KEY_GARBAGE_COLLECTOR, "Garbage collector" },
             { KEY_CUSTOM_OPTIONS, "Custom options" },
             { KEY_SKIP_IN_FUTURE, "Skip Welcome and Settings on future launches" },

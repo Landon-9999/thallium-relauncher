@@ -190,12 +190,19 @@ public final class SystemMemory {
         }
     }
 
-    LaunchReview launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes, Function<String, String> label) {
+    LaunchReview launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes, int minimumMiB,
+        int recommendedMiB, Function<String, String> label) {
         boolean lowerMemory = WINDOWS && preTouchExceedsAvailable(effective, overheadBytes);
         String warning = lowerMemory ? label.apply("windowsPreTouchWarning") : "";
         if (effective.highHeapWarning()) {
             if (!warning.isEmpty()) warning += "\n";
             warning += "Maximum memory is above 8 GB without ZGC or Shenandoah.";
+        }
+        if (belowPackMinimum(effective.maximumBytes, minimumMiB)) {
+            if (!warning.isEmpty()) warning += "\n";
+            warning += "Maximum memory is below the modpack minimum of " + heapAmount(minimumMiB)
+                + ". In Settings, apply the recommended " + heapAmount(recommendedTargetMiB(minimumMiB, recommendedMiB))
+                + " or adjust your heap in Advanced.";
         }
         return new LaunchReview(warning, lowerMemory);
     }
@@ -208,11 +215,29 @@ public final class SystemMemory {
             + "\nThis may cause stuttering or leave too little memory for other apps.";
     }
 
-    public static String modpackRecommendation(int minimumMiB) {
-        if (minimumMiB <= 0) return "";
-        String amount = minimumMiB % 1024 == 0 ? Integer.toString(minimumMiB / 1024)
-            : String.format(Locale.getDefault(), "%.1f", minimumMiB / 1024.0);
-        return "Modpack recommendation: at least " + amount + " GB maximum memory.";
+    public static boolean belowPackMinimum(long maximumBytes, int minimumMiB) {
+        return minimumMiB > 0 && maximumBytes < minimumMiB * JvmFlags.MIB;
+    }
+
+    public static int recommendedTargetMiB(int minimumMiB, int recommendedMiB) {
+        return Math.max(0, Math.max(minimumMiB, recommendedMiB));
+    }
+
+    public static String modpackRecommendation(int minimumMiB, int recommendedMiB) {
+        return modpackRecommendation(minimumMiB, recommendedMiB,
+            key -> key.equals("packMemoryMinimum") ? "Modpack minimum: %s." : "Modpack recommendation: %s.");
+    }
+
+    public static String modpackRecommendation(int minimumMiB, int recommendedMiB, Function<String, String> label) {
+        int target = recommendedTargetMiB(minimumMiB, recommendedMiB);
+        if (target == 0) return "";
+        String recommendation = String.format(label.apply("packMemoryRecommendation"), heapAmount(target));
+        return minimumMiB > 0 ? String.format(label.apply("packMemoryMinimum"), heapAmount(minimumMiB)) + "\n" + recommendation
+            : recommendation;
+    }
+
+    private static String heapAmount(int mib) {
+        return mib % 1024 == 0 ? mib / 1024 + " GB" : NumberFormat.getIntegerInstance().format(mib) + " MiB";
     }
 
     private static final class CgroupMemory {
