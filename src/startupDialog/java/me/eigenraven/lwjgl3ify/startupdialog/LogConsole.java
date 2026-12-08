@@ -263,12 +263,13 @@ public final class LogConsole {
                 log.setText("");
                 find.changed(removed);
             });
-            Button stop = button(options, "Stop game", () -> {
+            Button stop = ConsoleIcons.button(options, ConsoleIcons.STOP, "Stop game", () -> {
                 MessageBox confirm = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
                 confirm.setText("Stop Minecraft?");
                 confirm.setMessage("Request normal Minecraft shutdown?");
                 if (StartupDialogMain.openMessageBox(confirm) == SWT.YES) stopGame.run();
             });
+            stop.setText("Stop game");
             stop.setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
             shell.addListener(SWT.Dispose, event -> {
                 if (ownedFont[0] != null) ownedFont[0].dispose();
@@ -437,13 +438,6 @@ public final class LogConsole {
         row.setLayout(layout);
         row.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         return row;
-    }
-
-    private static Button button(Composite parent, String text, Runnable action) {
-        Button button = new Button(parent, SWT.PUSH);
-        button.setText(text);
-        button.addListener(SWT.Selection, event -> action.run());
-        return button;
     }
 
     private static boolean copyToClipboard(Display display, String contents) {

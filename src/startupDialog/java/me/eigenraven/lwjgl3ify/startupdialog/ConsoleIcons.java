@@ -18,7 +18,8 @@ enum ConsoleIcons {
     FOLDER(new int[] { 2, 14, 2, 4, 7, 4, 9, 6, 15, 6, 15, 8 }, new int[] { 2, 14, 5, 8, 17, 8, 14, 14, 2, 14 }),
     CLEAR(new int[] { 3, 5, 15, 5 }, new int[] { 7, 3, 11, 3 }, new int[] { 5, 7, 6, 15, 12, 15, 13, 7 }),
     PREVIOUS(new int[] { 4, 11, 9, 6, 14, 11 }),
-    NEXT(new int[] { 4, 7, 9, 12, 14, 7 });
+    NEXT(new int[] { 4, 7, 9, 12, 14, 7 }),
+    STOP;
 
     private static final int SIZE = 18;
     private final int[][] strokes;
@@ -55,7 +56,7 @@ enum ConsoleIcons {
     }
 
     private Image image(Button button) {
-        RGB foreground = button.getForeground().getRGB();
+        RGB foreground = this == STOP ? new RGB(216, 52, 52) : button.getForeground().getRGB();
         ImageDataProvider provider = zoom -> render(Math.max(1, Math.round(SIZE * zoom / 100f)), foreground);
         return new Image(button.getDisplay(), provider);
     }
@@ -66,6 +67,15 @@ enum ConsoleIcons {
         image.alphaData = new byte[size * size];
         int ink = palette.getPixel(foreground);
         double scale = (double) size / SIZE;
+        if (this == STOP) {
+            int inset = (int) Math.round(3 * scale);
+            for (int y = inset; y < size - inset; y++) {
+                for (int x = inset; x < size - inset; x++) {
+                    image.setPixel(x, y, ink);
+                    image.setAlpha(x, y, 255);
+                }
+            }
+        }
         for (int[] stroke : strokes) {
             for (int i = 2; i < stroke.length; i += 2) {
                 segment(image, ink, 0.85 * scale, stroke[i - 2] * scale, stroke[i - 1] * scale,
