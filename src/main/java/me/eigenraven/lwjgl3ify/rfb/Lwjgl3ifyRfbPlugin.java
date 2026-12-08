@@ -24,7 +24,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
     public void onConstruction(@NotNull PluginContext ctx) {
         java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory()
             .toFile();
-        if (!ServerMain.isServer) {
+        boolean server = ServerMain.isServerLaunch((java.util.List<?>) Launch.blackboard.get("TweakClasses"));
+        if (!server) {
             Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.startupdialog.");
             Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.client.ClientShutdown");
             me.eigenraven.lwjgl3ify.client.ClientShutdown.install();
@@ -49,7 +50,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             String message = "Mod compatibility warnings:\n - " + String.join("\n - ", warnings);
             org.apache.logging.log4j.LogManager.getLogger("Thallium Relauncher/Compatibility")
                 .warn(message);
-            if (!ServerMain.isServer) {
+            if (!server) {
                 signalConsole("warning");
                 me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.pause();
                 if (!me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog.show(gameDirectory, message)) {
@@ -70,7 +71,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
 
         // TODO: Look into why these get loaded with LWJGL3ify
         // Unload classes which shouldn't be loaded on serverside
-        if (ServerMain.isServer) {
+        if (server) {
             Launch.classLoader.addClassLoaderExclusion("landmaster.plustic.api.Toggle$Gui");
         }
     }

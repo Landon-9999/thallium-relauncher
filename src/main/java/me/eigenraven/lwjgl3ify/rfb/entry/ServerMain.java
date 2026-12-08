@@ -8,7 +8,11 @@ import java.lang.reflect.Method;
  */
 public class ServerMain {
 
-    public static boolean isServer = false;
+    private static final String SERVER_TWEAKER = "net.minecraftforge.fml.common.launcher.FMLServerTweaker";
+
+    public static boolean isServerLaunch(java.util.List<?> tweakClasses) {
+        return tweakClasses.contains(SERVER_TWEAKER);
+    }
 
     public static void main(String[] args) {
         new ServerMain().run(args);
@@ -17,7 +21,6 @@ public class ServerMain {
     private ServerMain() {}
 
     private void run(String[] args) {
-        isServer = true;
         Class<?> launchwrapper = null;
         try {
             launchwrapper = Class
@@ -35,7 +38,7 @@ public class ServerMain {
             Method main = launchwrapper.getMethod("main", String[].class);
             String[] allArgs = new String[args.length + 2];
             allArgs[0] = "--tweakClass";
-            allArgs[1] = "net.minecraftforge.fml.common.launcher.FMLServerTweaker";
+            allArgs[1] = SERVER_TWEAKER;
             System.arraycopy(args, 0, allArgs, 2, args.length);
             main.invoke(null, (Object) allArgs);
         } catch (Exception e) {
