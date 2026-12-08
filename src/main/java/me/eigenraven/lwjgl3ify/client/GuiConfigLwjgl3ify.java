@@ -1,67 +1,81 @@
 package me.eigenraven.lwjgl3ify.client;
 
-import net.minecraft.client.Minecraft;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.ConfigElement;
+import net.minecraftforge.common.config.Property;
+import net.minecraftforge.fml.client.config.DummyConfigElement.DummyCategoryElement;
 import net.minecraftforge.fml.client.config.GuiConfig;
-
-import org.lwjglx.input.Mouse;
-
-import com.google.common.collect.Lists;
+import net.minecraftforge.fml.client.config.GuiMessageDialog;
+import net.minecraftforge.fml.client.config.IConfigElement;
 
 import me.eigenraven.lwjgl3ify.core.Config;
 
-@SuppressWarnings("unused")
 public class GuiConfigLwjgl3ify extends GuiConfig {
+    private final LaunchMenu launch;
+    private final ConsoleMenu console;
 
     public GuiConfigLwjgl3ify(GuiScreen parent) {
-        super(
-            parent,
-            Lists.newArrayList(
-                new ConfigElement(Config.config.getCategory(Config.CATEGORY_WINDOW)),
-                new ConfigElement(Config.config.getCategory(Config.CATEGORY_INPUT)),
-                new ConfigElement(Config.config.getCategory(Config.CATEGORY_GLCONTEXT))),
-            "lwjgl3ify",
-            "config",
-            false,
-            false,
-            "Thallium Relauncher");
+        this(parent, Config.config.getConfigFile().toPath().toAbsolutePath().getParent());
+    }
+
+    private GuiConfigLwjgl3ify(GuiScreen parent, Path configDir) {
+        this(parent, LaunchMenu.load(configDir), ConsoleMenu.load(configDir));
+    }
+
+    private GuiConfigLwjgl3ify(GuiScreen parent, LaunchMenu launch, ConsoleMenu console) {
+        super(parent, elements(launch, console), "lwjgl3ify", "config", false, false, "Thallium Relauncher");
+        this.launch = launch;
+        this.console = console;
+    }
+
+    private static List<IConfigElement> elements(LaunchMenu launch, ConsoleMenu console) {
+        List<IConfigElement> startup = new ArrayList<>();
+        launch.addTo(startup);
+        console.addTo(startup);
+        return Arrays.asList(
+            category(Config.CATEGORY_WINDOW),
+            category(Config.CATEGORY_INPUT),
+            category(Config.CATEGORY_OPENALCONTEXT),
+            category(Config.CATEGORY_CORE),
+            new DummyCategoryElement("advanced", "lwjgl3ify.config.advanced", Arrays.asList(
+                category(Config.CATEGORY_GLCONTEXT), category(Config.CATEGORY_MIXIN), category(Config.CATEGORY_DEBUG))),
+            new DummyCategoryElement("startup", "lwjgl3ify.config.startup", startup));
+    }
+
+    private static IConfigElement category(String name) {
+        ConfigCategory category = Config.config.getCategory(name);
+        category.setLanguageKey("lwjgl3ify.config." + name);
+        for (Property property : category.values()) {
+            String key = property.getName();
+            property.setLanguageKey("lwjgl3ify.config." + key);
+            boolean restart = name.equals(Config.CATEGORY_MIXIN) || name.equals(Config.CATEGORY_GLCONTEXT)
+                || name.equals(Config.CATEGORY_OPENALCONTEXT) || key.equals("registerOpenGLLogger")
+                || (name.equals(Config.CATEGORY_WINDOW) && !key.equals("borderless") && !key.equals("borderlessWindowsCompatibility"));
+            property.setRequiresMcRestart(restart).setRequiresWorldRestart(false);
+        }
+        return new ConfigElement(category);
     }
 
     @Override
     protected void actionPerformed(GuiButton button) {
         super.actionPerformed(button);
-    }
-
-    @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-        super.drawScreen(mouseX, mouseY, partialTicks);
-
-        if (Config.config.hasChanged()) {
-            Config.config.save();
-            Config.reloadConfigObject();
-        }
-
-        // Draw scroll test widget
-        int ypos = 32 + (int) (16.0 * Mouse.totalScrollAmount);
-        Minecraft.getMinecraft()
-            .getTextureManager()
-            .bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
-        TextureAtlasSprite wool = Minecraft.getMinecraft()
-            .getTextureMapBlocks()
-            .getAtlasSprite("minecraft:blocks/wool");
-        for (int i = 0; i < 8; i++) {
-            while (ypos > height - 64) {
-                ypos -= (height - 64);
+        if (button.id == 2000) {
+            try {
+                launch.saveChanges();
+                console.saveChanges();
+            } catch (IOException failure) {
+                mc.displayGuiScreen(new GuiMessageDialog(this, "lwjgl3ify.config.saveFailed",
+                    new TextComponentString(failure.getMessage()), "gui.back"));
             }
-            while (ypos < 32) {
-                ypos += (height - 64);
-            }
-            this.drawTexturedModalRect(16, ypos, wool, 16, 16);
-            ypos += 16;
         }
     }
 }

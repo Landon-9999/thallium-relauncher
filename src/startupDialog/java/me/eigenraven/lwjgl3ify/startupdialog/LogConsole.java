@@ -44,6 +44,8 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.program.Program;
 import org.eclipse.swt.widgets.*;
 
+import me.eigenraven.lwjgl3ify.relauncher.ConsolePreferences;
+
 public final class LogConsole {
 
     private static final long STARTUP_GATE_TIMEOUT_SECONDS = 15;
@@ -158,25 +160,27 @@ public final class LogConsole {
             log.addLineStyleListener(event -> styleLine(event, palette, stderrRanges));
 
             Composite options = row(shell, 5);
-            ConsolePreferences preferences = new ConsolePreferences();
             Label fontLabel = new Label(options, SWT.NONE);
             fontLabel.setText("Font size");
             Spinner fontSize = new Spinner(options, SWT.BORDER);
-            fontSize.setMinimum(8);
-            fontSize.setMaximum(32);
+            fontSize.setMinimum(ConsolePreferences.MIN_FONT_SIZE);
+            fontSize.setMaximum(ConsolePreferences.MAX_FONT_SIZE);
             FontData[] fontData = log.getFont().getFontData();
-            int initialFontSize = preferences.fontSize(fontData.length == 0 ? 10 : fontData[0].getHeight());
+            ConsolePreferences preferences = new ConsolePreferences(
+                Path.of("config"),
+                fontData.length == 0 ? ConsolePreferences.DEFAULT_FONT_SIZE : fontData[0].getHeight());
+            int initialFontSize = preferences.fontSize();
             fontSize.setSelection(initialFontSize);
             Font[] ownedFont = { monospaceFont(display, initialFontSize) };
             log.setFont(ownedFont[0]);
             fontSize.setToolTipText("Log text size");
             Button follow = new Button(options, SWT.CHECK);
             follow.setText("Follow log");
-            follow.setSelection(preferences.checked("follow"));
+            follow.setSelection(preferences.follow());
             follow.setToolTipText("Scroll to new output when not searching");
             Button wrap = new Button(options, SWT.CHECK);
             wrap.setText("Wrap lines");
-            wrap.setSelection(preferences.checked("wrap"));
+            wrap.setSelection(preferences.wrap());
             log.setWordWrap(wrap.getSelection());
             Runnable savePreferences = () -> {
                 try {

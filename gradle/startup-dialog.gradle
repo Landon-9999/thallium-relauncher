@@ -21,6 +21,7 @@ dependencies.add('startupDialogCompileOnly', "org.eclipse.platform:org.eclipse.s
 tasks.named('compileStartupDialogJava', JavaCompile) {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/JvmFlags.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SystemMemory.java'
+    source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/ConsolePreferences.java'
     source fileTree('src/main/java') { include 'me/eigenraven/lwjgl3ify/relauncher/TranslationsBundle*.java' }
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoDownload.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/CorrettoInstallation.java'

@@ -110,8 +110,6 @@ public class Mouse {
 
     static double fractionalWheelPosition = 0.0;
     static double lastWheelDirection = 0.0;
-    // Used for our config screen for ease of access
-    public static double totalScrollAmount = 0.0;
 
     public static void addWheelEvent(double delta) {
         if (Config.INPUT_INVERT_WHEEL) {
@@ -132,7 +130,6 @@ public class Mouse {
 
         final int lastWheel = (int) Math.round(fractionalWheelPosition);
         fractionalWheelPosition += delta;
-        totalScrollAmount += delta;
         final int newWheel = (int) Math.round(fractionalWheelPosition);
         if (newWheel != lastWheel) {
             lastxEvents[queue.getNextPos()] = lastEventX;

@@ -221,7 +221,7 @@ public class RelauncherConfig {
         return stored != null && stored.has(key) && !stored.get(key).isJsonNull();
     }
 
-    static void migrate(JsonObject stored, ConfigObject loaded) {
+    public static void migrate(JsonObject stored, ConfigObject loaded) {
         if (!hasValue(stored, "useRecommendedJvmFlags") && (hasValue(stored, "minMemoryMB")
             || hasValue(stored, "maxMemoryMB") || hasValue(stored, "garbageCollector")
             || hasValue(stored, "customOptions"))) {

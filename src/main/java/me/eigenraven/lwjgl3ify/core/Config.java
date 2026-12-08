@@ -83,127 +83,127 @@ public class Config {
         MIXIN_STBI_TEXTURE_LOADING = config.getBoolean(
             "stbiTextureLoading",
             CATEGORY_MIXIN,
-            MIXIN_STBI_TEXTURE_LOADING,
+            false,
             "Use the faster stb_image-based texture loader. Disabled regardless of config if VintageFix is loaded");
         MIXIN_STBI_TEXTURE_STITCHING = config.getBoolean(
             "stbiTextureStitching",
             CATEGORY_MIXIN,
-            MIXIN_STBI_TEXTURE_STITCHING,
+            false,
             "Use the much faster stb_rectpack-based texture stitcher. Disabled regardless of config if VintageFix is loaded");
 
         DEBUG_PRINT_KEY_EVENTS = config.getBoolean(
             "printKeyEvents",
             CATEGORY_DEBUG,
-            DEBUG_PRINT_KEY_EVENTS,
+            false,
             "Print keyboard-related events to the log");
         DEBUG_PRINT_MOUSE_EVENTS = config.getBoolean(
             "printMouseEvents",
             CATEGORY_DEBUG,
-            DEBUG_PRINT_MOUSE_EVENTS,
+            false,
             "Print mouse-related events to the log");
         DEBUG_REGISTER_OPENGL_LOGGER = config.getBoolean(
             "registerOpenGLLogger",
             CATEGORY_DEBUG,
-            DEBUG_REGISTER_OPENGL_LOGGER,
+            false,
             "Register an OpenGL debug handler that can log OpenGL errors and performance warnings");
 
         SHOW_JAVA_VERSION = config
-            .getBoolean("showJavaVersion", CATEGORY_CORE, SHOW_JAVA_VERSION, "Show java version in the debug hud");
+            .getBoolean("showJavaVersion", CATEGORY_CORE, true, "Show java version in the debug hud");
         SHOW_LWJGL_VERSION = config
-            .getBoolean("showLwjglVersion", CATEGORY_CORE, SHOW_LWJGL_VERSION, "Show lwjgl version in the debug hud");
+            .getBoolean("showLwjglVersion", CATEGORY_CORE, true, "Show lwjgl version in the debug hud");
 
         WINDOW_START_MAXIMIZED = config
-            .getBoolean("maximized", CATEGORY_WINDOW, WINDOW_START_MAXIMIZED, "Start maximized?");
-        WINDOW_START_FOCUSED = config.getBoolean("focused", CATEGORY_WINDOW, WINDOW_START_FOCUSED, "Start focused?");
+            .getBoolean("maximized", CATEGORY_WINDOW, false, "Start maximized?");
+        WINDOW_START_FOCUSED = config.getBoolean("focused", CATEGORY_WINDOW, true, "Start focused?");
         WINDOW_START_ICONIFIED = config
-            .getBoolean("iconified", CATEGORY_WINDOW, WINDOW_START_ICONIFIED, "Start iconified?");
-        WINDOW_CENTERED = config.getBoolean("centered", CATEGORY_WINDOW, WINDOW_CENTERED, "Start centered?");
+            .getBoolean("iconified", CATEGORY_WINDOW, false, "Start iconified?");
+        WINDOW_CENTERED = config.getBoolean("centered", CATEGORY_WINDOW, true, "Start centered?");
         WINDOW_BORDERLESS_REPLACES_FULLSCREEN = config.getBoolean(
             "borderless",
             CATEGORY_WINDOW,
-            WINDOW_BORDERLESS_REPLACES_FULLSCREEN,
+            true,
             "Should exclusive fullscreen mode replaced with borderless fullscreen mode");
         WINDOW_BORDERLESS_WINDOWS_COMPATIBILITY = config.getBoolean(
             "borderlessWindowsCompatibility",
             CATEGORY_WINDOW,
-            WINDOW_BORDERLESS_WINDOWS_COMPATIBILITY,
+            true,
             "Windows-only - should borderless window have height increased by 1 to solve flickering on un-focusing");
         WINDOW_DECORATED = config.getBoolean(
             "decorated",
             CATEGORY_WINDOW,
-            WINDOW_DECORATED,
+            true,
             "Should the window have decorations (titlebar, border, close button)");
         X11_CLASS_NAME = config.getString(
             "x11ClassName",
             CATEGORY_WINDOW,
-            X11_CLASS_NAME,
+            "minecraft",
             "Linux-only - change the X11 class name, which is used by your window manager to identify the running application");
         COCOA_FRAME_NAME = config.getString(
             "cocoaFrameName",
             CATEGORY_WINDOW,
-            COCOA_FRAME_NAME,
+            "minecraft",
             "OSX-only - identifier used to save and restore the window position and size");
         WAYLAND_APP_ID = config.getString(
             "waylandAppId",
             CATEGORY_WINDOW,
-            WAYLAND_APP_ID,
+            "minecraft",
             "Linux-only - change the Wayland app id, which is used by your window manager to identify the running application");
 
         INPUT_INVERT_WHEEL = config
-            .getBoolean("invertScrollWheel", CATEGORY_INPUT, INPUT_INVERT_WHEEL, "Invert scrolling direction");
+            .getBoolean("invertScrollWheel", CATEGORY_INPUT, false, "Invert scrolling direction");
         INPUT_INVERT_X_WHEEL = config.getBoolean(
             "invertHorizontalScroll",
             CATEGORY_INPUT,
-            INPUT_INVERT_X_WHEEL,
+            false,
             "Invert horizontal scrolling direction (respects invertScrollWheel)");
         INPUT_SCROLL_SPEED = (double) config.getFloat(
             "scrollSpeedMultiplier",
             CATEGORY_INPUT,
-            (float) INPUT_SCROLL_SPEED,
+            1.0f,
             +0.05f,
             +20.0f,
             "Scrolling speed multiplier");
         INPUT_CTRL_ALT_TEXT = config.getBoolean(
             "ctrlAltText",
             CATEGORY_INPUT,
-            INPUT_CTRL_ALT_TEXT,
+            false,
             "Allow text character input when Ctrl+Left Alt are pressed (disables special escape code handling for this combination of keys)");
         INPUT_ALTGR_ESCAPE_CODES = config.getBoolean(
             "altGrEscapeCodes",
             CATEGORY_INPUT,
-            INPUT_ALTGR_ESCAPE_CODES,
+            false,
             "Allows AltGr use in Ctrl+key special key combinations (disables text character input handling when AltGr is pressed)");
         INPUT_RAW_MOUSE = config
-            .getBoolean("rawMouseInput", CATEGORY_INPUT, INPUT_RAW_MOUSE, "Use raw (unaccelerated) mouse input");
+            .getBoolean("rawMouseInput", CATEGORY_INPUT, false, "Use raw (unaccelerated) mouse input");
         FORCE_DISCRETE_SCROLLING = config.getBoolean(
             "forceDiscreteScrolling",
             CATEGORY_INPUT,
-            FORCE_DISCRETE_SCROLLING,
+            false,
             "Treat each scroll event as one wheel step. May make high-resolution wheels and touchpads too sensitive.");
 
         OPENGL_DEBUG_CONTEXT = config.getBoolean(
             "debugContext",
             CATEGORY_GLCONTEXT,
-            OPENGL_DEBUG_CONTEXT,
+            false,
             "Enable KHR_debug in the OpenGL context for advanced debugging capabilities");
         OPENGL_SRGB_CONTEXT = config.getBoolean(
             "srgb",
             CATEGORY_GLCONTEXT,
-            OPENGL_SRGB_CONTEXT,
+            false,
             "Make the framebuffer use the sRGB color space");
         OPENGL_DOUBLEBUFFER = config.getBoolean(
             "doubleBuffer",
             CATEGORY_GLCONTEXT,
-            OPENGL_DOUBLEBUFFER,
+            true,
             "Make the framebuffer double-buffered (will cause visual artifacts if disabled)");
         OPENGL_CONTEXT_NO_ERROR = config.getBoolean(
             "noError",
             CATEGORY_GLCONTEXT,
-            OPENGL_CONTEXT_NO_ERROR,
+            false,
             "Enable GL_KHR_no_error to use faster driver code, but which can cause memory corruption in case of OpenGL errors");
 
         OPENAL_ENABLE_HRTF = config
-            .getBoolean("enableHRTF", CATEGORY_OPENALCONTEXT, OPENAL_ENABLE_HRTF, "Enable HRTF sound support");
+            .getBoolean("enableHRTF", CATEGORY_OPENALCONTEXT, false, "Enable HRTF sound support");
     }
 
     public static Set<String> getExtensibleEnums() {
