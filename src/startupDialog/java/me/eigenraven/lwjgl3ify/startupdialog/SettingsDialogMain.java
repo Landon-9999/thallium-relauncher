@@ -103,8 +103,11 @@ public final class SettingsDialogMain {
             shell.setText(label("settingsHeader"));
             shell.setLayout(layout(1, 24));
             TabFolder tabs = new TabFolder(shell, SWT.NONE);
-            tabs.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true));
-            Composite basic = scrollingTab(tabs, "tabBasic", 3);
+            GridData tabArea = new GridData(SWT.FILL, SWT.FILL, true, true);
+            tabs.setLayoutData(tabArea);
+            Composite basic = tab(tabs, "tabBasic", 3, SWT.V_SCROLL);
+            basicContent = basic;
+            basicScroll = (org.eclipse.swt.custom.ScrolledComposite) basic.getParent();
             textLabel(basic, "javaExecutable", 3);
             Composite javaControls = new Composite(basic, SWT.NONE);
             javaControls.setLayout(layout(2, 0));
@@ -215,7 +218,7 @@ public final class SettingsDialogMain {
                 }
                 settingsChanged();
             });
-            Composite window = tab(tabs, "Window presentation", 1);
+            Composite window = tab(tabs, "Window presentation", 1, SWT.V_SCROLL | SWT.H_SCROLL);
             flag(window, "window.maximized", "Start maximized");
             flag(window, "window.focused", "Focus the game window on startup");
             flag(window, "window.iconified", "Start minimized");
@@ -224,63 +227,52 @@ public final class SettingsDialogMain {
             flag(window, "window.borderless", "Use borderless fullscreen instead of exclusive fullscreen");
             if ("win32".equals(SWT.getPlatform()))
                 flag(window, "window.borderlessWindowsCompatibility", "Add one pixel to borderless fullscreen height to prevent flicker");
-            Composite advanced = tab(tabs, "tabAdvanced", 1);
-            Composite startingMemory = new Composite(advanced, SWT.NONE);
-            startingMemory.setLayout(layout(4, 0));
-            startingMemory.setLayoutData(fill());
-            String startingTip = "Initial Java heap in manual mode. Recommended mode uses the maximum heap size at startup.\n1024 MiB = 1 GiB.";
-            Label startingLabel = textLabel(startingMemory, "Starting memory (MiB)", 1);
-            startingLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            startingLabel.setToolTipText(startingTip);
-            minimum = memory(startingMemory, "minMemoryMB");
-            GridData minimumData = (GridData) minimum.getLayoutData();
-            minimumData.widthHint = 110;
-            minimumData.grabExcessHorizontalSpace = false;
-            minimumData.horizontalSpan = 1;
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux"))
+                gamescopeSettings = new GamescopeSettings(tabs, values);
+            Composite advanced = tab(tabs, "tabAdvanced", 1, SWT.V_SCROLL | SWT.H_SCROLL);
+            Composite heapControls = new Composite(advanced, SWT.NONE);
+            GridLayout heapLayout = layout(3, 0);
+            heapLayout.verticalSpacing = 3;
+            heapControls.setLayout(heapLayout);
+            heapControls.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            String startingTip = "Initial Java heap in manual mode. Recommended mode uses the maximum heap size at startup.";
+            textLabel(heapControls, "minMemoryMB", 1).setToolTipText(startingTip);
+            String maximumTip = "The most memory Java can use for game objects. Minecraft also uses memory outside this limit.\nLeave room for your operating system and other apps.";
+            textLabel(heapControls, "maxMemoryMB", 1).setToolTipText(maximumTip);
+            textLabel(heapControls, "garbageCollector", 1);
+            minimum = memory(heapControls, "minMemoryMB");
             minimum.setToolTipText(startingTip);
-            String maximumTip = "The most memory Java can use for game objects. Minecraft also uses memory outside this limit.\nLeave room for your operating system and other apps. 1024 MiB = 1 GiB.";
-            Label advancedMaximumLabel = textLabel(startingMemory, "Maximum memory (MiB)", 1);
-            advancedMaximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            advancedMaximumLabel.setToolTipText(maximumTip);
-            maximum = memory(startingMemory, "maxMemoryMB");
-            GridData maximumData = (GridData) maximum.getLayoutData();
-            maximumData.widthHint = 110;
-            maximumData.grabExcessHorizontalSpace = false;
-            maximumData.horizontalSpan = 1;
+            maximum = memory(heapControls, "maxMemoryMB");
             maximum.setToolTipText(maximumTip);
             updateSystemMemory();
-            Composite collectorRow = new Composite(advanced, SWT.NONE);
-            collectorRow.setLayout(layout(2, 0));
-            collectorRow.setLayoutData(fill());
-            Label collectorLabel = textLabel(collectorRow, "Manual garbage collector", 1);
-            collectorLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            gc = new Combo(collectorRow, SWT.READ_ONLY);
+            gc = new Combo(heapControls, SWT.READ_ONLY);
             gc.setItems("G1GC", "ZGC", "Shenandoah", "GenerationalZGC", "GenerationalShenandoah", "Custom");
             gc.select(Math.max(0, gc.indexOf(values.getProperty("garbageCollector", "G1GC"))));
-            GridData collectorData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
-            collectorData.widthHint = 220;
-            gc.setLayoutData(collectorData);
+            gc.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             gc.setToolTipText("Turn off Use recommended JVM flags below the tabs to use this collector selection.");
             textLabel(advanced, "customOptions", 1);
-            org.eclipse.swt.custom.SashForm optionsSplit = new org.eclipse.swt.custom.SashForm(advanced, SWT.VERTICAL | SWT.SMOOTH);
-            GridData optionsData = new GridData(SWT.FILL, SWT.FILL, true, true);
-            optionsData.heightHint = 380;
-            optionsSplit.setLayoutData(optionsData);
-            optionsSplit.setSashWidth(8);
-            optionsSplit.setToolTipText("Drag the divider below Custom options to resize the box.");
-            custom = new Text(optionsSplit, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
+            custom = new Text(advanced, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
+            GridData editorData = fill();
+            editorData.heightHint = 6 * custom.getLineHeight();
+            editorData.widthHint = 300;
+            custom.setLayoutData(editorData);
             custom.setText(values.getProperty("customOptions", ""));
             custom.setToolTipText(
                 "Turn off Use recommended JVM flags below the tabs to use custom options. Saved custom options are ignored while recommended flags are enabled.\n"
                     + "Deduplicate JVM options controls whether matching defaults and earlier custom options are replaced.\n"
                     + "Drag the divider below this box to change its height.");
-            org.eclipse.swt.custom.ScrolledComposite optionsScroll = new org.eclipse.swt.custom.ScrolledComposite(optionsSplit, SWT.V_SCROLL);
-            optionsScroll.setExpandHorizontal(true);
-            optionsScroll.setExpandVertical(true);
-            Composite advancedFlags = new Composite(optionsScroll, SWT.NONE);
+            Sash divider = new Sash(advanced, SWT.HORIZONTAL | SWT.SMOOTH);
+            divider.setLayoutData(fill());
+            divider.setToolTipText("Drag to resize Custom options.");
+            divider.addListener(SWT.Selection, event -> {
+                event.doit = false;
+                editorData.heightHint = Math.max(2 * custom.getLineHeight(), editorData.heightHint + event.y - divider.getBounds().y);
+                updateTabScroll((org.eclipse.swt.custom.ScrolledComposite) advanced.getParent(), advanced);
+                advanced.layout(true, true);
+            });
+            Composite advancedFlags = new Composite(advanced, SWT.NONE);
             advancedFlags.setLayout(layout(2, 0));
-            optionsScroll.setContent(advancedFlags);
-            optionsSplit.setWeights(60, 40);
+            advancedFlags.setLayoutData(fill());
             warningBackground = new org.eclipse.swt.graphics.Color(display, 255, 243, 214);
             warningForeground = new org.eclipse.swt.graphics.Color(display, 91, 57, 0);
             criticalBackground = new org.eclipse.swt.graphics.Color(display, 255, 229, 229);
@@ -334,9 +326,6 @@ public final class SettingsDialogMain {
             flag(advancedFlags, "fmlDebugAts", "fmlDebugAT");
             flag(advancedFlags, "rfbDumpClasses", "rfbDumpClasses");
             flag(advancedFlags, "rfbDumpPerTransformer", "rfbDumpClassesPerTransformer");
-            optionsScroll.setMinSize(advancedFlags.computeSize(SWT.DEFAULT, SWT.DEFAULT));
-            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux"))
-                gamescopeSettings = new GamescopeSettings(tabs, values);
             Composite footerOptions = new Composite(shell, SWT.NONE);
             footerOptions.setLayout(layout(2, 0));
             footerOptions.setLayoutData(fill());
@@ -372,11 +361,16 @@ public final class SettingsDialogMain {
             run.setLayoutData(runData);
             shell.setDefaultButton(run);
             updateGuidance();
-            updateBasicScroll();
             org.eclipse.swt.graphics.Rectangle workArea = shell.getMonitor().getClientArea();
-            int preferredHeight = shell.computeSize(760, SWT.DEFAULT).y;
-            shell.setSize(Math.min(760, workArea.width), Math.min(preferredHeight, workArea.height - 48));
-            shell.setMinimumSize(Math.min(640, workArea.width), Math.min(520, workArea.height));
+            tabArea.widthHint = basic.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
+            int width = Math.min(workArea.width, Math.min(760, shell.computeSize(SWT.DEFAULT, SWT.DEFAULT).x));
+            int maxHeight = workArea.height - 48;
+            shell.setSize(width, maxHeight);
+            shell.layout(true, true);
+            int height = Math.min(maxHeight, shell.getSize().y - basicScroll.getClientArea().height
+                + basic.computeSize(basicScroll.getClientArea().width, SWT.DEFAULT).y);
+            shell.setSize(width, height);
+            shell.setMinimumSize(Math.min(640, width), Math.min(520, height));
             StartupDialogMain.openShell(shell);
             if (reachedMenu) Files.writeString(directory.resolve("ready"), "");
             System.out.println(
@@ -983,9 +977,15 @@ public final class SettingsDialogMain {
     }
 
     private void updateBasicScroll() {
-        if (basicScroll == null || basicScroll.isDisposed() || basicContent == null || basicContent.isDisposed()) return;
-        int width = basicScroll.getClientArea().width;
-        basicScroll.setMinSize(basicContent.computeSize(width > 0 ? width : 720, SWT.DEFAULT));
+        if (basicScroll != null) updateTabScroll(basicScroll, basicContent);
+    }
+
+    private static void updateTabScroll(org.eclipse.swt.custom.ScrolledComposite scroll, Composite content) {
+        int width = scroll.getClientArea().width;
+        if (width > 0) {
+            int widthHint = scroll.getHorizontalBar() == null ? width : SWT.DEFAULT;
+            scroll.setMinSize(content.computeSize(widthHint, SWT.DEFAULT));
+        }
     }
 
     private String selectedJavaPath() {
@@ -1007,26 +1007,18 @@ public final class SettingsDialogMain {
             Collections.emptyList());
     }
 
-    private Composite scrollingTab(TabFolder tabs, String key, int columns) {
+    private Composite tab(TabFolder tabs, String key, int columns, int scrollStyle) {
         TabItem item = new TabItem(tabs, SWT.NONE);
         item.setText(label(key));
-        basicScroll = new org.eclipse.swt.custom.ScrolledComposite(tabs, SWT.V_SCROLL);
-        basicScroll.setExpandHorizontal(true);
-        basicScroll.setExpandVertical(true);
-        basicContent = new Composite(basicScroll, SWT.NONE);
-        basicContent.setLayout(layout(columns, 16));
-        basicScroll.setContent(basicContent);
-        basicScroll.addListener(SWT.Resize, event -> updateBasicScroll());
-        item.setControl(basicScroll);
-        return basicContent;
-    }
-
-    private Composite tab(TabFolder tabs, String key, int columns) {
-        TabItem item = new TabItem(tabs, SWT.NONE);
-        item.setText(label(key));
-        Composite content = new Composite(tabs, SWT.NONE);
+        org.eclipse.swt.custom.ScrolledComposite scroll = new org.eclipse.swt.custom.ScrolledComposite(tabs, scrollStyle);
+        scroll.setExpandHorizontal(true);
+        scroll.setExpandVertical(true);
+        scroll.setShowFocusedControl(true);
+        Composite content = new Composite(scroll, SWT.NONE);
         content.setLayout(layout(columns, 16));
-        item.setControl(content);
+        scroll.setContent(content);
+        scroll.addListener(SWT.Resize, event -> updateTabScroll(scroll, content));
+        item.setControl(scroll);
         return content;
     }
 
@@ -1044,7 +1036,9 @@ public final class SettingsDialogMain {
         spinner.setIncrement(128);
         spinner.setPageIncrement(128);
         spinner.setSelection(Integer.parseInt(values.getProperty(key)));
-        spinner.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
+        GridData data = new GridData(SWT.FILL, SWT.CENTER, false, false);
+        data.widthHint = 64;
+        spinner.setLayoutData(data);
         return spinner;
     }
 
