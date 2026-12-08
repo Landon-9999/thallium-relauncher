@@ -1,6 +1,6 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
-public class TranslationsBundle_pl_PL extends TranslationsBundle {
+public class TranslationsBundle_pl extends TranslationsBundle {
 
     @Override
     protected Object[][] getContents() {
@@ -10,6 +10,19 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Ściąganie bibliotek Thallium Relauncher..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
+            { "compatHeading", "Sprawdź niezgodne mody" },
+            { "compatEssential", "Mod Essential jest niezgodny z Thallium Relauncher i może uniemożliwić uruchomienie gry. Do gry wieloosobowej użyj zamiast niego e4mc Retro." },
+            { "compatCleanroom", "Mod %s wymaga Cleanroom. Bez wymaganego programu ładującego lub jego API gra może się nie uruchomić albo działać niepoprawnie." },
+            { "compatUnknownMod", "<nieznany mod>" },
+            { "compatE4mcLink", "Pobierz e4mc Retro z CurseForge" },
+            { "compatShow", "Pokaż pełny raport" },
+            { "compatHide", "Ukryj pełny raport" },
+            { "compatCopy", "Skopiuj raport" },
+            { "compatCopied", "Skopiowano raport" },
+            { "compatCopyRetry", "Schowek niedostępny. Spróbuj ponownie" },
+            { "compatOpenFolder", "Otwórz folder z modami" },
+            { "compatFolderError", "Nie udało się otworzyć folderu:\n%s" },
+            { "compatExit", "Zakończ" },
             { KEY_WELCOME_TITLE, "Thallium Relauncher" },
             { KEY_WELCOME_DESCRIPTION, "Thallium Relauncher uruchamia tę instancję Minecrafta przy użyciu nowej wersji Javy i biblioteki LWJGL 3. Wybierz „Uruchom”, aby zagrać, lub „Zaawansowane”, aby zmienić Javę, przydział pamięci i inne ustawienia." },
             { KEY_WELCOME_SETTINGS_DESCRIPTION, "Thallium Relauncher uruchamia tę instancję Minecrafta przy użyciu nowej wersji Javy i biblioteki LWJGL 3. Wybierz „Ustawienia”, aby sprawdzić wersję Javy i przydział pamięci przed uruchomieniem gry." },

@@ -32,6 +32,7 @@ import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 
 import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
+import me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle;
 
 public final class ModCompatibilityWarnings {
 
@@ -89,8 +90,7 @@ public final class ModCompatibilityWarnings {
             }
             if (findings != null) {
                 if (findings.essential) {
-                    warnings.add(candidate
-                        + " : Essential Mod is fully incompatible with Thallium Relauncher and may prevent startup. Please use e4mc Retro instead for multiplayer.");
+                    warnings.add(candidate + " : " + TranslationsBundle.REPORT_ESSENTIAL);
                 }
                 for (String id : findings.cleanroomDependents) warnRequiredLoader(id, candidate, warnings);
             }
@@ -145,7 +145,7 @@ public final class ModCompatibilityWarnings {
             for (JsonElement element : mods.getAsJsonArray()) {
                 if (!element.isJsonObject()) continue;
                 JsonObject mod = element.getAsJsonObject();
-                String id = mod.has("modid") ? mod.get("modid").getAsString() : "<unknown mod>";
+                String id = mod.has("modid") ? mod.get("modid").getAsString() : TranslationsBundle.REPORT_UNKNOWN_MOD;
                 JsonElement required = mod.get("requiredMods");
                 if (required == null || !required.isJsonArray()) continue;
                 for (JsonElement dependency : required.getAsJsonArray()) {
@@ -169,7 +169,7 @@ public final class ModCompatibilityWarnings {
                 if (!"Lnet/minecraftforge/fml/common/Mod;".equals(descriptor)) return null;
                 return new AnnotationVisitor(Opcodes.ASM9) {
 
-                    private String id = "<unknown mod>";
+                    private String id = TranslationsBundle.REPORT_UNKNOWN_MOD;
                     private String dependencies = "";
 
                     @Override
@@ -198,7 +198,7 @@ public final class ModCompatibilityWarnings {
 
     private static void warnRequiredLoader(String id, File source, Set<String> warnings) {
         if (EarlyConfig.DISTANT_HORIZONS_COMPAT && "distanthorizons".equals(id)) return;
-        warnings.add(source + " : " + id + " requires Cleanroom. Its required loader or APIs may be missing, causing startup failures or bugs.");
+        warnings.add(source + " : " + id + TranslationsBundle.REPORT_CLEANROOM_SUFFIX);
     }
 
     private static final class CompatibilityFindings {

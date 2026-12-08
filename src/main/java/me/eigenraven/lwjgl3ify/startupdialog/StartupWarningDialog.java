@@ -48,6 +48,7 @@ public final class StartupWarningDialog {
             command.add(message.toString());
             command.add(new File(gameDirectory, "mods").getAbsolutePath());
             command.add(ready.toString());
+            command.add(Locale.getDefault().toLanguageTag());
             helper = builder.command(command).redirectErrorStream(true)
                 .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile()))
                 .start();

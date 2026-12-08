@@ -7,9 +7,12 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
+import java.util.ResourceBundle;
 
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTError;
 import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.dnd.Clipboard;
 import org.eclipse.swt.dnd.TextTransfer;
@@ -30,6 +33,8 @@ import org.eclipse.swt.widgets.Link;
 import org.eclipse.swt.widgets.MessageBox;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
+
+import me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle;
 
 public final class StartupDialogMain {
 
@@ -79,15 +84,50 @@ public final class StartupDialogMain {
         new Label(shell, SWT.SEPARATOR | SWT.HORIZONTAL).setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
     }
 
+    private static final class Issue {
+        private final StringBuilder reasons = new StringBuilder();
+        private boolean suggestE4mc;
+
+        private void addReason(String reason, ResourceBundle labels) {
+            if (!reasons.isEmpty()) reasons.append('\n');
+            if (reason.equals(TranslationsBundle.REPORT_ESSENTIAL)) {
+                suggestE4mc = true;
+                reasons.append(labels.getString("compatEssential"));
+            } else if (reason.endsWith(TranslationsBundle.REPORT_CLEANROOM_SUFFIX)) {
+                String id = reason.substring(0, reason.length() - TranslationsBundle.REPORT_CLEANROOM_SUFFIX.length());
+                if (id.equals(TranslationsBundle.REPORT_UNKNOWN_MOD)) id = labels.getString("compatUnknownMod");
+                reasons.append(labels.getString("compatCleanroom").formatted(id));
+            } else {
+                reasons.append(reason);
+            }
+        }
+    }
+
+    private static String link(ResourceBundle labels, String key) {
+        return "<a>" + labels.getString(key) + "</a>";
+    }
+
+    private static void copyReport(Display display, String details) {
+        Clipboard clipboard = new Clipboard(display);
+        try {
+            clipboard.setContents(new Object[] { details }, new Transfer[] { TextTransfer.getInstance() });
+        } finally {
+            clipboard.dispose();
+        }
+    }
+
     public static void main(String[] args) {
         boolean[] proceed = { false };
         try {
             String details = Files.readString(Path.of(args[0]), StandardCharsets.UTF_8);
             Path mods = Path.of(args[1]);
+            Locale locale = args.length > 3 ? Locale.forLanguageTag(args[3]) : Locale.getDefault();
+            ResourceBundle labels = ResourceBundle.getBundle(TranslationsBundle.class.getName(), locale,
+                ResourceBundle.Control.getNoFallbackControl(ResourceBundle.Control.FORMAT_CLASS));
             Display display = new Display();
             try {
                 Shell shell = new Shell(display, SWT.DIALOG_TRIM | SWT.RESIZE);
-                shell.setText("Thallium Relauncher");
+                shell.setText(labels.getString("settingsHeader"));
                 GridLayout layout = new GridLayout(1, false);
                 layout.marginWidth = 20;
                 layout.marginHeight = 18;
@@ -97,7 +137,7 @@ public final class StartupDialogMain {
                 Label icon = new Label(header, SWT.NONE);
                 icon.setImage(display.getSystemImage(SWT.ICON_WARNING));
                 Label heading = new Label(header, SWT.NONE);
-                heading.setText("Review conflicting mods");
+                heading.setText(labels.getString("compatHeading"));
                 FontData[] headingData = heading.getFont()
                     .getFontData();
                 for (FontData data : headingData) {
@@ -108,16 +148,14 @@ public final class StartupDialogMain {
                 heading.setFont(headingFont);
                 shell.addListener(SWT.Dispose, event -> headingFont.dispose());
                 separator(shell);
-                Map<String, StringBuilder> issues = new LinkedHashMap<>();
+                Map<String, Issue> issues = new LinkedHashMap<>();
                 for (String line : details.split("\\R")) {
                     if (!line.startsWith(" - ")) continue;
                     String entry = line.substring(3);
                     int separator = entry.indexOf(" : ");
                     if (separator < 0) continue;
                     String path = entry.substring(0, separator).replace('\\', '/');
-                    StringBuilder reasons = issues.computeIfAbsent(path, key -> new StringBuilder());
-                    if (!reasons.isEmpty()) reasons.append('\n');
-                    reasons.append(entry, separator + 3, entry.length());
+                    issues.computeIfAbsent(path, key -> new Issue()).addReason(entry.substring(separator + 3), labels);
                 }
                 Rectangle monitor = shell.getMonitor().getClientArea();
                 int width = Math.min(570, monitor.width);
@@ -135,7 +173,7 @@ public final class StartupDialogMain {
                     Font fileFont = new Font(display, fileData);
                     list.addDisposeListener(event -> fileFont.dispose());
                     int indent = 0;
-                    for (Map.Entry<String, StringBuilder> issue : issues.entrySet()) {
+                    for (Map.Entry<String, Issue> issue : issues.entrySet()) {
                         Label file = new Label(list, SWT.WRAP);
                         String path = issue.getKey();
                         file.setText(path.substring(path.lastIndexOf('/') + 1).replace("&", "&&"));
@@ -146,19 +184,18 @@ public final class StartupDialogMain {
                         indent = 8;
                         file.setLayoutData(fileLayout);
                         Label reason = new Label(list, SWT.WRAP);
-                        String message = issue.getValue().toString();
-                        reason.setText(message.replace("&", "&&"));
+                        reason.setText(issue.getValue().reasons.toString().replace("&", "&&"));
                         reason.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-                        if (message.contains("use e4mc Retro instead for multiplayer")) {
+                        if (issue.getValue().suggestE4mc) {
                             String url = "https://www.curseforge.com/minecraft/mc-mods/e4mc-retro";
                             Link download = new Link(list, SWT.NONE);
-                            download.setText("<a>Get e4mc Retro on CurseForge</a>");
+                            download.setText(link(labels, "compatE4mcLink"));
                             download.setToolTipText(url);
                             download.addListener(SWT.Selection, event -> {
                                 if (!Program.launch(url)) {
                                     MessageBox error = new MessageBox(shell, SWT.ICON_INFORMATION | SWT.OK);
-                                    error.setText("Get e4mc Retro");
-                                    error.setMessage("Open this address in your browser:\n" + url);
+                                    error.setText(labels.getString("compatE4mcLink"));
+                                    error.setMessage(labels.getString("javaSetupUrl").formatted(url));
                                     openMessageBox(error);
                                 }
                             });
@@ -178,7 +215,7 @@ public final class StartupDialogMain {
                 Composite tools = row(shell, 2);
                 Link disclosure = issues.isEmpty() ? null : new Link(tools, SWT.NONE);
                 Link copy = new Link(tools, SWT.NONE);
-                copy.setText("<a>Copy report</a>");
+                copy.setText(link(labels, "compatCopy"));
                 Text text = new Text(shell, SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL | SWT.BORDER);
                 text.setText(details);
                 GridData detailData = new GridData(SWT.FILL, SWT.FILL, true, issues.isEmpty());
@@ -187,11 +224,11 @@ public final class StartupDialogMain {
                 text.setLayoutData(detailData);
                 text.setVisible(!detailData.exclude);
                 if (disclosure != null) {
-                    disclosure.setText("<a>Show full report</a>");
+                    disclosure.setText(link(labels, "compatShow"));
                     disclosure.addListener(SWT.Selection, event -> {
                         detailData.exclude = !detailData.exclude;
                         text.setVisible(!detailData.exclude);
-                        disclosure.setText(detailData.exclude ? "<a>Show full report</a>" : "<a>Hide full report</a>");
+                        disclosure.setText(link(labels, detailData.exclude ? "compatShow" : "compatHide"));
                         int height = shell.computeSize(shell.getSize().x, SWT.DEFAULT, true).y;
                         shell.setSize(shell.getSize().x, Math.min(monitor.height, height));
                         shell.layout(true, true);
@@ -200,35 +237,38 @@ public final class StartupDialogMain {
                 separator(shell);
                 Composite actions = row(shell, 3);
                 Button open = new Button(actions, SWT.PUSH);
-                open.setText("Open mods folder");
+                open.setText(labels.getString("compatOpenFolder"));
                 open.addListener(SWT.Selection, event -> {
                     if (!Program.launch(
                         mods.toUri()
                             .toString())) {
                         MessageBox error = new MessageBox(shell, SWT.ICON_WARNING | SWT.OK);
-                        error.setText("Open mods folder");
-                        error.setMessage("Could not open the folder:\n" + mods);
+                        error.setText(labels.getString("compatOpenFolder"));
+                        error.setMessage(labels.getString("compatFolderError").formatted(mods));
                         openMessageBox(error);
                     }
                 });
                 copy.addListener(SWT.Selection, event -> {
-                    Clipboard clipboard = new Clipboard(display);
                     try {
-                        clipboard.setContents(new Object[] { details }, new Transfer[] { TextTransfer.getInstance() });
-                    } finally {
-                        clipboard.dispose();
+                        copyReport(display, details);
+                        copy.setText(link(labels, "compatCopied"));
+                    } catch (SWTError | RuntimeException failure) {
+                        failure.printStackTrace();
+                        copy.setText(link(labels, "compatCopyRetry"));
+                        if (detailData.exclude) disclosure.notifyListeners(SWT.Selection, null);
+                        text.setFocus();
+                        text.selectAll();
                     }
-                    copy.setText("<a>Report copied</a>");
                     tools.layout(true, true);
                 });
                 Button exit = new Button(actions, SWT.PUSH);
-                exit.setText("Exit");
+                exit.setText(labels.getString("compatExit"));
                 GridData exitData = new GridData(SWT.RIGHT, SWT.CENTER, true, false);
                 exitData.widthHint = 76;
                 exit.setLayoutData(exitData);
                 exit.addListener(SWT.Selection, event -> shell.close());
                 Button continueButton = new Button(actions, SWT.PUSH);
-                continueButton.setText("Launch anyway");
+                continueButton.setText(labels.getString("launchAnyway"));
                 GridData continueData = new GridData(SWT.RIGHT, SWT.CENTER, false, false);
                 continueButton.setLayoutData(continueData);
                 continueButton.addListener(SWT.Selection, event -> {

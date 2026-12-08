@@ -8,6 +8,12 @@ import java.util.ListResourceBundle;
  */
 public class TranslationsBundle extends ListResourceBundle {
 
+    public static final String REPORT_ESSENTIAL =
+        "Essential Mod is fully incompatible with Thallium Relauncher and may prevent startup. Please use e4mc Retro instead for multiplayer.";
+    public static final String REPORT_CLEANROOM_SUFFIX =
+        " requires Cleanroom. Its required loader or APIs may be missing, causing startup failures or bugs.";
+    public static final String REPORT_UNKNOWN_MOD = "<unknown mod>";
+
     public static final String KEY_CANCEL = "cancel";
     public static final String KEY_SAVE = "save";
 
@@ -99,6 +105,19 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading Thallium Relauncher libraries..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },
+            { "compatHeading", "Review conflicting mods" },
+            { "compatEssential", REPORT_ESSENTIAL },
+            { "compatCleanroom", "%s" + REPORT_CLEANROOM_SUFFIX },
+            { "compatUnknownMod", REPORT_UNKNOWN_MOD },
+            { "compatE4mcLink", "Get e4mc Retro on CurseForge" },
+            { "compatShow", "Show full report" },
+            { "compatHide", "Hide full report" },
+            { "compatCopy", "Copy report" },
+            { "compatCopied", "Report copied" },
+            { "compatCopyRetry", "Clipboard unavailable. Try again" },
+            { "compatOpenFolder", "Open mods folder" },
+            { "compatFolderError", "Could not open the folder:\n%s" },
+            { "compatExit", "Exit" },
             { KEY_WELCOME_TITLE, "Thallium Relauncher" },
             { KEY_WELCOME_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Choose Launch to play, or Advanced to change Java, memory, and other settings." },
             { KEY_WELCOME_SETTINGS_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Open Settings to review Java and memory before launching the game." },
