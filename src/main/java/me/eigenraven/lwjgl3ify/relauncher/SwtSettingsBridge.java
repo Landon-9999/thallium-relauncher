@@ -111,9 +111,7 @@ public final class SwtSettingsBridge {
                                 "The installed Java executable was not found during refresh.");
                             setInstalls(response, detected, preferred);
                         } else {
-                            RelauncherConfig.ConfigObject updated = new RelauncherConfig.ConfigObject();
-                            apply(snapshot(config), updated);
-                            apply(values, updated);
+                            RelauncherConfig.ConfigObject updated = settingsFromRequest(config, values);
                             if ("preview".equals(action)) {
                                 JvmFlags.EffectiveArguments effective = updated.effectiveJvmArguments();
                                 response.setProperty("preview", String.join("\n", effective.arguments));
@@ -203,6 +201,14 @@ public final class SwtSettingsBridge {
         response.setProperty("confirm", review.warning);
         if (review.lowerMemory) response.setProperty("lowerMemory", "true");
         return true;
+    }
+
+    static RelauncherConfig.ConfigObject settingsFromRequest(RelauncherConfig.ConfigObject saved, Properties values)
+        throws Exception {
+        RelauncherConfig.ConfigObject updated = new RelauncherConfig.ConfigObject();
+        updated.customOptions = saved.customOptions;
+        apply(values, updated);
+        return updated;
     }
 
     public static Properties snapshot(RelauncherConfig.ConfigObject config) throws Exception {
