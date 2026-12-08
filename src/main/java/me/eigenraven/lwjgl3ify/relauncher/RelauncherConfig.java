@@ -1,6 +1,7 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
 import java.io.IOException;
+import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -46,6 +47,7 @@ public class RelauncherConfig {
         public int javaInstallation = 0;
         public int minMemoryMB = 1024;
         public int maxMemoryMB = 4096;
+        public boolean inheritLauncherXmx = true;
         public int recommendedMinMemoryMB = 0;
         public int estimatedMemoryOverheadMB = 1024;
         public boolean useRecommendedJvmFlags = true;
@@ -168,16 +170,27 @@ public class RelauncherConfig {
     public static void load() {
         final Path configPath = gameDirectory().resolve("config")
             .resolve(CONFIG_FILE);
+        JsonObject stored = null;
 
         if (Files.exists(configPath)) {
             try {
                 final String configContents = new String(Files.readAllBytes(configPath), StandardCharsets.UTF_8);
-                JsonObject stored = new JsonParser().parse(configContents)
+                stored = new JsonParser().parse(configContents)
                     .getAsJsonObject();
-                config = gson.fromJson(configContents, ConfigObject.class);
+                config = gson.fromJson(stored, ConfigObject.class);
                 migrate(stored, config);
             } catch (IOException e) {
                 throw new RuntimeException(e);
+            }
+        } else {
+            config = new ConfigObject();
+        }
+
+        if (config.inheritLauncherXmx && !hasValue(stored, "maxMemoryMB")) {
+            config.maxMemoryMB = JvmFlags.launcherMaximumMiB(
+                ManagementFactory.getRuntimeMXBean().getInputArguments(), config.maxMemoryMB);
+            if (!hasValue(stored, "minMemoryMB")) {
+                config.minMemoryMB = Math.min(config.minMemoryMB, config.maxMemoryMB);
             }
         }
 
@@ -189,8 +202,16 @@ public class RelauncherConfig {
         save();
     }
 
+    private static boolean hasValue(JsonObject stored, String key) {
+        return stored != null && stored.has(key) && !stored.get(key).isJsonNull();
+    }
+
     static void migrate(JsonObject stored, ConfigObject loaded) {
-        if (!stored.has("useRecommendedJvmFlags")) loaded.useRecommendedJvmFlags = false;
+        if (!hasValue(stored, "useRecommendedJvmFlags") && (hasValue(stored, "minMemoryMB")
+            || hasValue(stored, "maxMemoryMB") || hasValue(stored, "garbageCollector")
+            || hasValue(stored, "customOptions"))) {
+            loaded.useRecommendedJvmFlags = false;
+        }
         loaded.configVersion = CURRENT_CONFIG_VERSION;
     }
 

@@ -119,8 +119,8 @@ public final class JvmFlags {
         defaults.addAll(additionalArguments);
 
         List<String> merged = recommended ? defaults : merge(defaults, custom, deduplicate);
-        long initial = heapBytes(merged, true);
-        long maximum = heapBytes(merged, false);
+        long initial = heapBytes(merged, true, -1);
+        long maximum = heapBytes(merged, false, -1);
         if (initial <= 0 || maximum <= 0) {
             throw new IllegalArgumentException("Starting and maximum memory must both be positive.");
         }
@@ -132,17 +132,20 @@ public final class JvmFlags {
     }
 
     public static long maximumBytes(int maximumMiB, String[] custom) {
-        List<String> arguments = new ArrayList<>();
-        arguments.add("-Xmx" + maximumMiB + "M");
-        arguments.addAll(Arrays.asList(custom));
-        return heapBytes(arguments, false);
+        return heapBytes(Arrays.asList(custom), false, maximumMiB * MIB);
     }
 
     public static long initialBytes(int minimumMiB, String[] custom) {
-        List<String> arguments = new ArrayList<>();
-        arguments.add("-Xms" + minimumMiB + "M");
-        arguments.addAll(Arrays.asList(custom));
-        return heapBytes(arguments, true);
+        return heapBytes(Arrays.asList(custom), true, minimumMiB * MIB);
+    }
+
+    static int launcherMaximumMiB(List<String> arguments, int fallbackMiB) {
+        try {
+            long mib = heapBytes(arguments, false, -1) / MIB;
+            return mib > 0 && mib <= Integer.MAX_VALUE ? (int) mib : fallbackMiB;
+        } catch (IllegalArgumentException unsupportedHeapOption) {
+            return fallbackMiB;
+        }
     }
 
     public static boolean hasOverrides(String custom) {
@@ -251,8 +254,7 @@ public final class JvmFlags {
         return isHeap(trimmed) || isCollector(trimmed) || key != null && MANAGED_KEYS.contains(key);
     }
 
-    private static long heapBytes(List<String> arguments, boolean initial) {
-        long value = -1;
+    private static long heapBytes(List<String> arguments, boolean initial, long value) {
         for (String argument : arguments) {
             if (argument == null) continue;
             String option = argument.trim();
@@ -263,8 +265,6 @@ public final class JvmFlags {
             else if (!initial && option.startsWith("-XX:MaxHeapSize=")) raw = option.substring(16);
             if (raw != null) value = parseMemory(option, raw);
         }
-        if (value < 0)
-            throw new IllegalArgumentException("Missing " + (initial ? "starting" : "maximum") + " heap option.");
         return value;
     }
 
