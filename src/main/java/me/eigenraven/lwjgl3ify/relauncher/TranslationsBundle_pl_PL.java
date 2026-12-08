@@ -50,8 +50,8 @@ public class TranslationsBundle_pl_PL extends TranslationsBundle {
             { KEY_CUSTOM_OPTIONS, "Własne opcje" },
             { KEY_SKIP_IN_FUTURE, "Pomijaj powitanie i ustawienia przy kolejnych uruchomieniach" },
             { KEY_SKIP_DESCRIPTION, "Minecraft użyje zapisanych ustawień bez wyświetlania obu okien." },
-            { KEY_SKIP_RESTORE, "Aby ponownie wyświetlić powitanie, w pliku config/thalliumrelauncher.json ustaw hideSettingsOnLaunch na false." },
-            { KEY_SKIP_RESTORE_PACK, "Aby ponownie wyświetlić powitanie, w pliku config/thalliumrelauncher.json ustaw obie opcje, hideSettingsOnLaunch i skipWelcomeAfterFirstSuccessfulLaunch, na false." },
+            { KEY_SKIP_RESTORE, "Aby ponownie wyświetlić ustawienia, w pliku config/thalliumrelauncher.json ustaw hideSettingsOnLaunch na false." },
+            { KEY_SKIP_RESTORE_PACK, "Aby ponownie wyświetlić ustawienia, w pliku config/thalliumrelauncher.json ustaw obie opcje, hideSettingsOnLaunch i skipWelcomeAfterFirstSuccessfulLaunch, na false." },
             { KEY_SKIP_CONFIRM, "Pomijać oba okna przy kolejnych uruchomieniach?" },
 
             { KEY_FORWARD_LOGS, "Przekaż konsolę gry do programu uruchamiającego (zużywa więcej pamięci)" },

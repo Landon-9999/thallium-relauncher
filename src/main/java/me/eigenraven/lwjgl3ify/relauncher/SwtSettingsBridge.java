@@ -25,7 +25,7 @@ public final class SwtSettingsBridge {
 
     private SwtSettingsBridge() {}
 
-    static Boolean show(String launchError) {
+    static Boolean show(String launchError, boolean reachedMenu) {
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
         if (platform == null) return null;
         Path directory = null;
@@ -41,6 +41,7 @@ public final class SwtSettingsBridge {
             extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
             Properties initial = snapshot(config);
             initial.setProperty("launchError", launchError);
+            initial.setProperty("reachedMenu", Boolean.toString(reachedMenu));
             Config.loadConfig();
             ConfigCategory window = Config.config.getCategory(Config.CATEGORY_WINDOW);
             for (Property property : window.values()) {

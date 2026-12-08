@@ -121,8 +121,8 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_CUSTOM_OPTIONS, "Custom options" },
             { KEY_SKIP_IN_FUTURE, "Skip Welcome and Settings on future launches" },
             { KEY_SKIP_DESCRIPTION, "Minecraft will use your saved settings without showing either window." },
-            { KEY_SKIP_RESTORE, "To show Welcome again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json." },
-            { KEY_SKIP_RESTORE_PACK, "To show Welcome again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json." },
+            { KEY_SKIP_RESTORE, "To show Settings again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json." },
+            { KEY_SKIP_RESTORE_PACK, "To show Settings again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json." },
             { KEY_SKIP_CONFIRM, "Skip both windows on future launches?" },
 
             { KEY_FORWARD_LOGS, "Forward logs to the parent launcher (uses more memory)" },

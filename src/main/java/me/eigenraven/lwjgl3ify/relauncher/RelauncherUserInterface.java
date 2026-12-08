@@ -181,8 +181,8 @@ public class RelauncherUserInterface {
             if (!found.get()) return;
         }
         String launchError = "";
-        if (config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch
-            && LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory()))) {
+        boolean reachedMenu = LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory());
+        if (config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch && reachedMenu)) {
             try {
                 launchError = config.reviewLaunch();
                 if (launchError.isEmpty()) {
@@ -195,7 +195,7 @@ public class RelauncherUserInterface {
             Relauncher.logger.warn("Cannot automatically launch with saved settings: {}", launchError);
             if (GraphicsEnvironment.isHeadless()) return;
         }
-        Boolean swtResult = SwtSettingsBridge.show(launchError);
+        Boolean swtResult = SwtSettingsBridge.show(launchError, reachedMenu);
         if (swtResult != null) {
             runClicked = swtResult;
             return;

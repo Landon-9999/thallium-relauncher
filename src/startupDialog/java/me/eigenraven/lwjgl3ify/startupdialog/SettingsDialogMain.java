@@ -94,7 +94,12 @@ public final class SettingsDialogMain {
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
-            if (!new Welcome(display).open(smoke)) return;
+            boolean reachedMenu = Boolean.parseBoolean(values.getProperty("reachedMenu"));
+            if (reachedMenu) {
+                requestError = values.getProperty("launchError", "");
+            } else if (!new Welcome(display).open(smoke)) {
+                return;
+            }
             shell = new Shell(display, SWT.DIALOG_TRIM | SWT.RESIZE);
             shell.setText(label("settingsHeader"));
             shell.setLayout(layout(1, 24));
@@ -368,6 +373,7 @@ public final class SettingsDialogMain {
             shell.setSize(Math.min(760, workArea.width), Math.min(preferredHeight, workArea.height - 48));
             shell.setMinimumSize(Math.min(640, workArea.width), Math.min(520, workArea.height));
             StartupDialogMain.openShell(shell);
+            if (reachedMenu) Files.writeString(directory.resolve("ready"), "");
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             poll();
@@ -1060,8 +1066,8 @@ public final class SettingsDialogMain {
             case "welcomeSettings" -> "Settings";
             case "skipInFuture" -> "Skip Welcome and Settings on future launches";
             case "skipDescription" -> "Minecraft will use your saved settings without showing either window.";
-            case "skipRestore" -> "To show Welcome again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.";
-            case "skipRestorePack" -> "To show Welcome again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json.";
+            case "skipRestore" -> "To show Settings again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.";
+            case "skipRestorePack" -> "To show Settings again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json.";
             case "skipConfirm" -> "Skip both windows on future launches?";
             case "welcomeLaunch" -> "Launch";
             case "welcomeAdvanced" -> "Advanced";

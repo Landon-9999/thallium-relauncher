@@ -230,8 +230,7 @@ public class Relauncher {
                 .toString();
             cmd.add("-D" + key + "=" + value);
         }
-        if (RelauncherConfig.config.skipWelcomeAfterFirstSuccessfulLaunch
-            && !LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory())) {
+        if (!LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory())) {
             cmd.add("-D" + LaunchHistory.TRACK_FIRST_MENU + "=true");
         }
         if (!gamescope.isEmpty()) {
