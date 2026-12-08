@@ -9,8 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Iterator;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
@@ -21,9 +23,6 @@ import java.util.stream.Stream;
 
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.SystemUtils;
-
-import com.google.common.collect.Lists;
-import com.google.common.collect.Sets;
 
 /**
  * Locates JVM installations in standard OS paths.
@@ -90,17 +89,15 @@ public final class JvmLocator {
             } catch (IOException ignored) {}
         }
         out.clear();
-        out.addAll(canonical);
-        for (final Iterator<Path> it = out.iterator(); it.hasNext();) {
-            final Path path = it.next();
-            if (!isSupportedJavaExecutable(path)) {
-                it.remove();
-            }
+        final Map<Path, Integer> ranks = new HashMap<>();
+        for (Path path : canonical) {
+            int major = javaMajor(path.toString());
+            if (major < MIN_JAVA_MAJOR) continue;
+            ranks.put(path, recommendationRank(major));
+            out.add(path);
         }
-        out.sort(
-            java.util.Comparator.comparingInt(JvmLocator::recommendationRank)
-                .thenComparing(Path::toString));
-        return Lists.newArrayList(Sets.newLinkedHashSet(out));
+        out.sort(Comparator.<Path>comparingInt(ranks::get).thenComparing(Path::toString));
+        return out;
     }
 
     public static Path resolveExecutable(Path path) throws IOException {
@@ -117,10 +114,9 @@ public final class JvmLocator {
         return path.toRealPath();
     }
 
-    private static int recommendationRank(Path path) {
-        String label = installationLabel(path);
-        if (label.startsWith("Corretto 25")) return 0;
-        if (label.startsWith("Corretto 21")) return 1;
+    private static int recommendationRank(int major) {
+        if (major == 25) return 0;
+        if (major == 21) return 1;
         return 2;
     }
 
