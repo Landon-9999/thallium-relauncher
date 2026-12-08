@@ -151,7 +151,7 @@ public final class SettingsDialogMain {
             GridData sliderData = new GridData(SWT.BEGINNING, SWT.CENTER, false, false);
             sliderData.widthHint = 280;
             maximumSlider.setLayoutData(sliderData);
-            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. Exact values are available in Advanced.");
+            maximumSlider.setToolTipText("Maximum game memory in 0.5 GB steps. For an exact value, turn off recommended JVM flags and use Advanced tab.");
             maximumValue = textLabel(memoryControls, "", 1);
             maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             maximumSlider.addListener(SWT.Selection, event -> {
@@ -764,6 +764,8 @@ public final class SettingsDialogMain {
         if (guidance == null) return;
         updateAllocationWarning();
         boolean automatic = recommended.getSelection();
+        minimum.setEnabled(!automatic);
+        maximum.setEnabled(!automatic);
         gc.setEnabled(!automatic);
         custom.setEnabled(!automatic);
         int recommendedMinimum = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
