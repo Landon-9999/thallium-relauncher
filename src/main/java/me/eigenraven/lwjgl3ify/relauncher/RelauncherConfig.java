@@ -1,11 +1,17 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.attribute.PosixFileAttributeView;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.ResourceBundle;
@@ -231,17 +237,45 @@ public class RelauncherConfig {
     }
 
     public static void save() {
-        final Path configPath = gameDirectory().resolve("config")
-            .resolve(CONFIG_FILE);
+        save(config);
+    }
 
-        final String jsonCfg = gson.toJson(config);
+    static void save(ConfigObject settings) {
+        Path path = gameDirectory().resolve("config").resolve(CONFIG_FILE);
         try {
-            if (!Files.isDirectory(configPath.getParent())) {
-                Files.createDirectories(configPath.getParent());
-            }
-            Files.write(configPath, jsonCfg.getBytes(StandardCharsets.UTF_8));
+            writeConfig(path, StandardCharsets.UTF_8, writer -> gson.toJson(settings, writer));
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            throw new RuntimeException("Could not save " + path + ": " + e.getMessage(), e);
+        }
+    }
+
+    interface ConfigWriter {
+        void write(BufferedWriter writer) throws IOException;
+    }
+
+    static void writeConfig(Path path, Charset encoding, ConfigWriter contents) throws IOException {
+        path = path.toAbsolutePath();
+        PosixFileAttributeView permissions = null;
+        if (Files.exists(path, LinkOption.NOFOLLOW_LINKS)) {
+            path = path.toRealPath();
+            if (!Files.isWritable(path)) throw new IOException("The file is not writable.");
+            permissions = Files.getFileAttributeView(path, PosixFileAttributeView.class);
+        } else {
+            Files.createDirectories(path.getParent());
+        }
+        Path temp = Files.createTempFile(path.getParent(), "thalliumrelauncher-", ".tmp");
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(temp, encoding)) {
+                contents.write(writer);
+            }
+            if (permissions != null) Files.setPosixFilePermissions(temp, permissions.readAttributes().permissions());
+            try {
+                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 }

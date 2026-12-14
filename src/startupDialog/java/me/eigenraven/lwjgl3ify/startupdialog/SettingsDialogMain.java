@@ -897,10 +897,10 @@ public final class SettingsDialogMain {
             warnings.add(label("packBelowMinimum"));
             warningLevel = Math.max(warningLevel, 1);
         }
-        if (launchBlocked) {
-            showGuidance(2, label("insufficientRam"), launchError);
-        } else if (!requestError.isEmpty()) {
+        if (!requestError.isEmpty()) {
             showGuidance(2, label("applySettingsError"), requestError);
+        } else if (launchBlocked) {
+            showGuidance(2, label("insufficientRam"), launchError);
         } else if (!warnings.isEmpty()) {
             String message = warnings.size() == 1 ? warnings.get(0) : "• " + String.join("\n• ", warnings);
             showGuidance(warningLevel, label(warnings.size() == 1 ? "warningTitle" : "warningsTitle"), message);

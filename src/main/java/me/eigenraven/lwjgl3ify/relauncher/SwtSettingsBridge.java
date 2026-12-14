@@ -1,13 +1,11 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
-import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.nio.charset.Charset;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -122,9 +120,9 @@ public final class SwtSettingsBridge {
                                     if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
                                 }
                                 saveWindowSettings(Config.config, values);
+                                RelauncherConfig.save(updated);
                                 RelauncherConfig.config = updated;
                                 config = updated;
-                                RelauncherConfig.save();
                                 if ("run".equals(action)) {
                                     result = true;
                                     response.setProperty("launch", "true");
@@ -193,22 +191,7 @@ public final class SwtSettingsBridge {
         }
         if (previous.isEmpty()) return;
         try {
-            writeConfig(config);
-        } catch (IOException | RuntimeException failure) {
-            previous.forEach((name, value) -> window.get(name).set(value));
-            throw new IOException("Could not save " + config.getConfigFile() + ": " + failure.getMessage(), failure);
-        }
-    }
-
-    private static void writeConfig(Configuration config) throws IOException {
-        Path path = config.getConfigFile().toPath().toAbsolutePath();
-        if (Files.exists(path)) {
-            path = path.toRealPath();
-            if (!Files.isWritable(path)) throw new IOException("The file is not writable.");
-        }
-        Path temp = Files.createTempFile(path.getParent(), "thalliumrelauncher-", ".tmp");
-        try {
-            try (BufferedWriter writer = Files.newBufferedWriter(temp, Charset.forName(config.defaultEncoding))) {
+            RelauncherConfig.writeConfig(config.getConfigFile().toPath(), Charset.forName(config.defaultEncoding), writer -> {
                 writer.write("# Configuration file");
                 writer.newLine();
                 writer.newLine();
@@ -216,14 +199,10 @@ public final class SwtSettingsBridge {
                     ConfigCategory category = config.getCategory(name);
                     if (!category.isChild()) category.write(writer, 0);
                 }
-            }
-            try {
-                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } finally {
-            Files.deleteIfExists(temp);
+            });
+        } catch (IOException | RuntimeException failure) {
+            previous.forEach((name, value) -> window.get(name).set(value));
+            throw new IOException("Could not save " + config.getConfigFile() + ": " + failure.getMessage(), failure);
         }
     }
 
