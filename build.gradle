@@ -814,7 +814,7 @@ if (usesShadowedDependencies.toBoolean()) {
 }
 
 def getManifestAttributes() {
-    def attributes = [:]
+    def attributes = ['ModSide': 'CLIENT', 'Thallium-ModSide': 'BOTH']
     if (coreModClass) {
         attributes['FMLCorePlugin'] = "${modGroup}.${coreModClass}"
     }

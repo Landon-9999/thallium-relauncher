@@ -2,6 +2,7 @@ package me.eigenraven.lwjgl3ify.rfb.transformers;
 
 import static org.objectweb.asm.Opcodes.*;
 
+import java.util.jar.Attributes;
 import java.util.jar.Manifest;
 
 import org.apache.logging.log4j.LogManager;
@@ -29,9 +30,12 @@ public class ForgePatchTransformer implements RfbClassTransformer {
     public static final String FML_SECURITY_MANAGER = "net.minecraftforge.fml.relauncher.FMLSecurityManager";
     private static final String SPLASH_PROGRESS = "net.minecraftforge.fml.client.SplashProgress";
     private static final String MOD_CANDIDATE = "net.minecraftforge.fml.common.discovery.ModCandidate";
+    private static final String CORE_MOD_MANAGER = "net.minecraftforge.fml.relauncher.CoreModManager";
+    private static final String LIBRARY_MANAGER = "net.minecraftforge.fml.relauncher.libraries.LibraryManager";
+    private static final Attributes.Name THALLIUM_MOD_SIDE = new Attributes.Name("Thallium-ModSide");
 
     public static final String[] PATCHED_CLASSES = new String[] { CLASS_PATCH_MANAGER, TRACING_PRINT_STREAM,
-        FML_SECURITY_MANAGER, SPLASH_PROGRESS, MOD_CANDIDATE, ForgeRemapperPatch.TARGET };
+        FML_SECURITY_MANAGER, SPLASH_PROGRESS, MOD_CANDIDATE, CORE_MOD_MANAGER, LIBRARY_MANAGER, ForgeRemapperPatch.TARGET };
 
     @Override
     public boolean shouldTransformClass(@NotNull ExtensibleClassLoader classLoader,
@@ -57,8 +61,33 @@ public class ForgePatchTransformer implements RfbClassTransformer {
             case FML_SECURITY_MANAGER -> tfFmlSecurityManager(classNode);
             case SPLASH_PROGRESS -> tfSplashProgress(classNode);
             case MOD_CANDIDATE -> tfModCandidate(classNode);
+            case CORE_MOD_MANAGER, LIBRARY_MANAGER -> patchModSide(classNode);
             case ForgeRemapperPatch.TARGET -> ForgeRemapperPatch.apply(classNode);
         }
+    }
+
+    public static String modSide(Attributes attributes, Attributes.Name forgeKey) {
+        String override = attributes.getValue(THALLIUM_MOD_SIDE);
+        return override != null ? override : attributes.getValue(forgeKey);
+    }
+
+    private static void patchModSide(ClassNodeHandle handle) {
+        ClassNode node = handle.getNode();
+        for (MethodNode method : node.methods) {
+            for (AbstractInsnNode insn : method.instructions) {
+                if (!(insn instanceof FieldInsnNode key) || key.getOpcode() != GETSTATIC
+                    || !"MODSIDE".equals(key.name) || !"net/minecraftforge/fml/relauncher/libraries/LibraryManager".equals(key.owner)
+                    || !(key.getNext() instanceof MethodInsnNode read) || read.getOpcode() != INVOKEVIRTUAL
+                    || !"java/util/jar/Attributes".equals(read.owner) || !"getValue".equals(read.name)
+                    || !"(Ljava/util/jar/Attributes$Name;)Ljava/lang/String;".equals(read.desc)) continue;
+                method.instructions.set(read, new MethodInsnNode(
+                    INVOKESTATIC, "me/eigenraven/lwjgl3ify/rfb/transformers/ForgePatchTransformer", "modSide",
+                    "(Ljava/util/jar/Attributes;Ljava/util/jar/Attributes$Name;)Ljava/lang/String;", false));
+                handle.markDirty();
+                return;
+            }
+        }
+        throw new IllegalStateException("Missing Forge ModSide lookup in " + node.name);
     }
 
     private void tfModCandidate(@NotNull ClassNodeHandle handle) {
