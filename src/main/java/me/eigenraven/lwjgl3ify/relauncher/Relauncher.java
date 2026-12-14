@@ -19,6 +19,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import net.minecraft.launchwrapper.ITweaker;
@@ -154,6 +155,17 @@ public class Relauncher {
         return Charset.defaultCharset();
     }
 
+     static void removeXmclLibraries(Map<String, String> environment) {
+         String path = environment.get("LD_LIBRARY_PATH");
+         if (path == null || !path.contains("/.mount_xmcl-")) return;
+
+         Pattern xmcl = Pattern.compile("/(?:.*/)?\\.mount_xmcl-[^/]+/usr/lib/?");
+         List<String> entries = new ArrayList<>(Arrays.asList(path.split("[:;]", -1)));
+         if (!entries.removeIf(entry -> xmcl.matcher(entry).matches())) return;
+         if (entries.isEmpty()) environment.remove("LD_LIBRARY_PATH");
+         else environment.put("LD_LIBRARY_PATH", String.join(":", entries));
+     }
+
     private static long getCurrentPid() {
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         // getName is implemented to return getPid() + "@" + hostname
@@ -280,6 +292,7 @@ public class Relauncher {
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
+         if (SystemUtils.IS_OS_LINUX) removeXmclLibraries(pb.environment());
         if (!forwardDirectly && System.getenv("WAYLAND_DISPLAY") != null) {
             pb.environment()
                 .put("GDK_BACKEND", "wayland");
