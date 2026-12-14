@@ -13,6 +13,8 @@ import java.util.ResourceBundle;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTError;
+import org.eclipse.swt.accessibility.AccessibleAdapter;
+import org.eclipse.swt.accessibility.AccessibleEvent;
 import org.eclipse.swt.custom.ScrolledComposite;
 import org.eclipse.swt.dnd.Clipboard;
 import org.eclipse.swt.dnd.TextTransfer;
@@ -35,6 +37,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 
 import me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle;
+import me.eigenraven.lwjgl3ify.relauncher.Wiki;
 
 public final class StartupDialogMain {
 
@@ -70,8 +73,35 @@ public final class StartupDialogMain {
         return dialog.open();
     }
 
-    private static Composite row(Shell shell, int columns) {
-        Composite row = new Composite(shell, SWT.NONE);
+    static void helpTip(Composite parent, String tip) {
+        Label help = new Label(parent, SWT.CENTER);
+        help.setText(" ? ");
+        help.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_LINK_FOREGROUND));
+        help.setToolTipText(tip);
+        help.getAccessible().addAccessibleListener(new AccessibleAdapter() {
+
+            @Override
+            public void getName(AccessibleEvent event) {
+                event.result = tip;
+            }
+        });
+    }
+
+    static void wikiButton(Composite parent, String topic, String url) {
+        String title = "Wiki: " + topic;
+        Button wiki = ConsoleIcons.button(parent, ConsoleIcons.BOOK, title, () -> {
+            if (!Program.launch(url)) {
+                MessageBox message = new MessageBox(parent.getShell(), SWT.ICON_INFORMATION | SWT.OK);
+                message.setText(title);
+                message.setMessage(url);
+                openMessageBox(message);
+            }
+        });
+        wiki.setText("Wiki");
+    }
+
+    static Composite row(Composite parent, int columns) {
+        Composite row = new Composite(parent, SWT.NONE);
         GridLayout layout = new GridLayout(columns, false);
         layout.marginWidth = layout.marginHeight = 0;
         layout.horizontalSpacing = 12;
@@ -212,10 +242,11 @@ public final class StartupDialogMain {
                         if (w > 0) scroll.setMinHeight(list.computeSize(w, SWT.DEFAULT).y);
                     });
                 }
-                Composite tools = row(shell, 2);
+                Composite tools = row(shell, 3);
                 Link disclosure = issues.isEmpty() ? null : new Link(tools, SWT.NONE);
                 Link copy = new Link(tools, SWT.NONE);
                 copy.setText(link(labels, "compatCopy"));
+                wikiButton(tools, labels.getString("compatHeading"), Wiki.CONFLICTS);
                 Text text = new Text(shell, SWT.MULTI | SWT.READ_ONLY | SWT.WRAP | SWT.V_SCROLL | SWT.BORDER);
                 text.setText(details);
                 GridData detailData = new GridData(SWT.FILL, SWT.FILL, true, issues.isEmpty());
@@ -269,6 +300,7 @@ public final class StartupDialogMain {
                 exit.addListener(SWT.Selection, event -> shell.close());
                 Button continueButton = new Button(actions, SWT.PUSH);
                 continueButton.setText(labels.getString("launchAnyway"));
+                ConsoleIcons.PLAY.applyTo(continueButton);
                 GridData continueData = new GridData(SWT.RIGHT, SWT.CENTER, false, false);
                 continueButton.setLayoutData(continueData);
                 continueButton.addListener(SWT.Selection, event -> {

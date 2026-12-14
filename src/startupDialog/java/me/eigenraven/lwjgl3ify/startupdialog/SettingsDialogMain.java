@@ -18,6 +18,7 @@ import java.util.concurrent.CancellationException;
 import me.eigenraven.lwjgl3ify.relauncher.CorrettoDownload;
 import me.eigenraven.lwjgl3ify.relauncher.JvmFlags;
 import me.eigenraven.lwjgl3ify.relauncher.SystemMemory;
+import me.eigenraven.lwjgl3ify.relauncher.Wiki;
 
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.SWTException;
@@ -118,7 +119,7 @@ public final class SettingsDialogMain {
             Composite basic = tab(tabs, "tabBasic", 3, SWT.V_SCROLL);
             basicContent = basic;
             basicScroll = (org.eclipse.swt.custom.ScrolledComposite) basic.getParent();
-            textLabel(basic, "javaExecutable", 3);
+            helpLabel(basic, "javaExecutable", 3, "javaExecutableTip");
             Composite javaControls = new Composite(basic, SWT.NONE);
             javaControls.setLayout(layout(2, 0));
             javaControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
@@ -157,8 +158,7 @@ public final class SettingsDialogMain {
             Composite memoryControls = new Composite(basic, SWT.NONE);
             memoryControls.setLayout(layout(4, 0));
             memoryControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
-            Label maximumLabel = textLabel(memoryControls, "maximumMemory", 1);
-            maximumLabel.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            helpLabel(memoryControls, "maximumMemory", 1, "maximumHeapTip");
             maximumSlider = new Scale(memoryControls, SWT.HORIZONTAL);
             maximumSlider.setMinimum(2);
             maximumSlider.setMaximum(64);
@@ -242,7 +242,9 @@ public final class SettingsDialogMain {
                 settingsChanged();
             });
             Composite window = tab(tabs, "Window presentation", 1, SWT.V_SCROLL | SWT.H_SCROLL);
-            flag(window, "window.maximized", "Start maximized");
+            Composite windowOptions = StartupDialogMain.row(window, 2);
+            flag(windowOptions, "window.maximized", "Start maximized");
+            StartupDialogMain.helpTip(windowOptions, label("maximizedTip"));
             flag(window, "window.focused", "Focus the game window on startup");
             flag(window, "window.iconified", "Start minimized");
             flag(window, "window.centered", "Center the game window");
@@ -250,8 +252,9 @@ public final class SettingsDialogMain {
             flag(window, "window.borderless", "Use borderless fullscreen instead of exclusive fullscreen");
             if ("win32".equals(SWT.getPlatform()))
                 flag(window, "window.borderlessWindowsCompatibility", "Add one pixel to borderless fullscreen height to prevent flicker");
-            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux"))
-                gamescopeSettings = new GamescopeSettings(tabs, values);
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux")) {
+                gamescopeSettings = new GamescopeSettings(tabs, values, label("gamescopeTip"));
+            }
             Composite advanced = tab(tabs, "tabAdvanced", 1, SWT.V_SCROLL | SWT.H_SCROLL);
             Composite heapControls = new Composite(advanced, SWT.NONE);
             GridLayout heapLayout = layout(3, 0);
@@ -262,7 +265,7 @@ public final class SettingsDialogMain {
             textLabel(heapControls, "minMemoryMB", 1).setToolTipText(startingTip);
             String maximumTip = label("maximumHeapTip");
             textLabel(heapControls, "maxMemoryMB", 1).setToolTipText(maximumTip);
-            textLabel(heapControls, "garbageCollector", 1);
+            helpLabel(heapControls, "garbageCollector", 1, "collectorTip");
             minimum = memory(heapControls, "minMemoryMB");
             minimum.setToolTipText(startingTip);
             maximum = memory(heapControls, "maxMemoryMB");
@@ -273,7 +276,10 @@ public final class SettingsDialogMain {
             gc.select(Math.max(0, gc.indexOf(values.getProperty("garbageCollector", "G1GC"))));
             gc.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             gc.setToolTipText(label("collectorTip"));
-            textLabel(advanced, "customOptions", 1);
+            Composite optionsHeader = StartupDialogMain.row(advanced, 2);
+            optionsHeader.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
+            textLabel(optionsHeader, "customOptions", 1);
+            preview = button(optionsHeader, "previewJavaOpts", () -> request("preview"));
             custom = new Text(advanced, SWT.MULTI | SWT.BORDER | SWT.WRAP | SWT.V_SCROLL);
             GridData editorData = fill();
             editorData.heightHint = 6 * custom.getLineHeight();
@@ -327,9 +333,11 @@ public final class SettingsDialogMain {
             deduplicate.setSelection(Boolean.parseBoolean(values.getProperty("deduplicateJvmOptions", "true")));
             deduplicate.setToolTipText(label("deduplicateTip"));
             deduplicate.addListener(SWT.Selection, event -> settingsChanged());
-            flag(advancedFlags, "recordJfr", "recordJfr");
+            Composite profiling = StartupDialogMain.row(advancedFlags, 2);
+            flag(profiling, "recordJfr", "recordJfr");
             Button recordJfr = flags.get("recordJfr");
             recordJfr.setToolTipText(label("recordJfrTip"));
+            StartupDialogMain.helpTip(profiling, recordJfr.getToolTipText());
             recordJfr.addListener(SWT.Selection, event -> settingsChanged());
             flag(advancedFlags, "forwardLogs", "forwardLogs");
             flag(advancedFlags, "showLogWindow", "showLogWindow");
@@ -346,9 +354,10 @@ public final class SettingsDialogMain {
             footerOptions.setLayoutData(fill());
             flag(footerOptions, "hideSettingsOnLaunch", "skipInFuture");
             Button hideSettings = flags.get("hideSettingsOnLaunch");
-            hideSettings.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false));
+            hideSettings.setLayoutData(new GridData(SWT.LEFT, SWT.CENTER, false, false));
             String skipDetails = label("skipDescription") + " " + label(
                 skipWelcomeAfterFirstSuccessfulLaunch ? "skipRestorePack" : "skipRestore");
+            StartupDialogMain.helpTip(footerOptions, skipDetails);
             hideSettings.setToolTipText(skipDetails);
             hideSettings.addListener(SWT.Selection, event -> {
                 if (hideSettings.getSelection()) {
@@ -359,22 +368,24 @@ public final class SettingsDialogMain {
                 }
                 settingsChanged();
             });
-            status = new Label(footerOptions, SWT.WRAP);
-            GridData statusData = fill();
-            statusData.heightHint = 36;
-            status.setLayoutData(statusData);
             Composite actions = new Composite(shell, SWT.NONE);
-            actions.setLayout(layout(4, 0));
+            actions.setLayout(layout(5, 0));
             actions.setLayoutData(fill());
-            preview = button(actions, "previewJavaOpts", () -> request("preview"));
+            StartupDialogMain.wikiButton(actions, label("welcomeSettings"), Wiki.SETTINGS);
             save = button(actions, "save", () -> request("save"));
+            ConsoleIcons.SAVE.applyTo(save);
+            status = new Label(actions, SWT.WRAP);
+            status.setLayoutData(fill());
             Button cancel = button(actions, "cancel", shell::dispose);
-            cancel.setLayoutData(new GridData(SWT.RIGHT, SWT.CENTER, true, false));
+            cancel.setBackground(new org.eclipse.swt.graphics.Color(192, 38, 45));
+            cancel.setForeground(display.getSystemColor(SWT.COLOR_WHITE));
+            ConsoleIcons.CANCEL.applyTo(cancel);
             run = button(actions, "runGame", () -> request("run"));
-            GridData runData = new GridData(SWT.RIGHT, SWT.CENTER, false, false);
-            runData.widthHint = 96;
-            run.setLayoutData(runData);
             shell.setDefaultButton(run);
+            ConsoleIcons.PLAY.applyTo(run);
+            GridData runData = new GridData(SWT.RIGHT, SWT.CENTER, false, false);
+            runData.widthHint = Math.max(96, run.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
+            run.setLayoutData(runData);
             updateGuidance();
             org.eclipse.swt.graphics.Rectangle workArea = shell.getMonitor().getClientArea();
             tabArea.widthHint = basic.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
@@ -387,6 +398,7 @@ public final class SettingsDialogMain {
             shell.setSize(width, height);
             shell.setMinimumSize(Math.min(640, width), Math.min(520, height));
             StartupDialogMain.openShell(shell);
+            java.setFocus();
             if (directSettings) Files.writeString(directory.resolve("ready"), "");
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
@@ -424,8 +436,9 @@ public final class SettingsDialogMain {
                 : description);
             message = textLabel(window, "", 1);
             actions = new Composite(window, SWT.NONE);
-            actions.setLayout(layout(skipWelcomeAfterFirstSuccessfulLaunch ? 2 : 1, 0));
+            actions.setLayout(layout(skipWelcomeAfterFirstSuccessfulLaunch ? 3 : 2, 0));
             actions.setLayoutData(fill());
+            StartupDialogMain.wikiButton(actions, label("welcomeTitle"), Wiki.GETTING_STARTED);
             Button settings = button(actions, skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeAdvanced" : "welcomeSettings", () -> {
                 openSettings = true;
                 window.dispose();
@@ -433,6 +446,8 @@ public final class SettingsDialogMain {
             settings.setLayoutData(new GridData(skipWelcomeAfterFirstSuccessfulLaunch ? SWT.LEFT : SWT.RIGHT, SWT.CENTER, true, false));
             primary = skipWelcomeAfterFirstSuccessfulLaunch ? button(actions, "welcomeLaunch", () -> send("launchSaved")) : settings;
             window.setDefaultButton(primary);
+            ConsoleIcons.SETTINGS.applyTo(settings);
+            if (skipWelcomeAfterFirstSuccessfulLaunch) ConsoleIcons.PLAY.applyTo(primary);
             setStatus(values.getProperty("launchError", ""), false);
         }
 
@@ -771,10 +786,12 @@ public final class SettingsDialogMain {
         message.setLayoutData(data);
         Button lower = button(dialog, "lowerMemory", dialog::dispose);
         boolean[] accepted = { false };
-        button(dialog, "launchAnyway", () -> {
+        Button launch = button(dialog, "launchAnyway", () -> {
             accepted[0] = true;
             dialog.dispose();
-        }).setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
+        });
+        ConsoleIcons.PLAY.applyTo(launch);
+        launch.setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
         dialog.setDefaultButton(lower);
         dialog.pack();
         StartupDialogMain.openShell(dialog);
@@ -1126,6 +1143,13 @@ public final class SettingsDialogMain {
         scroll.addListener(SWT.Resize, event -> updateTabScroll(scroll, content));
         item.setControl(scroll);
         return content;
+    }
+
+    private void helpLabel(Composite parent, String key, int span, String tipKey) {
+        Composite row = StartupDialogMain.row(parent, 2);
+        row.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, span, 1));
+        new Label(row, SWT.NONE).setText(label(key));
+        StartupDialogMain.helpTip(row, label(tipKey));
     }
 
     private Label textLabel(Composite parent, String key, int span) {

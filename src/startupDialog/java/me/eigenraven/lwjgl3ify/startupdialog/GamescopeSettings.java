@@ -112,7 +112,7 @@ public final class GamescopeSettings {
     private final Map<String, Control> fields = new LinkedHashMap<>();
     private final Text additional;
 
-    public GamescopeSettings(TabFolder tabs, Properties values) {
+    public GamescopeSettings(TabFolder tabs, Properties values, String tip) {
         TabItem item = new TabItem(tabs, SWT.NONE);
         item.setText("Gamescope");
         ScrolledComposite scroll = new ScrolledComposite(tabs, SWT.V_SCROLL);
@@ -125,8 +125,10 @@ public final class GamescopeSettings {
         content.setLayout(layout);
         scroll.setContent(content);
         item.setControl(scroll);
-        enabled = new Button(content, SWT.CHECK);
+        Composite options = StartupDialogMain.row(content, 2);
+        enabled = new Button(options, SWT.CHECK);
         enabled.setText("Use gamescope");
+        StartupDialogMain.helpTip(options, tip);
         enabled.setSelection(Boolean.parseBoolean(values.getProperty("useGamescope", "false")));
         Label explanation = new Label(content, SWT.WRAP);
         explanation.setText("Requires gamescope installed in PATH. Only the game runs inside gamescope.\n"

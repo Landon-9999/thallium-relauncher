@@ -45,6 +45,7 @@ import org.eclipse.swt.program.Program;
 import org.eclipse.swt.widgets.*;
 
 import me.eigenraven.lwjgl3ify.relauncher.ConsolePreferences;
+import me.eigenraven.lwjgl3ify.relauncher.Wiki;
 
 public final class LogConsole {
 
@@ -139,13 +140,14 @@ public final class LogConsole {
             layout.marginHeight = 10;
             layout.verticalSpacing = 6;
             shell.setLayout(layout);
-            Composite statusRow = row(shell, 2);
+            Composite statusRow = row(shell, 3);
             Label stateLabel = new Label(statusRow, SWT.NONE);
             Label status = new Label(statusRow, SWT.WRAP);
             status.setText("Closing this window does not stop Minecraft."
                 + (transcriptError == null ? "" : " " + transcriptError));
             status.setToolTipText("Full captured output: " + transcriptPath);
             status.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
+            StartupDialogMain.wikiButton(statusRow, shell.getText(), Wiki.LOG_WINDOW);
             Composite tools = row(shell, 2);
             Composite search = new Composite(tools, SWT.NONE);
             Composite actions = row(tools, 4);

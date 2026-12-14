@@ -14,6 +14,17 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Listener;
 
 enum ConsoleIcons {
+    BOOK(new int[] { 9, 5, 6, 3, 2, 3, 2, 14, 6, 14, 9, 16, 12, 14, 16, 14, 16, 3, 12, 3, 9, 5, 9, 16 }),
+    PLAY(new int[] { 5, 2, 16, 9, 5, 16, 5, 2 }),
+    CANCEL(new int[] { 4, 4, 14, 14 }, new int[] { 14, 4, 4, 14 }),
+    SAVE(
+        new int[] { 2, 2, 12, 2, 16, 6, 16, 16, 2, 16, 2, 2 },
+        new int[] { 5, 2, 5, 7, 11, 7, 11, 2 },
+        new int[] { 5, 16, 5, 11, 13, 11, 13, 16 }),
+    SETTINGS(
+        new int[] { 7, 2, 11, 2, 11, 4, 13, 5, 15, 4, 17, 7, 15, 8, 15, 10, 17, 11, 15, 14, 13, 13, 11, 14,
+            11, 16, 7, 16, 7, 14, 5, 13, 3, 14, 1, 11, 3, 10, 3, 8, 1, 7, 3, 4, 5, 5, 7, 4, 7, 2 },
+        new int[] { 8, 7, 10, 7, 11, 8, 11, 10, 10, 11, 8, 11, 7, 10, 7, 8, 8, 7 }),
     COPY(new int[] { 6, 12, 3, 12, 3, 2, 11, 2, 11, 4 }, new int[] { 7, 6, 15, 6, 15, 16, 7, 16, 7, 6 }),
     FOLDER(new int[] { 2, 14, 2, 4, 7, 4, 9, 6, 15, 6, 15, 8 }, new int[] { 2, 14, 5, 8, 17, 8, 14, 14, 2, 14 }),
     CLEAR(new int[] { 3, 5, 15, 5 }, new int[] { 7, 3, 11, 3 }, new int[] { 5, 7, 6, 15, 12, 15, 13, 7 }),
@@ -30,9 +41,7 @@ enum ConsoleIcons {
 
     static Button button(Composite parent, ConsoleIcons icon, String tooltip, Runnable action) {
         Button button = new Button(parent, SWT.PUSH);
-        Display display = button.getDisplay();
-        Image[] image = { icon.image(button) };
-        button.setImage(image[0]);
+        icon.applyTo(button);
         button.setToolTipText(tooltip);
         button.getAccessible().addAccessibleListener(new AccessibleAdapter() {
             @Override
@@ -41,22 +50,33 @@ enum ConsoleIcons {
             }
         });
         button.addListener(SWT.Selection, event -> action.run());
+        return button;
+    }
+
+    void applyTo(Button button) {
+        Display display = button.getDisplay();
+        button.setImage(image(button));
         Listener settings = event -> {
-            Image previous = image[0];
-            image[0] = icon.image(button);
-            button.setImage(image[0]);
+            Image previous = button.getImage();
+            button.setImage(image(button));
             previous.dispose();
         };
         display.addListener(SWT.Settings, settings);
         button.addDisposeListener(event -> {
             display.removeListener(SWT.Settings, settings);
-            image[0].dispose();
+            button.getImage().dispose();
         });
-        return button;
     }
 
     private Image image(Button button) {
-        RGB foreground = this == STOP ? new RGB(216, 52, 52) : button.getForeground().getRGB();
+        RGB foreground;
+        if (this == STOP) {
+            foreground = new RGB(216, 52, 52);
+        } else if ("gtk".equals(SWT.getPlatform()) && button == button.getShell().getDefaultButton()) {
+            foreground = button.getDisplay().getSystemColor(SWT.COLOR_LIST_SELECTION_TEXT).getRGB();
+        } else {
+            foreground = button.getForeground().getRGB();
+        }
         ImageDataProvider provider = zoom -> render(Math.max(1, Math.round(SIZE * zoom / 100f)), foreground);
         return new Image(button.getDisplay(), provider);
     }
