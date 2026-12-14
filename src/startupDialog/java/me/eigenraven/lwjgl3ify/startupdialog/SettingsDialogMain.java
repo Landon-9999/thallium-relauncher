@@ -29,6 +29,8 @@ import org.eclipse.swt.widgets.*;
 
 public final class SettingsDialogMain {
 
+    private static final int HEAP_STEP_MIB = 512;
+
     private final Path directory;
     private final Properties values;
     private final long estimatedMemoryOverheadBytes;
@@ -48,6 +50,8 @@ public final class SettingsDialogMain {
     private Spinner maximum;
     private Scale maximumSlider;
     private Label maximumValue;
+    private long displayedMaximumBytes;
+    private boolean updatingHeap;
     private Label allocationEstimate;
     private Label allocationRemaining;
     private Label remainingBullet;
@@ -160,17 +164,23 @@ public final class SettingsDialogMain {
             memoryControls.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 3, 1));
             helpLabel(memoryControls, "maximumMemory", 1, "maximumHeapTip");
             maximumSlider = new Scale(memoryControls, SWT.HORIZONTAL);
-            maximumSlider.setMinimum(2);
-            maximumSlider.setMaximum(64);
-            maximumSlider.setIncrement(1);
-            maximumSlider.setPageIncrement(2);
+            maximumSlider.setMaximum(32 * 1024);
+            maximumSlider.setMinimum(1024);
+            maximumSlider.setIncrement(HEAP_STEP_MIB);
+            maximumSlider.setPageIncrement(1024);
             GridData sliderData = new GridData(SWT.FILL, SWT.CENTER, true, false);
             sliderData.widthHint = 280;
             maximumSlider.setLayoutData(sliderData);
             maximumSlider.setToolTipText(label("maximumSliderTip"));
-            maximumValue = textLabel(memoryControls, "", 1);
-            maximumValue.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
-            maximumSlider.addListener(SWT.Selection, event -> setMaximumHeap(maximumSlider.getSelection() * 512));
+            maximumValue = new Label(memoryControls, SWT.RIGHT);
+            maximumValue.setText(formatGigabytes((maximumSlider.getMaximum() - HEAP_STEP_MIB) * JvmFlags.MIB));
+            GridData valueData = new GridData(SWT.FILL, SWT.CENTER, false, false);
+            valueData.widthHint = maximumValue.computeSize(SWT.DEFAULT, SWT.DEFAULT).x;
+            maximumValue.setLayoutData(valueData);
+            maximumSlider.addListener(SWT.Selection, event -> {
+                int selected = sliderHeapMiB();
+                if (selected * JvmFlags.MIB != displayedMaximumBytes) setMaximumHeap(selected);
+            });
             flag(memoryControls, "showMemoryBar", "showMemoryBar");
             Button showBar = flags.get("showMemoryBar");
             Group estimatePanel = new Group(basic, SWT.NONE);
@@ -1030,6 +1040,7 @@ public final class SettingsDialogMain {
     }
 
     private void settingsChanged() {
+        if (updatingHeap) return;
         requestError = "";
         updateGuidance();
     }
@@ -1065,24 +1076,37 @@ public final class SettingsDialogMain {
     }
 
     private void setMaximumHeap(int maximumMiB) {
-        if (!recommended.getSelection() && settingsValid) {
-            String options = custom.getText();
-            String updated = JvmFlags.withoutMaximumHeapOptions(options);
-            if (!updated.equals(options)) custom.setText(updated);
+        updatingHeap = true;
+        try {
+            if (!recommended.getSelection() && settingsValid) {
+                String options = custom.getText();
+                String updated = JvmFlags.withoutMaximumHeapOptions(options);
+                if (!updated.equals(options)) custom.setText(updated);
+            }
+            maximum.setSelection(maximumMiB);
+        } finally {
+            updatingHeap = false;
         }
-        maximum.setSelection(maximumMiB);
         settingsChanged();
     }
 
+    private int sliderHeapMiB() {
+        return Math.round((float) maximumSlider.getSelection() / HEAP_STEP_MIB) * HEAP_STEP_MIB;
+    }
+
     private void updateMaximumSlider(long maximumBytes) {
-        long halfGigabytes = Math.round(maximumBytes / (512.0 * JvmFlags.MIB));
-        maximumSlider.setSelection((int) Math.max(maximumSlider.getMinimum(), Math.min(maximumSlider.getMaximum(), halfGigabytes)));
-        boolean exactStep = maximumBytes % (512 * JvmFlags.MIB) == 0 && halfGigabytes >= maximumSlider.getMinimum()
-            && halfGigabytes <= maximumSlider.getMaximum();
+        long roundedMiB = Math.round((double) maximumBytes / (HEAP_STEP_MIB * JvmFlags.MIB)) * HEAP_STEP_MIB;
+        int targetMiB = Math.clamp(roundedMiB, maximumSlider.getMinimum(), maximumSlider.getMaximum());
+        if (sliderHeapMiB() != targetMiB) maximumSlider.setSelection(targetMiB);
+        if (maximumBytes == displayedMaximumBytes) return;
+        displayedMaximumBytes = maximumBytes;
+        boolean exactStep = maximumBytes == targetMiB * JvmFlags.MIB;
         String amount = formatGigabytes(maximumBytes);
         maximumValue.setText(exactStep ? amount : String.format(label("customMemory"), amount));
-        maximumValue.getParent()
-            .layout(true, true);
+        if (!exactStep) {
+            GridData data = (GridData) maximumValue.getLayoutData();
+            data.widthHint = Math.max(data.widthHint, maximumValue.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
+        }
     }
 
     private static String formatGigabytes(long bytes) {
