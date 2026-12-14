@@ -5,15 +5,12 @@ import static me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle.*;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Component;
-import java.awt.Cursor;
-import java.awt.Desktop;
 import java.awt.Dialog;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.IOException;
-import java.net.URI;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -41,7 +38,10 @@ public final class JavaRequiredDialog {
     private final JButton install = new JButton(strings.getString(KEY_JAVA_SETUP_INSTALL));
     private final JButton choose = new JButton(strings.getString(KEY_JAVA_SETUP_CHOOSE));
     private final JButton cancel = new JButton(strings.getString(KEY_CANCEL));
-    private final JButton manual = new JButton("<html><u>" + strings.getString(KEY_JAVA_SETUP_MANUAL) + "</u></html>");
+    private final JButton manual = RelauncherUserInterface.browserLink(
+        strings.getString(KEY_JAVA_SETUP_MANUAL),
+        strings.getString(KEY_JAVA_SETUP_MANUAL),
+        CorrettoDownload.HELP_URL);
     private final JTextArea status = text("");
     private final JProgressBar progressBar = new JProgressBar(0, 1000);
     private final CardLayout actionLayout = new CardLayout();
@@ -94,6 +94,11 @@ public final class JavaRequiredDialog {
         dialog.addWindowListener(new WindowAdapter() {
 
             @Override
+            public void windowOpened(WindowEvent event) {
+                install.requestFocusInWindow();
+            }
+
+            @Override
             public void windowClosing(WindowEvent event) {
                 closing = true;
                 if (download == null) dialog.dispose();
@@ -113,10 +118,8 @@ public final class JavaRequiredDialog {
         header.add(description, BorderLayout.CENTER);
         content.add(header, BorderLayout.NORTH);
 
-        manual.setBorder(BorderFactory.createEmptyBorder(2, 0, 2, 0));
-        manual.setContentAreaFilled(false);
-        manual.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        manual.addActionListener(event -> openHelp());
+        manual.addActionListener(
+            event -> showStatus(String.format(strings.getString(KEY_JAVA_SETUP_URL), CorrettoDownload.HELP_URL)));
         manual.setVisible(false);
         status.setVisible(false);
         JPanel feedback = new JPanel(new BorderLayout(0, 4));
@@ -129,6 +132,7 @@ public final class JavaRequiredDialog {
         choose.addActionListener(event -> choose());
         options.add(install);
         options.add(choose);
+        options.add(RelauncherUserInterface.wikiButton(heading.getText(), Wiki.MISSING_JAVA));
         actions.add(options, "options");
         JPanel downloading = new JPanel(new BorderLayout(10, 0));
         cancel.addActionListener(event -> cancelDownload());
@@ -276,21 +280,6 @@ public final class JavaRequiredDialog {
         status.setText(message);
         status.setVisible(true);
         dialog.pack();
-    }
-
-    private void openHelp() {
-        final String url = CorrettoDownload.HELP_URL;
-        showStatus(String.format(strings.getString(KEY_JAVA_SETUP_URL), url));
-        Thread browser = new Thread(() -> {
-            try {
-                Desktop.getDesktop()
-                    .browse(URI.create(url));
-            } catch (IOException | UnsupportedOperationException | SecurityException failure) {
-                Relauncher.logger.warn("Could not open {} in the browser", url, failure);
-            }
-        }, "Corretto download link");
-        browser.setDaemon(true);
-        browser.start();
     }
 
     private static JTextArea text(String value) {

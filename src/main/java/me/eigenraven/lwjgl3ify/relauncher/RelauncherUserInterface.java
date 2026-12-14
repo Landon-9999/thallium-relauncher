@@ -1,12 +1,20 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.awt.BasicStroke;
+import java.awt.Component;
+import java.awt.Cursor;
+import java.awt.Desktop;
 import java.awt.Dialog;
 import java.awt.Dimension;
+import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GraphicsEnvironment;
+import java.awt.RenderingHints;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.lang.reflect.InvocationTargetException;
 import java.io.IOException;
+import java.lang.reflect.InvocationTargetException;
+import java.net.URI;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
@@ -15,6 +23,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import javax.swing.BorderFactory;
+import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JOptionPane;
@@ -37,6 +48,84 @@ public class RelauncherUserInterface {
 
     public RelauncherUserInterface(Relauncher relauncher) {
         this.relauncher = relauncher;
+    }
+
+    static JButton browserLink(String text, String title, String url) {
+        JButton link = browserButton("<html><u>" + text + "</u></html>", title, url);
+        link.setBorder(BorderFactory.createEmptyBorder(2, 5, 2, 5));
+        link.setContentAreaFilled(false);
+        link.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        return link;
+    }
+
+    static JButton wikiButton(String topic, String url) {
+        JButton wiki = browserButton("Wiki", "Wiki: " + topic, url);
+        wiki.setIcon(BookIcon.INSTANCE);
+        return wiki;
+    }
+
+    private enum BookIcon implements Icon {
+        INSTANCE;
+
+        private final int[] xPoints = { 9, 6, 2, 2, 6, 9, 12, 16, 16, 12, 9, 9 };
+        private final int[] yPoints = { 5, 3, 3, 14, 14, 16, 14, 14, 3, 3, 5, 16 };
+        private final BasicStroke stroke = new BasicStroke(1.7f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+
+        @Override
+        public int getIconWidth() {
+            return 18;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return 18;
+        }
+
+        @Override
+        public void paintIcon(Component component, Graphics graphics, int x, int y) {
+            Graphics2D g = (Graphics2D) graphics.create();
+            try {
+                g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g.setColor(component.getForeground());
+                g.setStroke(stroke);
+                g.translate(x, y);
+                g.drawPolyline(xPoints, yPoints, xPoints.length);
+            } finally {
+                g.dispose();
+            }
+        }
+    }
+
+    private static JButton browserButton(String text, String title, String url) {
+        JButton link = new JButton(text);
+        link.setToolTipText(title);
+        link.getAccessibleContext().setAccessibleName(title);
+        link.addActionListener(event -> {
+            Thread browser = new Thread(() -> {
+                try {
+                    Desktop.getDesktop().browse(URI.create(url));
+                } catch (IOException | UnsupportedOperationException | SecurityException failure) {
+                    Relauncher.logger.warn("Could not open {} in the browser", url, failure);
+                    SwingUtilities.invokeLater(() -> {
+                        if (link.isShowing())
+                            SwingForeground.showMessageDialog(link, url, title, JOptionPane.INFORMATION_MESSAGE);
+                    });
+                }
+            }, "Open browser link");
+            browser.setDaemon(true);
+            browser.start();
+        });
+        return link;
+    }
+
+    private static void showError(String message, String topic, String url) {
+        JButton help = wikiButton(topic, url);
+        help.setHorizontalAlignment(JButton.LEADING);
+        SwingForeground.showMessageDialog(
+            null,
+            new Object[] { message, help },
+            "Thallium Relauncher",
+            JOptionPane.ERROR_MESSAGE);
     }
 
     private void initSwingIfNeeded() {
@@ -151,11 +240,10 @@ public class RelauncherUserInterface {
             final Throwable failure = e.getCause();
             invokeOnSwingThread(
                 true,
-                () -> SwingForeground.showMessageDialog(
-                    null,
+                () -> showError(
                     "Could not download required libraries. The game will not start.\n\n" + failure.getMessage(),
-                    "Thallium Relauncher",
-                    JOptionPane.ERROR_MESSAGE));
+                    "Library downloads",
+                    Wiki.LIBRARY_DOWNLOADS));
             throw Throwables.propagate(failure);
         }
     }
@@ -215,7 +303,7 @@ public class RelauncherUserInterface {
         if (GraphicsEnvironment.isHeadless()) return;
         invokeOnSwingThread(true, () -> {
             initSwingIfNeeded();
-            SwingForeground.showMessageDialog(null, message, "Thallium Relauncher", JOptionPane.ERROR_MESSAGE);
+            showError(message, "Settings window", Wiki.MISSING_SETTINGS);
         });
     }
 }
