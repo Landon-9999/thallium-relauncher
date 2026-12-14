@@ -628,6 +628,7 @@ processResources {
     // this will ensure that this task is redone when the versions change.
     inputs.property 'version', modVersion
     inputs.property 'mcversion', minecraftVersion
+    inputs.property 'modid', modId
     // Blowdryer puts these files into the resource directory, so
     // exclude them from builds (doesn't hurt to exclude even if not present)
     exclude('spotless.importorder')
@@ -855,7 +856,7 @@ if (enableJava17RunTasks.toBoolean()) {
     }
 
     dependencies {
-        if (modId != 'lwjgl3ify') {
+        if (modId != 'thalliumrelauncher') {
             java17Dependencies("io.github.twilightflower:lwjgl3ify:1.0.1")
             java17PatchDependencies("io.github.twilightflower:lwjgl3ify:1.0.1:forgePatches") {
                 transitive = false

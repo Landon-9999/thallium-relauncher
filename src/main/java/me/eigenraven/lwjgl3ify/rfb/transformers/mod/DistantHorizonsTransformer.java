@@ -14,6 +14,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.ClassNodeHandle;
 import com.gtnewhorizons.retrofuturabootstrap.api.ExtensibleClassLoader;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 public final class DistantHorizonsTransformer implements RfbClassTransformer {
@@ -36,7 +37,7 @@ public final class DistantHorizonsTransformer implements RfbClassTransformer {
 
     @Override
     public String[] sortBefore() {
-        return new String[] { "lwjgl3ify:redirect" };
+        return new String[] { Tags.MOD_ID + ":redirect" };
     }
 
     @Override

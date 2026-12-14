@@ -9,6 +9,7 @@ import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRegistry;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRuntime;
 import me.eigenraven.lwjgl3ify.relauncher.Relauncher;
@@ -21,7 +22,7 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     public static final Logger LOGGER = LogManager.getLogger("Thallium Relauncher/Coremod");
 
     public Lwjgl3ifyCoremod() {
-        if (Launch.blackboard.get("lwjgl3ify:rfb-booted") != Boolean.TRUE) {
+        if (Launch.blackboard.get(Tags.MOD_ID + ":rfb-booted") != Boolean.TRUE) {
             Relauncher.relaunchBeforeCoremods();
         }
         try {

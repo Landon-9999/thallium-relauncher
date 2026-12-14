@@ -14,6 +14,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.RetroFuturaBootstrap;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbPlugin;
 
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.rfb.entry.ServerMain;
 import me.eigenraven.lwjgl3ify.rfb.transformers.*;
 import me.eigenraven.lwjgl3ify.rfb.transformers.mod.*;
@@ -33,7 +34,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         }
         me.eigenraven.lwjgl3ify.compat.mixinloader.MixinLibraries.install();
         Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.rfb.EarlyConfig");
-        Launch.blackboard.put("lwjgl3ify:rfb-booted", Boolean.TRUE);
+        Launch.blackboard.put(Tags.MOD_ID + ":rfb-booted", Boolean.TRUE);
         try {
             @SuppressWarnings("unchecked")
             final Class<EarlyConfig> earlyConfig = (Class<EarlyConfig>) Class

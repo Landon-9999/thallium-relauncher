@@ -29,6 +29,7 @@ import com.google.common.io.ByteStreams;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
 
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
 
 public final class MixinDiscovery {
@@ -454,6 +455,6 @@ public final class MixinDiscovery {
                 .equals("mixinbooter") && !LoaderEnvironment.hasMixinBooter())
                 || (dependency.getLabel()
                     .equals("fermiumbooter") && !LoaderEnvironment.hasFermiumBooter()));
-        if (replaced) dependencies.add(new DefaultArtifactVersion("lwjgl3ify", true));
+        if (replaced) dependencies.add(new DefaultArtifactVersion(Tags.MOD_ID, true));
     }
 }

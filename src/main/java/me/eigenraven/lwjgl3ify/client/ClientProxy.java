@@ -19,6 +19,7 @@ import org.lwjglx.opengl.Display;
 
 import me.eigenraven.lwjgl3ify.CommonProxy;
 import me.eigenraven.lwjgl3ify.Lwjgl3ify;
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinDiscovery;
 import me.eigenraven.lwjgl3ify.core.Config;
 import me.eigenraven.lwjgl3ify.relauncher.LaunchHistory;
@@ -98,8 +99,7 @@ public class ClientProxy extends CommonProxy {
     @SubscribeEvent
     @SuppressWarnings("unused") // event handler
     public void onConfigChange(final ConfigChangedEvent.OnConfigChangedEvent event) {
-        if (!event.getModID()
-            .equals("lwjgl3ify")) {
+        if (!Tags.MOD_ID.equals(event.getModID())) {
             return;
         }
         Config.config.save();

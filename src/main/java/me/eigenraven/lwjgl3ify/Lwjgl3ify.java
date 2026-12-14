@@ -19,7 +19,7 @@ import me.eigenraven.lwjgl3ify.api.ConfigUtils;
 import me.eigenraven.lwjgl3ify.core.Config;
 
 @Mod(
-    modid = "lwjgl3ify",
+    modid = Tags.MOD_ID,
     name = "Thallium Relauncher",
     version = Tags.VERSION,
     acceptedMinecraftVersions = "[1.12.2]",

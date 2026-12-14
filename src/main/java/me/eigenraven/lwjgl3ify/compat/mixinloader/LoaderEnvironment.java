@@ -7,6 +7,8 @@ import java.util.zip.ZipFile;
 
 import net.minecraft.launchwrapper.Launch;
 
+import me.eigenraven.lwjgl3ify.Tags;
+
 public final class LoaderEnvironment {
 
     static final String FERMIUM_REGISTRY_API = "fermiumbooter/FermiumRegistryAPI.class";
@@ -33,7 +35,7 @@ public final class LoaderEnvironment {
     }
 
     private static boolean hasPlugin(String resource) {
-        String key = "lwjgl3ify:loader:" + resource;
+        String key = Tags.MOD_ID + ":loader:" + resource;
         Object cached = Launch.blackboard.get(key);
         if (cached instanceof Boolean) return (Boolean) cached;
         try {
@@ -86,9 +88,9 @@ public final class LoaderEnvironment {
 
     public static String adaptDependencies(String dependencies) {
         if (!LoaderEnvironment.hasMixinBooter())
-            dependencies = dependencies.replaceAll("(?<=:)mixinbooter(?:@[^;]+)?(?=;|$)", "lwjgl3ify");
+            dependencies = dependencies.replaceAll("(?<=:)mixinbooter(?:@[^;]+)?(?=;|$)", Tags.MOD_ID);
         if (!LoaderEnvironment.hasFermiumBooter())
-            dependencies = dependencies.replaceAll("(?<=:)fermiumbooter(?:@[^;]+)?(?=;|$)", "lwjgl3ify");
+            dependencies = dependencies.replaceAll("(?<=:)fermiumbooter(?:@[^;]+)?(?=;|$)", Tags.MOD_ID);
         return dependencies;
     }
 

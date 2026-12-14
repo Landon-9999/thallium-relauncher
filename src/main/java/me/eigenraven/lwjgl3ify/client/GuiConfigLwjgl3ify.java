@@ -17,6 +17,7 @@ import net.minecraftforge.fml.client.config.GuiConfig;
 import net.minecraftforge.fml.client.config.GuiMessageDialog;
 import net.minecraftforge.fml.client.config.IConfigElement;
 
+import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.core.Config;
 
 public class GuiConfigLwjgl3ify extends GuiConfig {
@@ -32,7 +33,7 @@ public class GuiConfigLwjgl3ify extends GuiConfig {
     }
 
     private GuiConfigLwjgl3ify(GuiScreen parent, LaunchMenu launch, ConsoleMenu console) {
-        super(parent, elements(launch, console), "lwjgl3ify", "config", false, false, "Thallium Relauncher");
+        super(parent, elements(launch, console), Tags.MOD_ID, "config", false, false, "Thallium Relauncher");
         this.launch = launch;
         this.console = console;
     }
