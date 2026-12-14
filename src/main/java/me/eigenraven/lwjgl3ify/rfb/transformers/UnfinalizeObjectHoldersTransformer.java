@@ -109,11 +109,7 @@ public class UnfinalizeObjectHoldersTransformer implements RfbClassTransformer {
             if (transform) {
                 workDone = true;
                 if ((field.access & Opcodes.ACC_FINAL) != 0) {
-                    if (field.visibleAnnotations == null) {
-                        field.visibleAnnotations = new ArrayList<>(1);
-                        field.visibleAnnotations
-                            .add(new AnnotationNode(Type.getDescriptor(WasFinalObjectHolder.class)));
-                    }
+                    field.visitAnnotation(Type.getDescriptor(WasFinalObjectHolder.class), true).visitEnd();
                     field.access = field.access & (~Opcodes.ACC_FINAL);
                 }
                 fieldsModified++;
