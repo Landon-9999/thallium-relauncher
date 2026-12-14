@@ -1,22 +1,28 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.BufferedWriter;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.Field;
+import java.nio.charset.Charset;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.ResourceBundle;
 import java.util.concurrent.TimeUnit;
 
 import net.minecraftforge.common.config.ConfigCategory;
+import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 
 import me.eigenraven.lwjgl3ify.core.Config;
@@ -115,22 +121,17 @@ public final class SwtSettingsBridge {
                                     updated.effectiveJvmArguments();
                                     if (updated.useGamescope) Gamescope.arguments(updated.gamescopeOptions);
                                 }
+                                saveWindowSettings(Config.config, values);
                                 RelauncherConfig.config = updated;
                                 config = updated;
                                 RelauncherConfig.save();
-                                boolean windowChanged = false;
-                                for (Property property : window.values()) {
-                                    String key = "window." + property.getName();
-                                    String value = values.getProperty(key);
-                                    if (value != null && initial.containsKey(key) && !value.equals(initial.getProperty(key))) {
-                                        property.set(Boolean.parseBoolean(value));
-                                        windowChanged = true;
-                                    }
+                                if ("run".equals(action)) {
+                                    result = true;
+                                    response.setProperty("launch", "true");
+                                    response.setProperty("close", "true");
+                                } else {
+                                    response.setProperty("saved", "true");
                                 }
-                                if (windowChanged) Config.config.save();
-                                result = "run".equals(action);
-                                if (result) response.setProperty("launch", "true");
-                                response.setProperty("close", "true");
                             }
                         }
                     } catch (Exception failure) {
@@ -174,6 +175,55 @@ public final class SwtSettingsBridge {
                     Files.deleteIfExists(directory);
                 } catch (Exception ignored) {}
             }
+        }
+    }
+
+    static void saveWindowSettings(Configuration config, Properties values) throws IOException {
+        ConfigCategory window = config.getCategory(Config.CATEGORY_WINDOW);
+        Map<String, Boolean> previous = new HashMap<>();
+        for (Property property : window.values()) {
+            if (property.getType() != Property.Type.BOOLEAN) continue;
+            String value = values.getProperty("window." + property.getName());
+            if (value == null) continue;
+            boolean requested = Boolean.parseBoolean(value);
+            boolean current = property.getBoolean();
+            if (requested == current) continue;
+            previous.put(property.getName(), current);
+            property.set(requested);
+        }
+        if (previous.isEmpty()) return;
+        try {
+            writeConfig(config);
+        } catch (IOException | RuntimeException failure) {
+            previous.forEach((name, value) -> window.get(name).set(value));
+            throw new IOException("Could not save " + config.getConfigFile() + ": " + failure.getMessage(), failure);
+        }
+    }
+
+    private static void writeConfig(Configuration config) throws IOException {
+        Path path = config.getConfigFile().toPath().toAbsolutePath();
+        if (Files.exists(path)) {
+            path = path.toRealPath();
+            if (!Files.isWritable(path)) throw new IOException("The file is not writable.");
+        }
+        Path temp = Files.createTempFile(path.getParent(), "thalliumrelauncher-", ".tmp");
+        try {
+            try (BufferedWriter writer = Files.newBufferedWriter(temp, Charset.forName(config.defaultEncoding))) {
+                writer.write("# Configuration file");
+                writer.newLine();
+                writer.newLine();
+                for (String name : config.getCategoryNames()) {
+                    ConfigCategory category = config.getCategory(name);
+                    if (!category.isChild()) category.write(writer, 0);
+                }
+            }
+            try {
+                Files.move(temp, path, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temp, path, StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temp);
         }
     }
 

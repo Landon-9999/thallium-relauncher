@@ -7,7 +7,9 @@ public class TranslationsBundle_pl extends TranslationsBundle {
         return new Object[][] {
             // spotless:off
             { KEY_CANCEL, "Anuluj" },
-            { KEY_SAVE, "Zapisz i zamknij" },
+            { KEY_SAVE, "Zapisz" },
+            { "saveTip", "Zapisz ustawienia bez uruchamiania Minecrafta." },
+            { "settingsSaved", "Zapisano ustawienia." },
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Ściąganie bibliotek Thallium Relauncher..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },

@@ -101,7 +101,9 @@ public class TranslationsBundle extends ListResourceBundle {
         return new Object[][] {
             // spotless:off
             { KEY_CANCEL, "Cancel" },
-            { KEY_SAVE, "Save and close" },
+            { KEY_SAVE, "Save" },
+            { "saveTip", "Save settings without launching Minecraft." },
+            { "settingsSaved", "Settings saved." },
             { KEY_PROGRESS_DOWNLOADING_HEADER, "Downloading Thallium Relauncher libraries..." },
 
             { KEY_SETTINGS_HEADER, "Thallium Relauncher" },

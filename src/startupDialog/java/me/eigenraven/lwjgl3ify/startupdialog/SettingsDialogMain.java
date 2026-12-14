@@ -80,6 +80,10 @@ public final class SettingsDialogMain {
     private boolean settingsValid;
     private boolean launchBlocked;
     private boolean pending;
+    private boolean editedSinceRequest;
+    private final Runnable clearSaveStatus = () -> {
+        if (!status.isDisposed() && !pending) status.setText("");
+    };
     private JavaDownload activeJavaDownload;
     private final boolean skipWelcomeAfterFirstSuccessfulLaunch;
     private GamescopeSettings gamescopeSettings;
@@ -264,6 +268,7 @@ public final class SettingsDialogMain {
                 flag(window, "window.borderlessWindowsCompatibility", "Add one pixel to borderless fullscreen height to prevent flicker");
             if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).startsWith("linux")) {
                 gamescopeSettings = new GamescopeSettings(tabs, values, label("gamescopeTip"));
+                gamescopeSettings.addChangeListener(event -> markEdited());
             }
             Composite advanced = tab(tabs, "tabAdvanced", 1, SWT.V_SCROLL | SWT.H_SCROLL);
             Composite heapControls = new Composite(advanced, SWT.NONE);
@@ -384,6 +389,7 @@ public final class SettingsDialogMain {
             StartupDialogMain.wikiButton(actions, label("welcomeSettings"), Wiki.SETTINGS);
             save = button(actions, "save", () -> request("save"));
             ConsoleIcons.SAVE.applyTo(save);
+            save.setToolTipText(label("saveTip"));
             status = new Label(actions, SWT.WRAP);
             status.setLayoutData(fill());
             Button cancel = button(actions, "cancel", shell::dispose);
@@ -842,6 +848,7 @@ public final class SettingsDialogMain {
             if (gamescopeSettings != null) gamescopeSettings.store(values);
             writeRequest(values);
             pending = true;
+            editedSinceRequest = false;
             status.setText(pendingMessage(action));
             updateActionButtons();
         } catch (Exception failure) {
@@ -978,7 +985,12 @@ public final class SettingsDialogMain {
                     updateInstalls(result);
                 }
                 requestError = result.getProperty("error", "");
-                status.setText("");
+                if (result.containsKey("saved") && !editedSinceRequest) {
+                    status.setText(label("settingsSaved"));
+                    status.getDisplay().timerExec(2500, clearSaveStatus);
+                } else {
+                    status.setText("");
+                }
                 if (result.containsKey("confirm")) {
                     if (confirmLaunch(shell, result)) request("run", result.getProperty("confirm"));
                     else if (result.containsKey("lowerMemory")) {
@@ -1039,9 +1051,16 @@ public final class SettingsDialogMain {
         updateGuidance();
     }
 
+    private void markEdited() {
+        if (editedSinceRequest) return;
+        editedSinceRequest = true;
+        if (!pending) status.setText("");
+    }
+
     private void settingsChanged() {
         if (updatingHeap) return;
         requestError = "";
+        markEdited();
         updateGuidance();
     }
 
@@ -1200,6 +1219,7 @@ public final class SettingsDialogMain {
         Button button = new Button(parent, SWT.CHECK);
         button.setText(label(key));
         button.setSelection(Boolean.parseBoolean(values.getProperty(field)));
+        button.addListener(SWT.Selection, event -> markEdited());
         flags.put(field, button);
     }
 

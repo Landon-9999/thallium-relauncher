@@ -195,6 +195,14 @@ public final class GamescopeSettings {
         resize(scroll, content);
     }
 
+    void addChangeListener(Listener listener) {
+        enabled.addListener(SWT.Selection, listener);
+        additional.addListener(SWT.Modify, listener);
+        for (Control field : fields.values()) {
+            field.addListener(field instanceof Button ? SWT.Selection : SWT.Modify, listener);
+        }
+    }
+
     private void load(String options) {
         List<String> arguments = Gamescope.arguments(options);
         List<String> extra = new ArrayList<>();
