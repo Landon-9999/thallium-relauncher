@@ -26,6 +26,7 @@ public class Config {
     public static boolean WINDOW_START_MAXIMIZED = false, WINDOW_START_FOCUSED = true, WINDOW_START_ICONIFIED = false;
     public static boolean WINDOW_CENTERED = true;
     public static boolean WINDOW_DECORATED = true;
+    public static File WINDOW_ICON;
     public static boolean WINDOW_BORDERLESS_REPLACES_FULLSCREEN = true;
     public static boolean WINDOW_BORDERLESS_WINDOWS_COMPATIBILITY = true;
     public static boolean OPENGL_DEBUG_CONTEXT = false;
@@ -133,6 +134,12 @@ public class Config {
             CATEGORY_WINDOW,
             true,
             "Should the window have decorations (titlebar, border, close button)");
+        String icon = config.getString(
+            "windowIcon",
+            CATEGORY_WINDOW,
+            "config/thalliumrelauncher.png",
+            "Game window icon (PNG), relative to the instance directory. Leave blank to use Minecraft's icon.").trim();
+        WINDOW_ICON = icon.isEmpty() ? null : new File(Launch.minecraftHome, icon);
         X11_CLASS_NAME = config.getString(
             "x11ClassName",
             CATEGORY_WINDOW,

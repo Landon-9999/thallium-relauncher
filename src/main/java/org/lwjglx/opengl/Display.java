@@ -455,6 +455,7 @@ public class Display {
         drawable = new DrawableGL();
         GL.createCapabilities();
 
+        Window.hasPackIcon = WindowIcon.apply(Window.handle, Config.WINDOW_ICON);
         if (savedIcons != null) {
             setIcon(savedIcons);
             savedIcons = null;
@@ -661,6 +662,7 @@ public class Display {
             savedIcons = icons;
             return 0;
         }
+        if (Window.hasPackIcon) return 0;
         GLFWImage.Buffer glfwImages = GLFWImage.calloc(icons.length);
         try (MemoryStack stack = stackPush()) {
             ByteBuffer[] nativeBuffers = new ByteBuffer[icons.length];
@@ -967,6 +969,7 @@ public class Display {
     private static class Window {
 
         static long handle;
+        static boolean hasPackIcon;
 
         static GLFWKeyCallback keyCallback;
         static GLFWCharCallback charCallback;
