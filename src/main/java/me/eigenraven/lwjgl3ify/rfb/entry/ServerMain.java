@@ -1,5 +1,6 @@
 package me.eigenraven.lwjgl3ify.rfb.entry;
 
+import java.io.PrintStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 
@@ -20,7 +21,15 @@ public class ServerMain {
 
     private ServerMain() {}
 
+    private static void configureServerLogging() {
+        if (System.console() == null) {
+            System.setOut(new PrintStream(System.out, true));
+        }
+        System.getProperties().putIfAbsent("log4j.configurationFile", "log4j2_server.xml");
+    }
+
     private void run(String[] args) {
+        configureServerLogging();
         Class<?> launchwrapper = null;
         try {
             launchwrapper = Class
