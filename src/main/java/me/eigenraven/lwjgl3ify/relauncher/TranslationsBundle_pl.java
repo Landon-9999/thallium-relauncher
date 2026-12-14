@@ -57,6 +57,7 @@ public class TranslationsBundle_pl extends TranslationsBundle {
             { "highHeapGuidance", "Maksymalna pamięć przekracza 8 GB, a ZGC i Shenandoah są wyłączone. Użyj generacyjnego ZGC w Javie 21–24 lub generacyjnego Shenandoah w Javie 25 lub nowszej albo zmniejsz maksymalną pamięć." },
             { "insufficientRam", "Za mało pamięci RAM, aby uruchomić grę" },
             { "applySettingsError", "Nie udało się zastosować ustawień" },
+            { "launcherExited", "Proces uruchamiający zakończył działanie. Uruchom tę instancję ponownie z programu uruchamiającego Minecrafta." },
             { "warningTitle", "Ostrzeżenie" },
             { "warningsTitle", "Ostrzeżenia" },
             { "customMemory", "Własna wartość: %s" },

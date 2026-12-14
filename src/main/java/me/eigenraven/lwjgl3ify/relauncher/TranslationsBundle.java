@@ -151,6 +151,7 @@ public class TranslationsBundle extends ListResourceBundle {
             { "highHeapGuidance", "Maximum memory is above 8 GB without ZGC or Shenandoah. Use Generational ZGC on Java 21–24 or Generational Shenandoah on Java 25 or newer, or lower maximum memory." },
             { "insufficientRam", "Not enough RAM to launch" },
             { "applySettingsError", "Could not apply settings" },
+            { "launcherExited", "The launcher process stopped. Start this instance again from your Minecraft launcher." },
             { "warningTitle", "Warning" },
             { "warningsTitle", "Warnings" },
             { "customMemory", "Custom: %s" },

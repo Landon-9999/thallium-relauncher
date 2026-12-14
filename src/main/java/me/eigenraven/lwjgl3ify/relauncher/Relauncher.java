@@ -166,7 +166,7 @@ public class Relauncher {
          else environment.put("LD_LIBRARY_PATH", String.join(":", entries));
      }
 
-    private static long getCurrentPid() {
+    static long getCurrentPid() {
         final RuntimeMXBean runtime = ManagementFactory.getRuntimeMXBean();
         // getName is implemented to return getPid() + "@" + hostname
         final String combinedPidHostname = runtime.getName();

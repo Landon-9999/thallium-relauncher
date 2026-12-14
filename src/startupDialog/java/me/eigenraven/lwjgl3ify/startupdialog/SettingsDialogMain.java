@@ -108,6 +108,29 @@ public final class SettingsDialogMain {
         }
     }
 
+    private void watchLauncher(Shell window) {
+        String pid = values.getProperty("launcherPid");
+        if (pid == null) return;
+        ProcessHandle launcher = ProcessHandle.of(Long.parseLong(pid)).orElse(null);
+        window.getDisplay().timerExec(250, new Runnable() {
+            @Override
+            public void run() {
+                if (window.isDisposed()) return;
+                if (launcher != null && launcher.isAlive()) {
+                    window.getDisplay().timerExec(250, this);
+                    return;
+                }
+                String message = label("launcherExited");
+                System.err.println("Launcher PID " + pid + " exited: " + message);
+                MessageBox error = new MessageBox(window, SWT.ICON_ERROR | SWT.OK | SWT.APPLICATION_MODAL);
+                error.setText(window.getText());
+                error.setMessage(message);
+                StartupDialogMain.openMessageBox(error);
+                window.dispose();
+            }
+        });
+    }
+
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
@@ -414,6 +437,7 @@ public final class SettingsDialogMain {
             shell.setSize(width, height);
             shell.setMinimumSize(Math.min(640, width), Math.min(520, height));
             StartupDialogMain.openShell(shell);
+            watchLauncher(shell);
             java.setFocus();
             if (directSettings) Files.writeString(directory.resolve("ready"), "");
             System.out.println(
@@ -469,6 +493,7 @@ public final class SettingsDialogMain {
 
         private boolean open(boolean smoke) throws IOException {
             StartupDialogMain.openShell(window);
+            watchLauncher(window);
             primary.setFocus();
             Files.writeString(directory.resolve("ready"), "");
             System.out.println(

@@ -46,6 +46,7 @@ public final class SwtSettingsBridge {
             extract("startup-dialog.zip", directory.resolve("dialog.jar"));
             extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
             Properties initial = snapshot(config);
+            initial.setProperty("launcherPid", Long.toString(Relauncher.getCurrentPid()));
             initial.setProperty("launchError", launchError);
             initial.setProperty("reachedMenu", Boolean.toString(reachedMenu));
             initial.setProperty("reviewSavedMemory", Boolean.toString(reviewSavedMemory));
