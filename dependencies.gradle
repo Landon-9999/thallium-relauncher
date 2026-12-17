@@ -130,18 +130,6 @@ dependencies {
     }
 }
 
-tasks.named('processResources').configure {
-    // Shadow expands .jar resource files; keep these opaque until RFB selects the runtime.
-    from(configurations.mixinEngine) {
-        into 'META-INF/lwjgl3ify'
-        rename { 'mixin.bin' }
-    }
-    from(configurations.mixinExtensions) {
-        into 'META-INF/lwjgl3ify'
-        rename { 'mixinextras.bin' }
-    }
-}
-
 minecraft {
     groupsToExcludeFromAutoReobfMapping.add('curse.maven')
 }

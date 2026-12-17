@@ -3,16 +3,17 @@ package me.eigenraven.lwjgl3ify.relauncherstub;
 import java.io.InputStream;
 import java.io.PrintStream;
 import java.net.URLClassLoader;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Locale;
+
+import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
 
 public class GraphicalConsole {
 
     public GraphicalConsole(InputStream stdout, InputStream stderr, Process process, Path gate, Runnable stopGame,
         PrintStream log)
         throws Exception {
-        Path directory = Files.createTempDirectory("lwjgl3ify-console-");
+        Path home = Path.of(System.getProperty("thallium.gameDirectory", "."));
         try {
             String os = System.getProperty("os.name")
                 .toLowerCase(Locale.ROOT);
@@ -21,10 +22,8 @@ public class GraphicalConsole {
             String suffix = arch.equals("amd64") || arch.equals("x86_64") ? "x86_64"
                 : arch.equals("aarch64") || arch.equals("arm64") ? "aarch64" : "unsupported";
             String platform = os.contains("win") ? "windows" : os.contains("mac") ? "macos" : "linux";
-            Path helper = directory.resolve("dialog.jar");
-            Path swt = directory.resolve("swt.jar");
-            extract("startup-dialog.zip", helper);
-            extract("swt-" + platform + "-" + suffix + ".zip", swt);
+            Path helper = ContainedLibraries.resolve(home, "startup-dialog");
+            Path swt = ContainedLibraries.resolve(home, "swt-" + platform + "-" + suffix);
             try (URLClassLoader loader = new URLClassLoader(
                 new java.net.URL[] { helper.toUri()
                     .toURL(),
@@ -42,23 +41,6 @@ public class GraphicalConsole {
             process.waitFor();
             stdoutReader.join();
             stderrReader.join();
-        } finally {
-            for (String file : new String[] { "dialog.jar", "swt.jar" }) {
-                try {
-                    Files.deleteIfExists(directory.resolve(file));
-                } catch (Exception ignored) {}
-            }
-            try {
-                Files.deleteIfExists(directory);
-            } catch (Exception ignored) {}
-        }
-    }
-
-    private static void extract(String name, Path path) throws Exception {
-        try (InputStream input = GraphicalConsole.class
-            .getResourceAsStream("/me/eigenraven/lwjgl3ify/startupdialog/" + name)) {
-            if (input == null) throw new IllegalStateException("Missing console resource " + name);
-            Files.copy(input, path);
         }
     }
 

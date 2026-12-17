@@ -47,22 +47,64 @@ def helper = tasks.register('startupDialogJar', Jar) {
     archiveFileName = 'startup-dialog.jar'
     destinationDirectory = layout.buildDirectory.dir('startup-dialog')
 }
-tasks.named('processResources') {
-    from(helper) {
-        into 'me/eigenraven/lwjgl3ify/startupdialog'
-        rename { 'startup-dialog.zip' }
-    }
-}
+def libraries = [
+    'startup-dialog': helper,
+    'forge-patches': tasks.named('forgePatchesJar'),
+    'mixin': configurations.mixinEngine,
+    'mixinextras': configurations.mixinExtensions
+]
 platforms.each { platform, artifact ->
     def dependency = configurations.create('startupDialog_' + platform.replace('-', '_')) {
         canBeConsumed = false
         transitive = false
     }
     dependencies.add(dependency.name, "org.eclipse.platform:org.eclipse.swt.${artifact}:${swtVersion}")
-    tasks.named('processResources') {
-        from(dependency) {
-            into 'me/eigenraven/lwjgl3ify/startupdialog'
-            rename { "swt-${platform}.zip" }
+    libraries["swt-${platform}".toString()] = dependency
+}
+
+def prepareLibraries = tasks.register('prepareContainedLibraries', Sync) {
+    into layout.buildDirectory.dir('contained-libraries')
+    libraries.each { id, library ->
+        from(library) {
+            into 'META-INF/libraries'
+            rename { "thallium-${id}.jar" }
         }
+    }
+    doLast {
+        def index = new File(destinationDir, 'META-INF/thallium-libraries.properties')
+        index.withWriter('UTF-8') { writer ->
+            libraries.keySet().each { id ->
+                def artifact = "thallium-${id}"
+                def jar = new File(destinationDir, "META-INF/libraries/${artifact}.jar")
+                def digest = java.security.MessageDigest.getInstance('SHA-256')
+                jar.eachByte(65536) { buffer, size -> digest.update(buffer, 0, size) }
+                def hash = digest.digest().encodeHex().toString()
+                def version = "1-${hash.take(16)}"
+                writer.write("${id}=${version},${hash}\n")
+                def meta = new java.util.jar.Manifest()
+                meta.mainAttributes.putValue('Manifest-Version', '1.0')
+                meta.mainAttributes.putValue('Maven-Artifact', "thallium:${artifact}:${version}")
+                meta.mainAttributes.putValue('ModType', 'LIBRARY')
+                new File(jar.path + '.meta').withOutputStream { meta.write(it) }
+            }
+        }
+    }
+}
+
+def libraryBundle = tasks.register('containedLibraries', Zip) {
+    from prepareLibraries
+    entryCompression = ZipEntryCompression.STORED
+    archiveFileName = 'thallium-libraries.jar'
+    destinationDirectory = layout.buildDirectory.dir('intermediates')
+}
+
+tasks.named('shadowJar') {
+    from libraryBundle
+    manifest.attributes('ContainedDeps': libraries.keySet().collect { "thallium-${it}.jar" }.join(' '))
+}
+
+['runClient', 'runServer'].each { taskName ->
+    tasks.named(taskName) {
+        classpath(libraryBundle)
     }
 }

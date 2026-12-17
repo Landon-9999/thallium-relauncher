@@ -173,12 +173,7 @@ public class Downloader {
         final Path directory = Files.createTempDirectory("lwjgl3ify-downloads-");
         Process helper = null;
         try {
-            final Path helperJar = directory.resolve("helper.jar");
-            try (InputStream input = Downloader.class
-                .getResourceAsStream("/me/eigenraven/lwjgl3ify/startupdialog/startup-dialog.zip")) {
-                if (input == null) throw new IOException("Missing bundled download helper");
-                Files.copy(input, helperJar);
-            }
+            final Path helperJar = ContainedLibraries.resolve(RelauncherConfig.gameDirectory(), "startup-dialog");
             final Properties request = new Properties();
             request.setProperty("cache", mavenCachePath.toAbsolutePath().toString());
             request.setProperty("count", Integer.toString(downloads.size()));
@@ -274,7 +269,7 @@ public class Downloader {
                 helperProcess = null;
             }
             busyDownloads.clear();
-            for (String file : new String[] { "request", "failure", "helper.jar", "network.arg", "" }) {
+            for (String file : new String[] { "request", "failure", "network.arg", "" }) {
                 try {
                     Files.deleteIfExists(directory.resolve(file));
                 } catch (IOException failure) {

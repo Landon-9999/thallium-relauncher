@@ -13,13 +13,11 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
- import java.util.regex.Pattern;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import net.minecraft.launchwrapper.ITweaker;
@@ -28,8 +26,6 @@ import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.fakelwjgl3ify.SafeRuntimeExit;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 
-import org.apache.commons.codec.digest.DigestUtils;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.apache.logging.log4j.LogManager;
@@ -100,24 +96,8 @@ public class Relauncher {
     public List<String> createClasspath() {
         final List<String> classpath = new ArrayList<>();
         try {
-            // Extract RFB&libraries jar
-            final byte[] forgePatchesData = IOUtils.toByteArray(
-                Objects.requireNonNull(
-                    Relauncher.class.getResourceAsStream("forgePatches.zip"),
-                    "missing bundled forgePatches jar"));
-            final String forgePatchesDigest = DigestUtils.sha256Hex(forgePatchesData);
-            final Path jarsDir = mavenDownloadPath.getParent()
-                .resolve("jars");
-            Files.createDirectories(jarsDir);
-            final Path jarFile = jarsDir.resolve("forgePatches-" + forgePatchesDigest + ".jar");
-            if (!Files.exists(jarFile)) {
-                logger.info("Extracting bundled early classpath libraries to {}", jarFile);
-                Files.write(jarFile, forgePatchesData, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE);
-            } else {
-                logger.info("Using previously extracted bundled early classpath libraries from {}", jarFile);
-            }
-            classpath.add(jarFile.toString());
-            this.forgePatchesJarPath = jarFile;
+            forgePatchesJarPath = ContainedLibraries.resolve(RelauncherConfig.gameDirectory(), "forge-patches");
+            classpath.add(forgePatchesJarPath.toString());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -277,6 +257,7 @@ public class Relauncher {
             bootstrapCmd.add("-Xms16M");
             bootstrapCmd.add("-Xmx128M");
             bootstrapCmd.add("-XX:+UseSerialGC");
+            bootstrapCmd.add("-Dthallium.gameDirectory=" + RelauncherConfig.gameDirectory().toAbsolutePath());
             bootstrapCmd.add("-cp");
             bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + myJarPath);
             bootstrapCmd.add("me.eigenraven.lwjgl3ify.relauncherstub.RelauncherStubMain");

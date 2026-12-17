@@ -1,15 +1,14 @@
 package me.eigenraven.lwjgl3ify.compat.mixinloader;
 
 import java.io.File;
-import java.io.InputStream;
 import java.net.URL;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.zip.ZipFile;
 
 import net.minecraft.launchwrapper.Launch;
 
 import com.gtnewhorizons.retrofuturabootstrap.api.RetroFuturaBootstrap;
+
+import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
 
 public final class MixinLibraries {
 
@@ -48,16 +47,7 @@ public final class MixinLibraries {
     }
 
     private static void addBundled(String name) throws Exception {
-        try (InputStream input = MixinLibraries.class.getResourceAsStream("/META-INF/lwjgl3ify/" + name + ".bin")) {
-            if (input == null) throw new IllegalStateException("Missing bundled Mixin library: " + name);
-            Path library = Files.createTempFile("lwjgl3ify-" + name + "-", ".jar");
-            library.toFile()
-                .deleteOnExit();
-            Files.copy(input, library, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-            add(
-                library.toUri()
-                    .toURL());
-        }
+        add(ContainedLibraries.resolve(RetroFuturaBootstrap.API.gameDirectory(), name).toUri().toURL());
     }
 
     private static void add(URL source) {

@@ -12,6 +12,8 @@ import java.util.concurrent.TimeUnit;
 
 import org.apache.logging.log4j.LogManager;
 
+import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
+
 public final class StartupLoadingScreen {
 
     private static Path directory;
@@ -26,10 +28,6 @@ public final class StartupLoadingScreen {
         Path temporary = null;
         try {
             temporary = Files.createTempDirectory("lwjgl3ify-loading-screen-");
-            Path uiJar = temporary.resolve("startup-dialog.jar");
-            Path swtJar = temporary.resolve("swt.jar");
-            StartupWarningDialog.extract("startup-dialog.zip", uiJar);
-            StartupWarningDialog.extract("swt-" + platform + ".zip", swtJar);
             Path state = temporary.resolve("state");
             Files.write(state, "loading".getBytes(StandardCharsets.UTF_8));
             List<String> command = new ArrayList<>();
@@ -38,7 +36,7 @@ public final class StartupLoadingScreen {
                     .toString());
             if (platform.startsWith("macos")) command.add("-XstartOnFirstThread");
             command.add("-cp");
-            command.add(uiJar + File.pathSeparator + swtJar);
+            command.add(ContainedLibraries.dialogClasspath(gameDirectory.toPath(), platform));
             command.add("me.eigenraven.lwjgl3ify.startupdialog.LoadingScreenMain");
             command.add(state.toString());
             command.add(
@@ -111,12 +109,8 @@ public final class StartupLoadingScreen {
     }
 
     private static void deleteDirectory(Path path) {
-        for (String name : new String[] { "state", "startup-dialog.jar", "swt.jar" }) {
-            try {
-                Files.deleteIfExists(path.resolve(name));
-            } catch (Exception ignored) {}
-        }
         try {
+            Files.deleteIfExists(path.resolve("state"));
             Files.deleteIfExists(path);
         } catch (Exception ignored) {}
     }

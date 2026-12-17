@@ -116,6 +116,7 @@ tasks.named(hotswapSet.compileJavaTaskName).configure {
 
 tasks.named(relauncherStubSet.compileJavaTaskName).configure {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/SwingForeground.java'
+    classpath += sourceSets.main.output.classesDirs
     javaCompiler = javaToolchains.compilerFor(newJavaToolchainSpec)
     sourceCompatibility = JavaVersion.VERSION_17.majorVersion
     targetCompatibility = JavaVersion.VERSION_17.majorVersion
@@ -271,10 +272,6 @@ tasks.shadowJar {
     dependsOn(forgePatchesJar, versionJsonFile)
 
     from(hotswapSet.output)
-    // Use .zip because shadow unpacks .jar archives into the parent jar
-    from(forgePatchesJar) {
-        rename { "me/eigenraven/lwjgl3ify/relauncher/forgePatches.zip" }
-    }
     from(versionJsonFile) {
         rename { "me/eigenraven/lwjgl3ify/relauncher/version.json" }
     }

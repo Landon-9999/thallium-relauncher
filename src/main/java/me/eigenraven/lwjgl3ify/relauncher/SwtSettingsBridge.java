@@ -43,8 +43,6 @@ public final class SwtSettingsBridge {
             for (String path : config.javaInstallationsCache) installs.add(Paths.get(path));
             String java = config.javaInstallationsCache[config.javaInstallation];
             directory = Files.createTempDirectory("lwjgl3ify-settings-");
-            extract("startup-dialog.zip", directory.resolve("dialog.jar"));
-            extract("swt-" + platform + ".zip", directory.resolve("swt.jar"));
             Properties initial = snapshot(config);
             initial.setProperty("launcherPid", Long.toString(Relauncher.getCurrentPid()));
             initial.setProperty("launchError", launchError);
@@ -67,7 +65,7 @@ public final class SwtSettingsBridge {
             command.add("-Duser.home=" + System.getProperty("user.home"));
             if (platform.startsWith("macos")) command.add("-XstartOnFirstThread");
             command.add("-cp");
-            command.add(directory.resolve("dialog.jar") + File.pathSeparator + directory.resolve("swt.jar"));
+            command.add(ContainedLibraries.dialogClasspath(RelauncherConfig.gameDirectory(), platform));
             command.add("me.eigenraven.lwjgl3ify.startupdialog.SettingsDialogMain");
             command.add(directory.toString());
             Path log = new File("logs/relauncher-settings.log").toPath()
@@ -165,7 +163,7 @@ public final class SwtSettingsBridge {
                 }
             }
             if (directory != null) {
-                for (String name : new String[] { "dialog.jar", "swt.jar", "initial", "initial.tmp", "ready", "request",
+                for (String name : new String[] { "initial", "initial.tmp", "ready", "request",
                     "request.tmp", "response", "response.tmp", "launchAccepted" }) {
                     try {
                         Files.deleteIfExists(directory.resolve(name));
@@ -347,12 +345,5 @@ public final class SwtSettingsBridge {
             values.store(output, null);
         }
         Files.move(temporary, path, StandardCopyOption.REPLACE_EXISTING);
-    }
-
-    private static void extract(String name, Path path) throws Exception {
-        try (InputStream input = StartupWarningDialog.class.getResourceAsStream(name)) {
-            if (input == null) throw new IllegalStateException("Missing settings resource " + name);
-            Files.copy(input, path);
-        }
     }
 }

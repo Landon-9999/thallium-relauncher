@@ -4,6 +4,7 @@ import java.util.Map;
 
 import net.minecraft.launchwrapper.Launch;
 import net.minecraft.launchwrapper.LaunchClassLoader;
+import net.minecraftforge.fml.relauncher.CoreModManager;
 import net.minecraftforge.fml.relauncher.IFMLLoadingPlugin;
 
 import org.apache.logging.log4j.LogManager;
@@ -12,6 +13,7 @@ import org.apache.logging.log4j.Logger;
 import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRegistry;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRuntime;
+import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
 import me.eigenraven.lwjgl3ify.relauncher.Relauncher;
 
 @IFMLLoadingPlugin.MCVersion("1.12.2")
@@ -24,6 +26,9 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
         if (Launch.blackboard.get(Tags.MOD_ID + ":rfb-booted") != Boolean.TRUE) {
             Relauncher.relaunchBeforeCoremods();
         }
+        ContainedLibraries.excludeFromDiscovery(
+            com.gtnewhorizons.retrofuturabootstrap.api.RetroFuturaBootstrap.API.gameDirectory(),
+            CoreModManager.getIgnoredMods());
         try {
             LaunchClassLoader launchLoader = (LaunchClassLoader) getClass().getClassLoader();
             launchLoader.addClassLoaderExclusion("org.hotswap.agent");

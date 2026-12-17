@@ -1,7 +1,6 @@
 package me.eigenraven.lwjgl3ify.startupdialog;
 
 import java.io.File;
-import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -13,6 +12,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import org.apache.logging.log4j.LogManager;
+
+import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
 
 public final class StartupWarningDialog {
 
@@ -27,10 +28,6 @@ public final class StartupWarningDialog {
         Process helper = null;
         try {
             temporary = Files.createTempDirectory("lwjgl3ify-startup-dialog-");
-            Path uiJar = temporary.resolve("startup-dialog.jar");
-            Path swtJar = temporary.resolve("swt.jar");
-            extract("startup-dialog.zip", uiJar);
-            extract("swt-" + platform + ".zip", swtJar);
             Path message = temporary.resolve("message.txt");
             Path ready = temporary.resolve("ready");
             Files.write(message, details.getBytes(StandardCharsets.UTF_8));
@@ -43,7 +40,7 @@ public final class StartupWarningDialog {
                     .toString());
             if (platform.startsWith("macos")) command.add("-XstartOnFirstThread");
             command.add("-cp");
-            command.add(uiJar + File.pathSeparator + swtJar);
+            command.add(ContainedLibraries.dialogClasspath(gameDirectory.toPath(), platform));
             command.add("me.eigenraven.lwjgl3ify.startupdialog.StartupDialogMain");
             command.add(message.toString());
             command.add(new File(gameDirectory, "mods").getAbsolutePath());
@@ -75,7 +72,7 @@ public final class StartupWarningDialog {
         } finally {
             if (helper != null && helper.isAlive()) helper.destroyForcibly();
             if (temporary != null) {
-                for (String name : new String[] { "ready", "message.txt", "startup-dialog.jar", "swt.jar" }) {
+                for (String name : new String[] { "ready", "message.txt" }) {
                     try {
                         Files.deleteIfExists(temporary.resolve(name));
                     } catch (Exception ignored) {}
@@ -114,12 +111,5 @@ public final class StartupWarningDialog {
 
     private static boolean nonempty(String value) {
         return value != null && !value.isEmpty();
-    }
-
-    static void extract(String resource, Path destination) throws Exception {
-        try (InputStream input = StartupWarningDialog.class.getResourceAsStream(resource)) {
-            if (input == null) throw new IllegalStateException("Missing bundled popup resource: " + resource);
-            Files.copy(input, destination);
-        }
     }
 }
