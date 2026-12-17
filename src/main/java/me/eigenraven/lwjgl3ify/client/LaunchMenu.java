@@ -28,7 +28,6 @@ import com.google.gson.stream.JsonWriter;
 
 import me.eigenraven.lwjgl3ify.Lwjgl3ify;
 import me.eigenraven.lwjgl3ify.relauncher.RelauncherConfig;
-import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 final class LaunchMenu {
 
@@ -37,7 +36,6 @@ final class LaunchMenu {
 
     private final List<IConfigElement> groups = new ArrayList<>();
     private final JsonSettings launch;
-    private final JsonSettings early;
 
     static LaunchMenu load(Path configDir) {
         return new LaunchMenu(configDir);
@@ -45,7 +43,6 @@ final class LaunchMenu {
 
     private LaunchMenu(Path configDir) {
         launch = new JsonSettings(configDir.resolve("thalliumrelauncher.json"));
-        early = new JsonSettings(configDir.resolve("thalliumrelauncher-early.json"));
         RelauncherConfig.ConfigObject defaults = new RelauncherConfig.ConfigObject();
         boolean recommendByDefault = defaults.useRecommendedJvmFlags;
         RelauncherConfig.migrate(launch.stored, defaults);
@@ -53,8 +50,7 @@ final class LaunchMenu {
         group("launch",
             launch.option("hideSettingsOnLaunch", defaults.hideSettingsOnLaunch),
             launch.option("skipWelcomeAfterFirstSuccessfulLaunch", defaults.skipWelcomeAfterFirstSuccessfulLaunch),
-            launch.option("useGamescope", defaults.useGamescope),
-            early.option("distantHorizonsCompat", new EarlyConfig.ConfigObject().distantHorizonsCompat));
+            launch.option("useGamescope", defaults.useGamescope));
         group("launchMemory",
             launch.option("inheritLauncherXmx", defaults.inheritLauncherXmx),
             launch.option("showMemoryBar", defaults.showMemoryBar),
@@ -85,7 +81,6 @@ final class LaunchMenu {
 
     void saveChanges() throws IOException {
         launch.saveChanges();
-        early.saveChanges();
     }
 
     private static final class JsonSettings {

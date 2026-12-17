@@ -92,7 +92,9 @@ public final class ModCompatibilityWarnings {
                 if (findings.essential) {
                     warnings.add(candidate + " : " + TranslationsBundle.REPORT_ESSENTIAL);
                 }
-                for (String id : findings.cleanroomDependents) warnRequiredLoader(id, candidate, warnings);
+                for (String id : findings.cleanroomDependents) {
+                    warnings.add(candidate + " : " + id + TranslationsBundle.REPORT_CLEANROOM_SUFFIX);
+                }
             }
         }
         if (!current.equals(previous)) ArchiveScanCache.write(cacheFile, current, CACHE_TYPE);
@@ -194,11 +196,6 @@ public final class ModCompatibilityWarnings {
 
     private static boolean isCleanroom(String dependency) {
         return "cleanroom".equals(dependency.split("@", 2)[0].trim());
-    }
-
-    private static void warnRequiredLoader(String id, File source, Set<String> warnings) {
-        if (EarlyConfig.DISTANT_HORIZONS_COMPAT && "distanthorizons".equals(id)) return;
-        warnings.add(source + " : " + id + TranslationsBundle.REPORT_CLEANROOM_SUFFIX);
     }
 
     private static final class CompatibilityFindings {

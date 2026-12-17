@@ -73,12 +73,10 @@ public class EarlyConfig {
         "ic2.core.util.Keyboard$Key", };
 
     public static final Set<String> EXTENSIBLE_ENUMS = new HashSet<>(Arrays.asList(DEFAULT_EXTENSIBLE_ENUMS));
-    public static boolean DISTANT_HORIZONS_COMPAT = true;
 
     public static class ConfigObject {
 
         public String[] extensibleEnums;
-        public boolean distantHorizonsCompat = true;
     }
 
     private static boolean isLoaded = false;
@@ -114,7 +112,6 @@ public class EarlyConfig {
             EXTENSIBLE_ENUMS.addAll(Arrays.asList(cfg.extensibleEnums));
         }
         cfg.extensibleEnums = EXTENSIBLE_ENUMS.toArray(new String[0]);
-        DISTANT_HORIZONS_COMPAT = cfg.distantHorizonsCompat;
 
         final String jsonCfg = gson.toJson(cfg);
         try {

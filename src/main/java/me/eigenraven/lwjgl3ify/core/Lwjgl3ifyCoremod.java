@@ -13,7 +13,6 @@ import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRegistry;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.MixinRuntime;
 import me.eigenraven.lwjgl3ify.relauncher.Relauncher;
-import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 @IFMLLoadingPlugin.MCVersion("1.12.2")
 @IFMLLoadingPlugin.SortingIndex(-1)
@@ -68,14 +67,6 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
     }
 
     private static void registerMixinConfigs() {
-        MixinRegistry.enqueueMixin(
-            false,
-            "distanthorizons.default.mixin.json",
-            () -> shouldEnableDistantHorizonsMixin("distanthorizons.default.mixin.json"));
-        MixinRegistry.enqueueMixin(
-            false,
-            "distanthorizons.mod.mixin.json",
-            () -> shouldEnableDistantHorizonsMixin("distanthorizons.mod.mixin.json"));
         MixinRegistry.enqueueMixin(false, "mixins.lwjgl3ify.early.json");
         MixinRegistry.enqueueMixin(
             false,
@@ -101,11 +92,6 @@ public class Lwjgl3ifyCoremod implements IFMLLoadingPlugin {
         }
         LOGGER.info("{} STB {} mixin", configured ? "Enabling" : "Disabling", name);
         return configured;
-    }
-
-    private static boolean shouldEnableDistantHorizonsMixin(String config) {
-        return EarlyConfig.DISTANT_HORIZONS_COMPAT && MixinRegistry.isModPresent("distanthorizons")
-            && Launch.classLoader.getResource(config) != null;
     }
 
     private static void enqueueLateMixin(String modId, String config) {
