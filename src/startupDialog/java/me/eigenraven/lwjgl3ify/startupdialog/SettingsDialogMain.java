@@ -466,16 +466,16 @@ public final class SettingsDialogMain {
             window = new Shell(display, SWT.DIALOG_TRIM);
             window.setText(label("welcomeTitle"));
             window.setLayout(layout(1, 20));
+            textLabel(window, "relauncherIntro", 1);
             String description = values.getProperty("welcomeMessage", "");
-            WelcomeMessage.show(window, description.isBlank()
-                ? label(skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeDescription" : "welcomeSettingsDescription")
-                : description);
+            if (!description.isBlank()) WelcomeMessage.show(window, description);
+            textLabel(window, "closeCancelsLaunch", 1);
             message = textLabel(window, "", 1);
             actions = new Composite(window, SWT.NONE);
             actions.setLayout(layout(skipWelcomeAfterFirstSuccessfulLaunch ? 3 : 2, 0));
             actions.setLayoutData(fill());
             StartupDialogMain.wikiButton(actions, label("welcomeTitle"), Wiki.GETTING_STARTED);
-            Button settings = button(actions, skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeAdvanced" : "welcomeSettings", () -> {
+            Button settings = button(actions, skipWelcomeAfterFirstSuccessfulLaunch ? "welcomeAdvanced" : "welcomeContinue", () -> {
                 openSettings = true;
                 window.dispose();
             });
@@ -1275,16 +1275,17 @@ public final class SettingsDialogMain {
 
     private String label(String key) {
         return values.getProperty("label." + key, switch (key) {
-            case "welcomeTitle" -> "Welcome to Thallium Relauncher";
-            case "welcomeDescription" -> "Launch Minecraft with modern Java and LWJGL 3. Choose Advanced to change your settings.";
-            case "welcomeSettingsDescription" -> "Open Settings to review Java and memory before launching Minecraft with LWJGL 3.";
+            case "welcomeTitle" -> "Thallium Relauncher";
+            case "relauncherIntro" -> "Thallium Relauncher is installed in this modpack. It relaunches the game with Java 21 or newer and LWJGL 3.";
+            case "welcomeContinue" -> "Continue to Settings";
+            case "closeCancelsLaunch" -> "Closing this window cancels the launch.";
             case "welcomeSettings" -> "Settings";
             case "skipInFuture" -> "Skip Welcome and Settings on future launches";
             case "skipDescription" -> "Minecraft will use your saved settings without showing either window.";
             case "skipRestore" -> "To show Settings again, set hideSettingsOnLaunch to false in config/thalliumrelauncher.json.";
             case "skipRestorePack" -> "To show Settings again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json.";
             case "skipConfirm" -> "Skip both windows on future launches?";
-            case "welcomeLaunch" -> "Launch";
+            case "welcomeLaunch" -> "Launch Minecraft";
             case "welcomeAdvanced" -> "Advanced";
             case "welcomeLaunching" -> "Checking saved launch settings...";
             case "welcomeReviewTitle" -> "Review launch settings";

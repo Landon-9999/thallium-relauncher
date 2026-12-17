@@ -113,7 +113,9 @@ public final class JavaRequiredDialog {
             heading.getFont()
                 .deriveFont(Font.BOLD, 20f));
         header.add(heading, BorderLayout.NORTH);
-        JTextArea description = text(strings.getString(KEY_JAVA_SETUP_DESCRIPTION));
+        JTextArea description = text(strings.getString(KEY_RELAUNCHER_INTRO) + "\n\n"
+            + strings.getString(KEY_JAVA_SETUP_DESCRIPTION) + "\n\n"
+            + strings.getString(KEY_CLOSE_CANCELS_LAUNCH));
         description.setFocusable(false);
         header.add(description, BorderLayout.CENTER);
         content.add(header, BorderLayout.NORTH);

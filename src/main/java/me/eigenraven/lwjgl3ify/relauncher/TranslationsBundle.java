@@ -21,9 +21,10 @@ public class TranslationsBundle extends ListResourceBundle {
 
     public static final String KEY_SETTINGS_HEADER = "settingsHeader";
     static final String KEY_WELCOME_TITLE = "welcomeTitle";
-    static final String KEY_WELCOME_DESCRIPTION = "welcomeDescription";
-    static final String KEY_WELCOME_SETTINGS_DESCRIPTION = "welcomeSettingsDescription";
+    static final String KEY_RELAUNCHER_INTRO = "relauncherIntro";
     static final String KEY_WELCOME_SETTINGS = "welcomeSettings";
+    static final String KEY_WELCOME_CONTINUE = "welcomeContinue";
+    static final String KEY_CLOSE_CANCELS_LAUNCH = "closeCancelsLaunch";
     static final String KEY_SKIP_DESCRIPTION = "skipDescription";
     static final String KEY_SKIP_RESTORE = "skipRestore";
     static final String KEY_SKIP_RESTORE_PACK = "skipRestorePack";
@@ -121,10 +122,11 @@ public class TranslationsBundle extends ListResourceBundle {
             { "compatFolderError", "Could not open the folder:\n%s" },
             { "compatExit", "Exit" },
             { KEY_WELCOME_TITLE, "Thallium Relauncher" },
-            { KEY_WELCOME_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Choose Launch to play, or Advanced to change Java, memory, and other settings." },
-            { KEY_WELCOME_SETTINGS_DESCRIPTION, "Thallium Relauncher runs this Minecraft instance with modern Java and LWJGL 3. Open Settings to review Java and memory before launching the game." },
+            { KEY_RELAUNCHER_INTRO, "Thallium Relauncher is installed in this modpack. It relaunches the game with Java 21 or newer and LWJGL 3." },
             { KEY_WELCOME_SETTINGS, "Settings" },
-            { KEY_WELCOME_LAUNCH, "Launch" },
+            { KEY_WELCOME_CONTINUE, "Continue to Settings" },
+            { KEY_CLOSE_CANCELS_LAUNCH, "Closing this window cancels the launch." },
+            { KEY_WELCOME_LAUNCH, "Launch Minecraft" },
             { KEY_WELCOME_ADVANCED, "Advanced" },
             { KEY_WELCOME_LAUNCHING, "Checking launch settings..." },
             { KEY_WELCOME_REVIEW_TITLE, "Review memory settings" },
@@ -164,8 +166,8 @@ public class TranslationsBundle extends ListResourceBundle {
             { "ramExceededWarning", "Maximum memory plus estimated overhead exceeds your usable system RAM." },
             { "ramLowWarning", "Less than 2 GB of RAM may remain if Minecraft uses all the memory you assigned." },
             { "ramWarningImpact", "This may cause stuttering or leave too little memory for other apps." },
-            { KEY_JAVA_SETUP_HEADING, "Java 21 or newer is required" },
-            { KEY_JAVA_SETUP_DESCRIPTION, "Install Amazon Corretto 25 once for your Thallium instances, or choose an existing Java installation. Your system Java stays unchanged." },
+            { KEY_JAVA_SETUP_HEADING, "Set up Java for Minecraft" },
+            { KEY_JAVA_SETUP_DESCRIPTION, "Thallium couldn't find a compatible Java installation. Install Amazon Corretto 25 or choose an existing Java installation. Your system Java stays unchanged." },
             { KEY_JAVA_SETUP_INSTALL, "Install Java 25" },
             { KEY_JAVA_SETUP_CHOOSE, "Choose existing Java" },
             { KEY_JAVA_SETUP_PICKER, "Choose a Java installation folder or executable" },
