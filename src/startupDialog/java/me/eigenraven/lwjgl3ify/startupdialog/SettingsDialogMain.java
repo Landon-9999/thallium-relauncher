@@ -134,7 +134,7 @@ public final class SettingsDialogMain {
     private void open(boolean smoke) throws Exception {
         Display display = new Display();
         try {
-            boolean reviewSavedMemory = Boolean.parseBoolean(values.getProperty("reviewSavedMemory"));
+            boolean reviewSavedMemory = values.containsKey("reviewSavedMemory");
             boolean directSettings = reviewSavedMemory || Boolean.parseBoolean(values.getProperty("reachedMenu"));
             if (directSettings) {
                 if (!reviewSavedMemory) requestError = values.getProperty("launchError", "");
@@ -443,11 +443,7 @@ public final class SettingsDialogMain {
             System.out.println(
                 "Settings dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             poll();
-            if (reviewSavedMemory && confirmMemory(shell, values.getProperty("launchError"))) {
-                request("run", values.getProperty("launchError"));
-            } else if (reviewSavedMemory) {
-                maximumSlider.setFocus();
-            }
+            if (reviewSavedMemory) request("reviewSaved");
             if (smoke) display.timerExec(1200, shell::dispose);
             while (!display.isDisposed()
                 && (!shell.isDisposed() || activeJavaDownload != null && !activeJavaDownload.finished)) {
@@ -808,35 +804,46 @@ public final class SettingsDialogMain {
     }
 
     private boolean confirmLaunch(Shell parent, Properties result) {
-        String warning = result.getProperty("confirm");
-        if (result.containsKey("lowerMemory")) return confirmMemory(parent, warning);
+        String warning = result.getProperty("warning");
+        System.out.println("Launch memory warning: " + warning);
+        if (result.containsKey("lowerMemory") || result.containsKey("belowMinimum")) return confirmMemory(parent, result);
         MessageBox review = new MessageBox(parent, SWT.ICON_WARNING | SWT.YES | SWT.NO);
         review.setText(label("welcomeReviewTitle"));
         review.setMessage(warning + "\n\n" + label("welcomeReviewPrompt"));
         return StartupDialogMain.openMessageBox(review) == SWT.YES;
     }
 
-    private boolean confirmMemory(Shell parent, String warning) {
+    private boolean confirmMemory(Shell parent, Properties review) {
         Shell dialog = new Shell(parent, SWT.DIALOG_TRIM | SWT.APPLICATION_MODAL);
-        dialog.setText(label("welcomeReviewTitle"));
+        boolean windows = review.containsKey("lowerMemory");
+        boolean pack = review.containsKey("belowMinimum");
+        dialog.setText(label(windows && pack ? "welcomeReviewTitle" : windows ? "windowsRamTitle" : "packMinimumTitle"));
         dialog.setLayout(layout(2, 16));
         Label message = new Label(dialog, SWT.WRAP);
-        message.setText(warning);
+        message.setText(review.getProperty("warning"));
         GridData data = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
         data.widthHint = Math.min(420, parent.getMonitor().getClientArea().width - 64);
         message.setLayoutData(data);
-        Button lower = button(dialog, "lowerMemory", dialog::dispose);
+        Button dismiss = pack ? new Button(dialog, SWT.CHECK | SWT.WRAP) : null;
+        if (dismiss != null) {
+            dismiss.setText(label("dismissPackMinimum"));
+            GridData check = new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1);
+            check.widthHint = data.widthHint;
+            dismiss.setLayoutData(check);
+        }
+        Button back = button(dialog, windows && !pack ? "lowerMemory" : "cancel", dialog::dispose);
         boolean[] accepted = { false };
         Button launch = button(dialog, "launchAnyway", () -> {
             accepted[0] = true;
+            if (dismiss != null && dismiss.getSelection()) values.setProperty("dismissPackMinimum", "true");
             dialog.dispose();
         });
         ConsoleIcons.PLAY.applyTo(launch);
         launch.setLayoutData(new GridData(SWT.END, SWT.CENTER, true, false));
-        dialog.setDefaultButton(lower);
+        dialog.setDefaultButton(back);
         dialog.pack();
         StartupDialogMain.openShell(dialog);
-        lower.setFocus();
+        back.setFocus();
         Display display = parent.getDisplay();
         while (!dialog.isDisposed()) {
             if (!display.readAndDispatch()) display.sleep();
@@ -871,7 +878,11 @@ public final class SettingsDialogMain {
             values.setProperty("customOptions", custom.getText());
             flags.forEach((key, button) -> values.setProperty(key, Boolean.toString(button.getSelection())));
             if (gamescopeSettings != null) gamescopeSettings.store(values);
-            writeRequest(values);
+            try {
+                writeRequest(values);
+            } finally {
+                values.remove("dismissPackMinimum");
+            }
             pending = true;
             editedSinceRequest = false;
             status.setText(pendingMessage(action));
@@ -918,7 +929,7 @@ public final class SettingsDialogMain {
             warnings.add(label("highHeapGuidance"));
             warningLevel = Math.max(warningLevel, 1);
         }
-        if (belowMinimum) {
+        if (belowMinimum && !Boolean.parseBoolean(values.getProperty("hidePackMinimumWarning"))) {
             warnings.add(label("packBelowMinimum"));
             warningLevel = Math.max(warningLevel, 1);
         }
@@ -1016,9 +1027,9 @@ public final class SettingsDialogMain {
                 } else {
                     status.setText("");
                 }
-                if (result.containsKey("confirm")) {
+                if (result.containsKey("confirm") && !editedSinceRequest) {
                     if (confirmLaunch(shell, result)) request("run", result.getProperty("confirm"));
-                    else if (result.containsKey("lowerMemory")) {
+                    else if (result.containsKey("lowerMemory") || result.containsKey("belowMinimum")) {
                         ((TabFolder) basicScroll.getParent()).setSelection(0);
                         maximumSlider.setFocus();
                     }
@@ -1163,6 +1174,7 @@ public final class SettingsDialogMain {
         if ("refresh".equals(action) || "selectJava".equals(action)) return "Refreshing Java installations...";
         if ("preview".equals(action)) return "Preparing Java options...";
         if ("save".equals(action)) return "Saving settings...";
+        if ("reviewSaved".equals(action)) return label("welcomeLaunching");
         if ("run".equals(action)) return "Starting Minecraft...";
         return "Working...";
     }
@@ -1279,6 +1291,7 @@ public final class SettingsDialogMain {
             case "welcomeReviewPrompt" -> "Launch with these settings anyway?";
             case "lowerMemory" -> "Lower memory";
             case "launchAnyway" -> "Launch anyway";
+            case "dismissPackMinimum" -> "Don't show the modpack minimum RAM warning again";
             default -> key;
         });
     }

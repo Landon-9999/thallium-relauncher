@@ -269,13 +269,12 @@ public class RelauncherUserInterface {
             if (!found.get()) return;
         }
         String launchError = "";
-        boolean reviewSavedMemory = false;
+        SystemMemory.LaunchReview savedReview = null;
         boolean reachedMenu = LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory());
         if (config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch && reachedMenu)) {
             try {
-                SystemMemory.LaunchReview review = config.reviewLaunch();
-                launchError = review.warning;
-                reviewSavedMemory = review.lowerMemory;
+                savedReview = config.reviewLaunch();
+                launchError = savedReview.warning;
                 if (launchError.isEmpty()) {
                     runClicked = true;
                     return;
@@ -286,7 +285,7 @@ public class RelauncherUserInterface {
             Relauncher.logger.warn("Cannot automatically launch with saved settings: {}", launchError);
             if (GraphicsEnvironment.isHeadless()) return;
         }
-        Boolean swtResult = SwtSettingsBridge.show(launchError, reachedMenu, reviewSavedMemory);
+        Boolean swtResult = SwtSettingsBridge.show(launchError, reachedMenu, savedReview);
         if (swtResult != null) {
             runClicked = swtResult;
             return;

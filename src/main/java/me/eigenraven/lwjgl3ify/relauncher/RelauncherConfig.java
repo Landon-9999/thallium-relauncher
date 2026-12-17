@@ -57,6 +57,7 @@ public class RelauncherConfig {
         public boolean inheritLauncherXmx = true;
         public int recommendedMinMemoryMB = 0;
         public int recommendedMemoryMB = 0;
+        public boolean hidePackMinimumWarning = false;
         public int estimatedMemoryOverheadMB = 1024;
         public boolean showMemoryBar = false;
         public boolean useRecommendedJvmFlags = true;
@@ -146,11 +147,16 @@ public class RelauncherConfig {
             return effective;
         }
 
+        private int warningMinimumMiB() {
+            return hidePackMinimumWarning ? 0 : recommendedMinMemoryMB;
+        }
+
         boolean belowPackMinimum() {
-            if (recommendedMinMemoryMB <= 0) return false;
+            int minimum = warningMinimumMiB();
+            if (minimum <= 0) return false;
             long maximum = useRecommendedJvmFlags ? maxMemoryMB * JvmFlags.MIB
                 : JvmFlags.maximumBytes(maxMemoryMB, customOptions);
-            return SystemMemory.belowPackMinimum(maximum, recommendedMinMemoryMB);
+            return SystemMemory.belowPackMinimum(maximum, minimum);
         }
 
         JvmFlags.EffectiveArguments launchJvmArgs(SystemMemory memory) {
@@ -167,7 +173,7 @@ public class RelauncherConfig {
                 Gamescope.arguments(gamescopeOptions);
                 Gamescope.executable(true);
             }
-            return memory.launchConfirmation(effective, overheadBytes(), recommendedMinMemoryMB, recommendedMemoryMB,
+            return memory.launchConfirmation(effective, overheadBytes(), warningMinimumMiB(), recommendedMemoryMB,
                 RelauncherConfig::label);
         }
 

@@ -141,28 +141,49 @@ public final class SystemMemory {
 
     static final class LaunchReview {
         final String warning;
+        final String confirmation;
         final boolean lowerMemory;
+        final boolean belowMinimum;
 
-        LaunchReview(String warning, boolean lowerMemory) {
+        LaunchReview(String warning, String settings, boolean lowerMemory, boolean belowMinimum) {
             this.warning = warning;
+            this.confirmation = lowerMemory ? settings + ":windows" : settings;
             this.lowerMemory = lowerMemory;
+            this.belowMinimum = belowMinimum;
+        }
+
+        boolean confirmedBy(String previous) {
+            return previous != null && (confirmation.equals(previous)
+                || !lowerMemory && (confirmation + ":windows").equals(previous));
         }
     }
 
     LaunchReview launchConfirmation(JvmFlags.EffectiveArguments effective, long overheadBytes, int minimumMiB,
         int recommendedMiB, Function<String, String> label) {
         boolean lowerMemory = WINDOWS && preTouchExceedsAvailable(effective, overheadBytes);
-        String warning = lowerMemory ? label.apply("windowsPreTouchWarning") : "";
-        if (effective.highHeapWarning()) {
-            if (!warning.isEmpty()) warning += "\n";
+        boolean highHeap = effective.highHeapWarning();
+        boolean belowMinimum = belowPackMinimum(effective.maximumBytes, minimumMiB);
+        if (!lowerMemory && !highHeap && !belowMinimum) return new LaunchReview("", "", false, false);
+
+        String warning = "";
+        if (lowerMemory) {
+            long needed = estimatedGameBytes(effective.initialBytes, overheadBytes);
+            warning = String.format(label.apply("windowsPreTouchWarning"), heapAmount(available / JvmFlags.MIB),
+                heapAmountBytes(needed), heapAmountBytes(effective.initialBytes), heapAmountBytes(overheadBytes));
+        }
+        if (highHeap) {
+            if (!warning.isEmpty()) warning += "\n\n";
             warning += label.apply("ramHighHeapWarning");
         }
-        if (belowPackMinimum(effective.maximumBytes, minimumMiB)) {
-            if (!warning.isEmpty()) warning += "\n";
-            warning += String.format(label.apply("ramBelowMinimumWarning"), heapAmount(minimumMiB),
-                heapAmount(recommendedTargetMiB(minimumMiB, recommendedMiB)));
+        String settings = effective.initialBytes + ":" + effective.maximumBytes + ":" + overheadBytes + ":" + highHeap;
+        if (belowMinimum) {
+            int target = recommendedTargetMiB(minimumMiB, recommendedMiB);
+            settings += ":pack:" + minimumMiB + ":" + target;
+            if (!warning.isEmpty()) warning += "\n\n";
+            warning += String.format(label.apply("ramBelowMinimumWarning"), heapAmountBytes(effective.maximumBytes),
+                heapAmount(minimumMiB), heapAmount(target));
         }
-        return new LaunchReview(warning, lowerMemory);
+        return new LaunchReview(warning, settings, lowerMemory, belowMinimum);
     }
 
     public String allocationWarning(long maximumBytes, long overheadBytes, Function<String, String> label) {
@@ -187,7 +208,12 @@ public final class SystemMemory {
             : recommendation;
     }
 
-    private static String heapAmount(int mib) {
+    private static String heapAmountBytes(long bytes) {
+        if (bytes % JvmFlags.MIB != 0) return NumberFormat.getIntegerInstance().format(bytes) + " B";
+        return heapAmount(bytes / JvmFlags.MIB);
+    }
+
+    private static String heapAmount(long mib) {
         return mib % 1024 == 0 ? mib / 1024 + " GB" : NumberFormat.getIntegerInstance().format(mib) + " MiB";
     }
 

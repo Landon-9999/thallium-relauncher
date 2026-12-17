@@ -30,7 +30,7 @@ public final class SwtSettingsBridge {
 
     private SwtSettingsBridge() {}
 
-    static Boolean show(String launchError, boolean reachedMenu, boolean reviewSavedMemory) {
+    static Boolean show(String launchError, boolean reachedMenu, SystemMemory.LaunchReview savedReview) {
         String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
         ProcessBuilder builder = new ProcessBuilder();
         if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return null;
@@ -49,7 +49,8 @@ public final class SwtSettingsBridge {
             initial.setProperty("launcherPid", Long.toString(Relauncher.getCurrentPid()));
             initial.setProperty("launchError", launchError);
             initial.setProperty("reachedMenu", Boolean.toString(reachedMenu));
-            initial.setProperty("reviewSavedMemory", Boolean.toString(reviewSavedMemory));
+            if (savedReview != null && (savedReview.lowerMemory || savedReview.belowMinimum))
+                initial.setProperty("reviewSavedMemory", "true");
             Config.loadConfig();
             ConfigCategory window = Config.config.getCategory(Config.CATEGORY_WINDOW);
             for (Property property : window.values()) {
@@ -90,7 +91,7 @@ public final class SwtSettingsBridge {
                         String action = values.getProperty("action");
                         if ("launchSaved".equals(action) && config.belowPackMinimum()) {
                             response.setProperty("reviewSettings", "true");
-                        } else if ("launchSaved".equals(action)) {
+                        } else if ("launchSaved".equals(action) || "reviewSaved".equals(action)) {
                             if (!needsConfirmation(config, values, response)) {
                                 result = true;
                                 response.setProperty("launch", "true");
@@ -207,12 +208,19 @@ public final class SwtSettingsBridge {
         }
     }
 
-    private static boolean needsConfirmation(RelauncherConfig.ConfigObject config, Properties request, Properties response)
+    static boolean needsConfirmation(RelauncherConfig.ConfigObject config, Properties request, Properties response)
         throws IOException {
         SystemMemory.LaunchReview review = config.reviewLaunch();
-        if (review.warning.isEmpty() || review.warning.equals(request.getProperty("confirmedWarning"))) return false;
-        response.setProperty("confirm", review.warning);
+        if (review.warning.isEmpty()) return false;
+        if (review.confirmedBy(request.getProperty("confirmedWarning"))) {
+            if (review.belowMinimum && Boolean.parseBoolean(request.getProperty("dismissPackMinimum")))
+                config.hidePackMinimumWarning = true;
+            return false;
+        }
+        response.setProperty("confirm", review.confirmation);
+        response.setProperty("warning", review.warning);
         if (review.lowerMemory) response.setProperty("lowerMemory", "true");
+        if (review.belowMinimum) response.setProperty("belowMinimum", "true");
         return true;
     }
 
