@@ -10,8 +10,11 @@ import javax.swing.UIManager;
 
 import org.lwjgl.Version;
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWNativeX11;
 import org.lwjgl.system.Platform;
 import org.lwjglx.opengl.Display;
+
+import me.eigenraven.lwjgl3ify.client.ClientShutdown;
 
 public class Sys {
 
@@ -22,6 +25,9 @@ public class Sys {
                 .invoke((Object) null);
         } catch (Throwable ignored) {
             if (!glfwInit()) throw new IllegalStateException("Unable to initialize glfw");
+        }
+        if (System.getenv("GAMESCOPE_WAYLAND_DISPLAY") != null && GLFW.glfwGetPlatform() == GLFW.GLFW_PLATFORM_X11) {
+            ClientShutdown.watchGamescopeDisplays(GLFWNativeX11.glfwGetX11Display());
         }
     }
 
