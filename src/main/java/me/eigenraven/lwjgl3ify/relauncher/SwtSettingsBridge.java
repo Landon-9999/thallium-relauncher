@@ -11,7 +11,6 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,9 +30,6 @@ public final class SwtSettingsBridge {
     private SwtSettingsBridge() {}
 
     static Boolean show(String launchError, boolean reachedMenu, SystemMemory.LaunchReview savedReview) {
-        String platform = StartupWarningDialog.platform(System.getProperty("os.name"), System.getProperty("os.arch"));
-        ProcessBuilder builder = new ProcessBuilder();
-        if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return null;
         Path directory = null;
         Process helper = null;
         boolean opened = false;
@@ -42,6 +38,9 @@ public final class SwtSettingsBridge {
             List<Path> installs = new ArrayList<>(config.javaInstallationsCache.length);
             for (String path : config.javaInstallationsCache) installs.add(Paths.get(path));
             String java = config.javaInstallationsCache[config.javaInstallation];
+            String platform = StartupWarningDialog.platform(System.getProperty("os.name"), JvmLocator.architecture(java));
+            ProcessBuilder builder = new ProcessBuilder();
+            if (platform == null || !StartupWarningDialog.configureDisplay(builder, platform)) return null;
             directory = Files.createTempDirectory("lwjgl3ify-settings-");
             Properties initial = snapshot(config);
             initial.setProperty("launcherPid", Long.toString(Relauncher.getCurrentPid()));
@@ -103,13 +102,8 @@ public final class SwtSettingsBridge {
                                 JvmFlags.EffectiveArguments effective = updated.effectiveJvmArguments();
                                 response.setProperty("preview", String.join("\n", effective.arguments));
                             } else if ("run".equals(action) || "save".equals(action)) {
-                                List<Path> valid = JvmLocator
-                                    .detectJavaInstalls(Arrays.asList(updated.javaInstallationsCache));
-                                String choice = values.getProperty("java.selected");
-                                if (valid.stream()
-                                    .noneMatch(
-                                        p -> p.toString()
-                                            .equals(choice)))
+                                if (updated.javaInstallation < 0
+                                    || !JvmLocator.isSupportedInstallation(values.getProperty("java.selected")))
                                     throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
                                 if ("run".equals(action) && needsConfirmation(updated, values, response)) {
                                     write(directory.resolve("response"), response);

@@ -254,24 +254,14 @@ public class RelauncherUserInterface {
         String selected = config.javaInstallation >= 0 && config.javaInstallation < config.javaInstallationsCache.length
             ? config.javaInstallationsCache[config.javaInstallation]
             : "";
-        List<Path> installs = JvmLocator.detectJavaInstalls(Arrays.asList(config.javaInstallationsCache));
-        if (!JavaRequiredDialog.selectInstallation(installs, selected)) {
-            if (GraphicsEnvironment.isHeadless()) {
-                Relauncher.logger.error(
-                    "Java 21 or newer is required. Install Amazon Corretto 25 and configure its Java executable.");
-                return;
-            }
-            AtomicBoolean found = new AtomicBoolean(false);
-            invokeOnSwingThread(true, () -> {
-                initSwingIfNeeded();
-                found.set(JavaRequiredDialog.show());
-            });
-            if (!found.get()) return;
-        }
+        boolean reachedMenu = LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory());
+        boolean automatic = config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch && reachedMenu);
+        boolean useSaved = automatic && JvmLocator.isSupportedInstallation(selected);
+        if (!useSaved && !selectJava(config, selected)) return;
+
         String launchError = "";
         SystemMemory.LaunchReview savedReview = null;
-        boolean reachedMenu = LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory());
-        if (config.hideSettingsOnLaunch || (config.skipWelcomeAfterFirstSuccessfulLaunch && reachedMenu)) {
+        if (automatic) {
             try {
                 savedReview = config.reviewLaunch();
                 launchError = savedReview.warning;
@@ -284,6 +274,7 @@ public class RelauncherUserInterface {
             }
             Relauncher.logger.warn("Cannot automatically launch with saved settings: {}", launchError);
             if (GraphicsEnvironment.isHeadless()) return;
+            if (useSaved && !selectJava(config, selected)) return;
         }
         Boolean swtResult = SwtSettingsBridge.show(launchError, reachedMenu, savedReview);
         if (swtResult != null) {
@@ -291,6 +282,22 @@ public class RelauncherUserInterface {
             return;
         }
         showSettingsUnavailable();
+    }
+
+    private boolean selectJava(RelauncherConfig.ConfigObject config, String selected) {
+        List<Path> installs = JvmLocator.detectJavaInstalls(Arrays.asList(config.javaInstallationsCache));
+        if (JavaRequiredDialog.selectInstallation(installs, selected)) return true;
+        if (GraphicsEnvironment.isHeadless()) {
+            Relauncher.logger.error(
+                "Java 21 or newer is required. Install Amazon Corretto 25 and configure its Java executable.");
+            return false;
+        }
+        AtomicBoolean found = new AtomicBoolean(false);
+        invokeOnSwingThread(true, () -> {
+            initSwingIfNeeded();
+            found.set(JavaRequiredDialog.show());
+        });
+        return found.get();
     }
 
     private void showSettingsUnavailable() {

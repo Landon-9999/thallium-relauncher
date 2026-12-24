@@ -7,6 +7,7 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -14,6 +15,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.regex.Matcher;
@@ -33,6 +35,7 @@ import org.apache.commons.lang3.SystemUtils;
 public final class JvmLocator {
 
     private static final int MIN_JAVA_MAJOR = 21;
+    private static final Map<String, Integer> JAVA_VERSIONS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<String> SUPPORTED_FLAGS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
     private static final Pattern MANAGED_BUILD = Pattern.compile("[0-9a-f]{64}");
@@ -41,6 +44,8 @@ public final class JvmLocator {
 
     /** @return List of paths to executable java(w.exe) binaries */
     public static List<Path> detectJavaInstalls(List<String> cache) {
+        JAVA_VERSIONS.clear();
+        SUPPORTED_FLAGS.clear();
         final ArrayList<Path> out = new ArrayList<>();
         searchAdditionalHomes(out);
 
@@ -127,7 +132,7 @@ public final class JvmLocator {
         }
         try {
             Path path = resolveExecutable(Paths.get(executable));
-            String key = path + ":" + Files.getLastModifiedTime(path) + ":" + Files.size(path) + ":" + flags;
+            String key = executableKey(path) + ":" + flags;
             if (SUPPORTED_FLAGS.contains(key)) return;
             List<String> command = new ArrayList<>();
             command.add(path.toString());
@@ -238,15 +243,31 @@ public final class JvmLocator {
         } catch (IOException | java.io.UncheckedIOException | InvalidPathException ignored) {}
     }
 
+    private static Properties readRelease(Path home) throws IOException {
+        Properties release = new Properties();
+        try (InputStream input = Files.newInputStream(home.resolve("release"))) {
+            release.load(input);
+        }
+        return release;
+    }
+
+    public static String architecture(String executable) {
+        try {
+            Path home = resolveExecutable(Paths.get(executable)).getParent().getParent();
+            String arch = readRelease(home).getProperty("OS_ARCH", "").replace("\"", "").trim();
+            if (!arch.isEmpty()) return arch;
+        } catch (IOException | IllegalArgumentException ignored) {}
+        String settings = getProcessOutput(executable, "-XshowSettings:properties", "-version");
+        Matcher arch = Pattern.compile("(?m)^\\s*os\\.arch\\s*=\\s*(\\S+)").matcher(settings);
+        return arch.find() ? arch.group(1) : System.getProperty("os.arch");
+    }
+
     public static String installationLabel(Path executable) {
         try {
             Path home = executable.toRealPath()
                 .getParent()
                 .getParent();
-            java.util.Properties release = new java.util.Properties();
-            try (InputStream input = Files.newInputStream(home.resolve("release"))) {
-                release.load(input);
-            }
+            Properties release = readRelease(home);
             String version = release.getProperty("JAVA_VERSION", "?")
                 .replace("\"", "");
             String vendor = release.getProperty(
@@ -384,6 +405,16 @@ public final class JvmLocator {
         }
     }
 
+    static boolean isSupportedInstallation(String selected) {
+        if (selected == null || selected.isEmpty()) return false;
+        try {
+            Path path = Paths.get(selected);
+            return path.isAbsolute() && path.equals(resolveExecutable(path)) && isSupportedJavaExecutable(path);
+        } catch (IOException | InvalidPathException e) {
+            return false;
+        }
+    }
+
     static boolean isSupportedJavaExecutable(Path candidate) {
         if (candidate == null || !Files.isRegularFile(candidate)) {
             return false;
@@ -395,6 +426,11 @@ public final class JvmLocator {
         return javaMajor(candidate) >= MIN_JAVA_MAJOR;
     }
 
+    private static String executableKey(Path path) throws IOException {
+        BasicFileAttributes attributes = Files.readAttributes(path, BasicFileAttributes.class);
+        return path + ":" + attributes.fileKey() + ":" + attributes.lastModifiedTime() + ":" + attributes.size();
+    }
+
     public static int javaMajor(String candidate) {
         if (candidate == null || candidate.isEmpty()) {
             return 0;
@@ -404,8 +440,15 @@ public final class JvmLocator {
             if (executable.getFileName()
                 .toString()
                 .equalsIgnoreCase("javaw.exe") && Files.isRegularFile(executable.resolveSibling("java.exe"))) {
-                candidate = executable.resolveSibling("java.exe")
-                    .toString();
+                executable = executable.resolveSibling("java.exe");
+                candidate = executable.toString();
+            }
+            String key = null;
+            if (executable.isAbsolute()) {
+                if (!Files.isRegularFile(executable) || !Files.isExecutable(executable)) return 0;
+                key = executableKey(executable);
+                Integer known = JAVA_VERSIONS.get(key);
+                if (known != null) return known;
             }
             final Process process = new ProcessBuilder(candidate, "-version").redirectErrorStream(true)
                 .start();
@@ -423,7 +466,9 @@ public final class JvmLocator {
             }
             final int first = Integer.parseInt(matcher.group(1));
             final int major = first == 1 && matcher.group(2) != null ? Integer.parseInt(matcher.group(2)) : first;
-            return process.exitValue() == 0 ? major : 0;
+            if (process.exitValue() != 0) return 0;
+            if (key != null) JAVA_VERSIONS.put(key, major);
+            return major;
         } catch (InterruptedException e) {
             Thread.currentThread()
                 .interrupt();
@@ -494,12 +539,14 @@ public final class JvmLocator {
 
     private static String getProcessOutput(String... cmd) {
         try {
-            final ProcessBuilder pb = new ProcessBuilder(cmd).redirectOutput(ProcessBuilder.Redirect.PIPE)
-                .redirectError(ProcessBuilder.Redirect.PIPE);
+            final ProcessBuilder pb = new ProcessBuilder(cmd).redirectErrorStream(true);
             pb.environment()
                 .remove("JAVA_VERSION");
             final Process p = pb.start();
-            String stdout = IOUtils.toString(p.getInputStream()) + "\n" + IOUtils.toString(p.getErrorStream());
+            String stdout;
+            try (InputStream output = p.getInputStream()) {
+                stdout = IOUtils.toString(output);
+            }
             final int ec = p.waitFor();
             if (ec != 0) {
                 return "";
