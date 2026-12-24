@@ -227,8 +227,11 @@ public class Relauncher {
         }
         if (!gamescope.isEmpty()) {
             String hostWayland = System.getenv("WAYLAND_DISPLAY");
-            if (StringUtils.isNotEmpty(hostWayland)) {
-                cmd.add("-Dthallium.loadingPopup.waylandDisplay=" + hostWayland);
+            String hostX11 = System.getenv("DISPLAY");
+            if (StringUtils.isNotEmpty(hostWayland)) cmd.add("-Dthallium.host.waylandDisplay=" + hostWayland);
+            if (StringUtils.isNotEmpty(hostX11)) {
+                cmd.add("-Dthallium.host.x11Display=" + hostX11);
+                cmd.add("-Dthallium.host.xAuthority=" + StringUtils.defaultString(System.getenv("XAUTHORITY")));
             }
         }
 
