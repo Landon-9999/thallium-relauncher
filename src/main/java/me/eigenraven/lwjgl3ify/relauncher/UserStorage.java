@@ -1,16 +1,29 @@
 package me.eigenraven.lwjgl3ify.relauncher;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Locale;
 
-final class UserStorage {
+public final class UserStorage {
 
     private UserStorage() {}
 
     static Path cacheRoot() {
         return root(true);
+    }
+
+    public static Path externalCacheRoot(Path gameDirectory) {
+        try {
+            Path cache = cacheRoot();
+            if (!cache.isAbsolute()) return null;
+            Path root = Files.createDirectories(cache).toRealPath();
+            return root.startsWith(gameDirectory.toRealPath()) ? null : root;
+        } catch (IOException | SecurityException | UnsupportedOperationException | InvalidPathException unavailable) {
+            return null;
+        }
     }
 
     static Path javaRoot() {

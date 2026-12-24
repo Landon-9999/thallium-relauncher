@@ -32,6 +32,7 @@ public class ForgePatchTransformer implements RfbClassTransformer {
     private static final String MOD_CANDIDATE = "net.minecraftforge.fml.common.discovery.ModCandidate";
     private static final String CORE_MOD_MANAGER = "net.minecraftforge.fml.relauncher.CoreModManager";
     private static final String LIBRARY_MANAGER = "net.minecraftforge.fml.relauncher.libraries.LibraryManager";
+    private static final String BIN_PATCHES = "me/eigenraven/lwjgl3ify/redirects/ForgeBinPatches";
     private static final Attributes.Name THALLIUM_MOD_SIDE = new Attributes.Name("Thallium-ModSide");
 
     public static final String[] PATCHED_CLASSES = new String[] { CLASS_PATCH_MANAGER, TRACING_PRINT_STREAM,
@@ -248,6 +249,10 @@ public class ForgePatchTransformer implements RfbClassTransformer {
                 logger.error("ClassPatchManager#setup(Side) missing code");
                 return;
             }
+            if ("(Lnet/minecraftforge/fml/relauncher/Side;)V".equals(mn.desc) && cacheBinPatches(mn)) {
+                handle.computeMaxs();
+                handle.markDirty();
+            }
             for (final AbstractInsnNode insn : mn.instructions) {
                 if (insn.getOpcode() != INVOKEVIRTUAL) {
                     continue;
@@ -268,5 +273,52 @@ public class ForgePatchTransformer implements RfbClassTransformer {
                 minsn.desc = "(Ljava/util/jar/JarInputStream;)Ljava/util/jar/JarEntry;";
             }
         }
+    }
+
+    private static AbstractInsnNode nextInstruction(AbstractInsnNode node) {
+        do {
+            node = node.getNext();
+        } while (node != null && node.getOpcode() < 0);
+        return node;
+    }
+
+    private static boolean cacheBinPatches(MethodNode method) {
+        for (TryCatchBlockNode block : method.tryCatchBlocks) {
+            if (!"java/lang/Exception".equals(block.type)
+                || !(nextInstruction(block.start) instanceof TypeInsnNode start) || start.getOpcode() != NEW
+                || !"LZMA/LzmaInputStream".equals(start.desc) || start.getNext().getOpcode() != DUP
+                || !(start.getNext().getNext() instanceof VarInsnNode source) || source.getOpcode() != ALOAD
+                || !(nextInstruction(block.end) instanceof JumpInsnNode done) || done.getOpcode() != GOTO) continue;
+
+            MethodInsnNode bytes = null;
+            for (AbstractInsnNode insn = start; insn != block.end; insn = insn.getNext()) {
+                if (insn instanceof FrameNode) break;
+                if (!(insn instanceof MethodInsnNode call)) continue;
+                if (call.getOpcode() == INVOKEVIRTUAL && "java/io/ByteArrayOutputStream".equals(call.owner)
+                    && "toByteArray".equals(call.name) && "()[B".equals(call.desc)) bytes = call;
+                if (bytes == null || call.getOpcode() != INVOKESPECIAL || !"java/util/jar/JarInputStream".equals(call.owner)
+                    || !"<init>".equals(call.name) || !"(Ljava/io/InputStream;)V".equals(call.desc)
+                    || !(call.getNext() instanceof VarInsnNode jar) || jar.getOpcode() != ASTORE) continue;
+
+                InsnList lookup = new InsnList();
+                lookup.add(new VarInsnNode(ALOAD, source.var));
+                lookup.add(new MethodInsnNode(INVOKESTATIC, BIN_PATCHES, "open", "(Ljava/io/InputStream;)L" + BIN_PATCHES + ";", false));
+                lookup.add(new InsnNode(DUP));
+                lookup.add(new VarInsnNode(ASTORE, source.var));
+                lookup.add(new MethodInsnNode(INVOKEVIRTUAL, BIN_PATCHES, "cachedJar", "()Ljava/util/jar/JarInputStream;", false));
+                lookup.add(new InsnNode(DUP));
+                lookup.add(new VarInsnNode(ASTORE, jar.var));
+                lookup.add(new JumpInsnNode(IFNONNULL, done.label));
+                method.instructions.insertBefore(start, lookup);
+
+                InsnList save = new InsnList();
+                save.add(new VarInsnNode(ALOAD, source.var));
+                save.add(new InsnNode(SWAP));
+                save.add(new MethodInsnNode(INVOKEVIRTUAL, BIN_PATCHES, "save", "([B)[B", false));
+                method.instructions.insert(bytes, save);
+                return true;
+            }
+        }
+        return false;
     }
 }

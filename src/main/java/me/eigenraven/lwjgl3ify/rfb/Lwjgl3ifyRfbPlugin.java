@@ -32,6 +32,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
             me.eigenraven.lwjgl3ify.client.ClientShutdown.install();
             me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen.start(gameDirectory);
         }
+        Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.redirects.ForgeBinPatches");
         me.eigenraven.lwjgl3ify.compat.mixinloader.MixinLibraries.install();
         Launch.classLoader.addClassLoaderExclusion("me.eigenraven.lwjgl3ify.rfb.EarlyConfig");
         Launch.blackboard.put(Tags.MOD_ID + ":rfb-booted", Boolean.TRUE);
