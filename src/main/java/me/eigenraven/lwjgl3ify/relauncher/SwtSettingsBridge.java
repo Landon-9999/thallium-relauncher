@@ -23,6 +23,7 @@ import net.minecraftforge.common.config.Configuration;
 import net.minecraftforge.common.config.Property;
 
 import me.eigenraven.lwjgl3ify.core.Config;
+import me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen;
 import me.eigenraven.lwjgl3ify.startupdialog.StartupWarningDialog;
 
 public final class SwtSettingsBridge {
@@ -33,6 +34,7 @@ public final class SwtSettingsBridge {
         Path directory = null;
         Process helper = null;
         boolean opened = false;
+        boolean detached = false;
         try {
             RelauncherConfig.ConfigObject config = RelauncherConfig.config;
             List<Path> installs = new ArrayList<>(config.javaInstallationsCache.length);
@@ -44,6 +46,7 @@ public final class SwtSettingsBridge {
             directory = Files.createTempDirectory("lwjgl3ify-settings-");
             Properties initial = snapshot(config);
             initial.setProperty("launcherPid", Long.toString(Relauncher.getCurrentPid()));
+            initial.setProperty("loadingPopup", Boolean.toString(StartupLoadingScreen.enabled()));
             initial.setProperty("launchError", launchError);
             initial.setProperty("reachedMenu", Boolean.toString(reachedMenu));
             if (savedReview != null && (savedReview.lowerMemory || savedReview.belowMinimum))
@@ -75,7 +78,9 @@ public final class SwtSettingsBridge {
             helper = builder.start();
             long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15);
             boolean result = false;
+            Path accepted = directory.resolve("launchAccepted");
             while (helper.isAlive()) {
+                if (result && Files.exists(accepted) && Files.size(accepted) > 0) break;
                 opened |= Files.exists(directory.resolve("ready"));
                 if (!opened && System.nanoTime() > deadline)
                     throw new IllegalStateException("Settings dialog did not open; see " + log);
@@ -134,11 +139,16 @@ public final class SwtSettingsBridge {
                     }
                     write(directory.resolve("response"), response);
                 }
-                helper.waitFor(100, TimeUnit.MILLISECONDS);
+                helper.waitFor(result ? 10 : 100, TimeUnit.MILLISECONDS);
             }
-            if (helper.exitValue() != 0) throw new IllegalStateException("Settings helper failed; see " + log);
+            if (!helper.isAlive() && helper.exitValue() != 0) throw new IllegalStateException("Settings helper failed; see " + log);
             if (!opened && !Files.exists(directory.resolve("ready"))) return null;
-            return result && Files.exists(directory.resolve("launchAccepted"));
+            if (!result || !Files.exists(accepted)) return false;
+            if (Files.size(accepted) > 0) {
+                StartupLoadingScreen.adopt(directory, helper);
+                detached = true;
+            }
+            return true;
         } catch (InterruptedException failure) {
             Thread.currentThread()
                 .interrupt();
@@ -147,7 +157,7 @@ public final class SwtSettingsBridge {
             Relauncher.logger.warn("SWT settings unavailable", failure);
             return null;
         } finally {
-            if (helper != null && helper.isAlive()) {
+            if (!detached && helper != null && helper.isAlive()) {
                 helper.destroyForcibly();
                 try {
                     helper.waitFor(2, TimeUnit.SECONDS);
@@ -164,7 +174,9 @@ public final class SwtSettingsBridge {
                     } catch (Exception ignored) {}
                 }
                 try {
-                    Files.deleteIfExists(directory);
+                    Path state = directory.resolve("state");
+                    if (!detached) Files.deleteIfExists(state);
+                    if (!Files.exists(state)) Files.deleteIfExists(directory);
                 } catch (Exception ignored) {}
             }
         }

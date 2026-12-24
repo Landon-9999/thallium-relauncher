@@ -39,6 +39,7 @@ public final class SettingsDialogMain {
     private final String packMemorySummary;
     private final Map<String, Button> flags = new LinkedHashMap<>();
     private Shell shell;
+    private LoadingScreenMain loading;
     private org.eclipse.swt.custom.ScrolledComposite basicScroll;
     private Composite basicContent;
     private Combo java;
@@ -120,6 +121,7 @@ public final class SettingsDialogMain {
                     window.getDisplay().timerExec(250, this);
                     return;
                 }
+                restoreWindow(window);
                 String message = label("launcherExited");
                 System.err.println("Launcher PID " + pid + " exited: " + message);
                 MessageBox error = new MessageBox(window, SWT.ICON_ERROR | SWT.OK | SWT.APPLICATION_MODAL);
@@ -445,14 +447,46 @@ public final class SettingsDialogMain {
             poll();
             if (reviewSavedMemory) request("reviewSaved");
             if (smoke) display.timerExec(1200, shell::dispose);
-            while (!display.isDisposed()
-                && (!shell.isDisposed() || activeJavaDownload != null && !activeJavaDownload.finished)) {
-                if (!display.readAndDispatch()) display.sleep();
-            }
+            dispatch(shell);
         } finally {
             if (activeJavaDownload != null) activeJavaDownload.download.cancel();
             if (!display.isDisposed()) display.dispose();
         }
+    }
+
+    private void dispatch(Shell window) throws IOException {
+        Display display = window.getDisplay();
+        while (!display.isDisposed()
+            && (!window.isDisposed() || activeJavaDownload != null && !activeJavaDownload.finished)) {
+            if (!display.readAndDispatch()) display.sleep();
+        }
+        if (loading != null && !loading.shell.isDisposed()) loading.follow(directory.resolve("state"));
+    }
+
+    private void showLoading(Shell window) {
+        if (!Boolean.parseBoolean(values.getProperty("loadingPopup"))) return;
+        if (Boolean.parseBoolean(values.getProperty("showLogWindow"))
+            && !Boolean.parseBoolean(values.getProperty("forwardLogs"))) return;
+        if (!Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags"))) {
+            for (String option : JvmFlags.parseOptions(values.getProperty("customOptions", ""))) {
+                if ("-Djava.awt.headless=true".equalsIgnoreCase(option)
+                    || "-Dlwjgl3ify.startupDialog=false".equalsIgnoreCase(option)) return;
+            }
+        }
+        loading = new LoadingScreenMain(window.getDisplay());
+        loading.shell.addListener(SWT.Close, event -> {
+            if (!window.isDisposed()) window.dispose();
+        });
+        window.setVisible(false);
+        loading.show();
+    }
+
+    private void restoreWindow(Shell window) {
+        if (loading == null) return;
+        loading.shell.dispose();
+        loading = null;
+        window.setVisible(true);
+        StartupDialogMain.requestForeground(window);
     }
 
     private final class Welcome {
@@ -496,9 +530,7 @@ public final class SettingsDialogMain {
                 "Welcome dialog opened: SWT=" + SWT.getPlatform() + ", GDK_BACKEND=" + System.getenv("GDK_BACKEND"));
             Display display = window.getDisplay();
             if (smoke) display.timerExec(1200, window::dispose);
-            while (!window.isDisposed()) {
-                if (!display.readAndDispatch()) display.sleep();
-            }
+            dispatch(window);
             return openSettings;
         }
 
@@ -522,10 +554,12 @@ public final class SettingsDialogMain {
             request.setProperty("action", action);
             if (confirmedWarning != null) request.setProperty("confirmedWarning", confirmedWarning);
             try {
+                showLoading(window);
                 writeRequest(request);
                 setStatus(label("welcomeLaunching"), true);
                 window.getDisplay().timerExec(100, this::receive);
             } catch (IOException failure) {
+                restoreWindow(window);
                 setStatus(failure.toString(), false);
             }
         }
@@ -536,6 +570,8 @@ public final class SettingsDialogMain {
                 Properties result = readResponse();
                 if (result == null) {
                     window.getDisplay().timerExec(100, this::receive);
+                } else if (closeOnResponse(window, result)) {
+                    return;
                 } else if (result.containsKey("error")) {
                     setStatus(result.getProperty("error"), false);
                 } else if (result.containsKey("reviewSettings")) {
@@ -547,10 +583,11 @@ public final class SettingsDialogMain {
                         openSettings = true;
                         window.dispose();
                     } else setStatus("", false);
-                } else if (!closeOnResponse(window, result)) {
+                } else {
                     setStatus("The launcher did not return a launch decision.", false);
                 }
             } catch (IOException failure) {
+                restoreWindow(window);
                 setStatus(failure.toString(), false);
             }
         }
@@ -878,6 +915,7 @@ public final class SettingsDialogMain {
             values.setProperty("customOptions", custom.getText());
             flags.forEach((key, button) -> values.setProperty(key, Boolean.toString(button.getSelection())));
             if (gamescopeSettings != null) gamescopeSettings.store(values);
+            if ("run".equals(action)) showLoading(shell);
             try {
                 writeRequest(values);
             } finally {
@@ -888,6 +926,7 @@ public final class SettingsDialogMain {
             status.setText(pendingMessage(action));
             updateActionButtons();
         } catch (Exception failure) {
+            restoreWindow(shell);
             requestError = failure.getMessage() == null ? failure.toString() : failure.getMessage();
             status.setText("");
             updateGuidance();
@@ -1011,6 +1050,7 @@ public final class SettingsDialogMain {
             Properties result = pending ? readResponse() : null;
             if (result != null) {
                 pending = false;
+                if (closeOnResponse(shell, result)) return;
                 JavaDownload installation = activeJavaDownload;
                 if (installation != null && installation.awaitingRefresh) {
                     installation.refreshed(result);
@@ -1045,11 +1085,11 @@ public final class SettingsDialogMain {
                     preview.setSize(640, 360);
                     StartupDialogMain.openShell(preview);
                 }
-                if (closeOnResponse(shell, result)) return;
                 updateGuidance();
             }
         } catch (Exception failure) {
             pending = false;
+            restoreWindow(shell);
             requestError = failure.getMessage() == null ? failure.toString() : failure.getMessage();
             if (activeJavaDownload != null && activeJavaDownload.awaitingRefresh) {
                 activeJavaDownload.awaitingRefresh = false;
@@ -1327,8 +1367,20 @@ public final class SettingsDialogMain {
     }
 
     private boolean closeOnResponse(Shell target, Properties result) throws IOException {
-        if (!Boolean.parseBoolean(result.getProperty("close"))) return false;
-        if (Boolean.parseBoolean(result.getProperty("launch"))) Files.createFile(directory.resolve("launchAccepted"));
+        if (!Boolean.parseBoolean(result.getProperty("close"))) {
+            restoreWindow(target);
+            return false;
+        }
+        if (Boolean.parseBoolean(result.getProperty("launch"))) {
+            if (loading != null) {
+                Files.writeString(directory.resolve("state"), "starting " + values.getProperty("launcherPid"));
+                Path marker = directory.resolve("request.tmp");
+                Files.writeString(marker, "loading");
+                Files.move(marker, directory.resolve("launchAccepted"), StandardCopyOption.ATOMIC_MOVE);
+            } else {
+                Files.createFile(directory.resolve("launchAccepted"));
+            }
+        }
         target.dispose();
         return true;
     }

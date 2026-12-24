@@ -32,6 +32,7 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import me.eigenraven.lwjgl3ify.Tags;
+import me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen;
 
 public class Relauncher {
 
@@ -154,13 +155,32 @@ public class Relauncher {
         return Integer.parseInt(parts[0]);
     }
 
-    @SuppressWarnings("deprecation")
     public void run() throws IOException {
         gui.startSettingsIfNeeded();
         if (!gui.runClicked) {
             runtimeExit(0);
             return;
         }
+        try {
+            launch();
+        } finally {
+            StartupLoadingScreen.finish();
+        }
+    }
+
+    private static boolean useLoadingPopup(RelauncherConfig.ConfigObject config) {
+        if (config.showLogWindow && !config.forwardLogs) return false;
+        if (!config.useRecommendedJvmFlags) {
+            for (String option : config.customOptions) {
+                if ("-Djava.awt.headless=true".equalsIgnoreCase(option)
+                    || "-Dlwjgl3ify.startupDialog=false".equalsIgnoreCase(option)) return false;
+            }
+        }
+        return true;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void launch() throws IOException {
         final String[] javas = RelauncherConfig.config.javaInstallationsCache;
         final int javaIdx = RelauncherConfig.config.javaInstallation;
         final String javaPath;
@@ -173,11 +193,16 @@ public class Relauncher {
             throw new IOException("Selected Java executable is missing or is older than Java 21: " + javaPath);
         }
 
+        if (useLoadingPopup(RelauncherConfig.config)) {
+            StartupLoadingScreen.start(RelauncherConfig.gameDirectory().toFile(), javaPath);
+        }
         downloader.loadTasks();
         final int dlTasks = downloader.remainingTasks();
         if (dlTasks > 0) {
             logger.info("We need to download {} libraries into the cache at {}", dlTasks, mavenDownloadPath);
+            StartupLoadingScreen.pause();
             gui.downloadWithGui(downloader, javaPath);
+            StartupLoadingScreen.resume();
         } else {
             logger.info("All libraries found in the cache at {}", mavenDownloadPath);
         }
@@ -276,6 +301,7 @@ public class Relauncher {
         }
 
         final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
+        StartupLoadingScreen.forwardTo(pb);
          if (SystemUtils.IS_OS_LINUX) removeXmclLibraries(pb.environment());
         if (!forwardDirectly && System.getenv("WAYLAND_DISPLAY") != null) {
             pb.environment()

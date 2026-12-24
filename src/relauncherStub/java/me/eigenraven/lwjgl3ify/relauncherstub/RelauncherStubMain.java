@@ -17,6 +17,7 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import me.eigenraven.lwjgl3ify.relauncher.SwingForeground;
+import me.eigenraven.lwjgl3ify.startupdialog.StartupLoadingScreen;
 
 public class RelauncherStubMain {
 
@@ -155,7 +156,14 @@ public class RelauncherStubMain {
 
     public static void main(String[] args) throws Throwable {
         try {
-            System.exit(new RelauncherStubMain().run(args));
+            int result;
+            try {
+                StartupLoadingScreen.takeOver(ProcessHandle.current().pid());
+                result = new RelauncherStubMain().run(args);
+            } finally {
+                StartupLoadingScreen.finish();
+            }
+            System.exit(result);
         } catch (Throwable e) {
             final StringWriter traceWriter = new StringWriter();
             e.printStackTrace(new PrintWriter(traceWriter));
