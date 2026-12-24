@@ -38,7 +38,8 @@ public final class MixinLibraries {
             if (fermiumBooter != null) add(
                 fermiumBooter.toURI()
                     .toURL());
-            if (mixinBooter == null && fermiumBooter == null) addBundled("mixin");
+            if (RetroFuturaBootstrap.API.compatClassLoader()
+                .getResource("org/spongepowered/asm/mixin/Mixins.class") == null) addBundled("mixin");
             if (RetroFuturaBootstrap.API.compatClassLoader()
                 .getResource("com/llamalad7/mixinextras/MixinExtrasBootstrap.class") == null) addBundled("mixinextras");
         } catch (Exception e) {
