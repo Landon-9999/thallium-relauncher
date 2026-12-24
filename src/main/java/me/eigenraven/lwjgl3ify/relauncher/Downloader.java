@@ -155,13 +155,15 @@ public class Downloader {
             clientTask.localSize = elClientDownload.getAsJsonPrimitive("size")
                 .getAsLong();
 
+            final VerifiedLibraries verified = new VerifiedLibraries(RelauncherConfig.gameDirectory());
             final Set<Path> downloadTargets = new HashSet<>();
             for (Iterator<DownloadTask> it = tasks.iterator(); it.hasNext();) {
                 final DownloadTask task = it.next();
-                if (!downloadTargets.add(task.targetLocation.toAbsolutePath().normalize()) || task.isCached()) {
+                if (!downloadTargets.add(task.targetLocation.toAbsolutePath().normalize()) || verified.isCached(task)) {
                     it.remove();
                 }
             }
+            verified.save();
         } catch (Exception e) {
             throw Throwables.propagate(e);
         }

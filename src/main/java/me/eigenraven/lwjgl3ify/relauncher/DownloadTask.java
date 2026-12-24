@@ -23,7 +23,7 @@ final class DownloadTask {
     private static final int READ_TIMEOUT_MILLIS = 30_000;
 
     final URL sourceUrl;
-    private final byte[] checksum;
+    final byte[] checksum;
     final Path targetLocation;
     List<URL> localSources = Collections.emptyList();
     long localSize = -1;

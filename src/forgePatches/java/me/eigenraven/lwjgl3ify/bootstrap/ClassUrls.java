@@ -49,7 +49,8 @@ public final class ClassUrls {
     private final Map<String, Integer> slots = new ConcurrentHashMap<>();
      private final List<String> bases = new ArrayList<>();
     private final Set<Path> hashed = new HashSet<>();
-    private final byte[] buffer = new byte[65536];
+    private final ArchiveIdentity identities = new ArchiveIdentity();
+    private byte[] buffer;
     private byte[] fingerprint;
     private volatile Snapshot current;
     private volatile boolean disabled;
@@ -57,7 +58,7 @@ public final class ClassUrls {
 
     private ClassUrls(URLClassLoader loader, Path root) {
         owner = loader;
-        file = root.resolve("cache/thalliumrelauncher/class-urls-v1.gz");
+        file = root.resolve("cache/thalliumrelauncher/class-urls-v2.gz");
         fingerprint = (System.getProperty("java.runtime.version") + ":" + System.getProperty("jdk.util.jar.version")
             + ":" + System.getProperty("jdk.util.jar.enableMultiRelease")).getBytes(StandardCharsets.UTF_8);
         read();
@@ -168,16 +169,27 @@ public final class ClassUrls {
             return false;
         }
         if (!hashed.add(path)) return true;
-        digest.update((byte) 1);
-        long length = Files.size(path);
-        for (int shift = 0; shift < 64; shift += 8) digest.update((byte) (length >>> shift));
-        try (InputStream in = Files.newInputStream(path)) {
-            int count;
-            while ((count = in.read(buffer)) != -1) digest.update(buffer, 0, count);
+        String identity = identities.read(path);
+        if (identity != null) {
+            digest.update((byte) 2);
+            digest.update(identity.getBytes(StandardCharsets.US_ASCII));
+            digest.update((byte) 0);
+        } else {
+            digest.update((byte) 1);
+            long length = Files.size(path);
+            for (int shift = 0; shift < 64; shift += 8) digest.update((byte) (length >>> shift));
+            if (buffer == null) buffer = new byte[65536];
+            try (InputStream in = Files.newInputStream(path)) {
+                int count;
+                while ((count = in.read(buffer)) != -1) digest.update(buffer, 0, count);
+            }
         }
         Manifest manifest;
         try (JarFile jar = new JarFile(path.toFile(), false)) {
             manifest = jar.getManifest();
+        }
+        if (identity != null && !identity.equals(identities.read(path))) {
+            throw new IOException("Class path changed while reading " + path);
         }
         if (manifest != null) {
             String dependencies = manifest.getMainAttributes().getValue(Attributes.Name.CLASS_PATH);
@@ -208,7 +220,7 @@ public final class ClassUrls {
             }
             if (in.read() != -1) throw new IOException("Trailing class URL data");
         } catch (NoSuchFileException absent) {
-        } catch (IOException e) {
+        } catch (IOException | SecurityException | UnsupportedOperationException e) {
             previous.clear();
             System.err.println("[Thallium] Ignoring class URL cache: " + e);
         }
@@ -241,7 +253,7 @@ public final class ClassUrls {
             } finally {
                 Files.deleteIfExists(temp);
             }
-        } catch (IOException e) {
+        } catch (IOException | SecurityException | UnsupportedOperationException e) {
             System.err.println("[Thallium] Could not save class URL cache: " + e);
         }
     }

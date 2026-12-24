@@ -108,6 +108,10 @@ sourceSets {
     }
 }
 
+tasks.named(forgePatchesSrc.compileJavaTaskName).configure {
+    source 'src/main/java/me/eigenraven/lwjgl3ify/bootstrap/ArchiveIdentity.java'
+}
+
 tasks.named(hotswapSet.compileJavaTaskName).configure {
     javaCompiler = javaToolchains.compilerFor(newJavaToolchainSpec)
     sourceCompatibility = JavaVersion.VERSION_17.majorVersion
