@@ -31,6 +31,7 @@ import com.google.gson.reflect.TypeToken;
 
 import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
+import me.eigenraven.lwjgl3ify.compat.ClassMarkers;
 
 public final class MixinDiscovery {
 
@@ -39,6 +40,7 @@ public final class MixinDiscovery {
     private static final String OWN = "me/eigenraven/lwjgl3ify/compat/mixinloader/";
     private static final String CONFIG = "Lfermiumbooter/annotations/MixinConfig";
     private static final String MOD = "Lnet/minecraftforge/fml/common/Mod;";
+    private static final ClassMarkers MARKERS = new ClassMarkers(LEGACY, CONFIG, MOD);
     private static final Type INDEX_TYPE = new TypeToken<Map<String, ArchiveIndex>>() {}.getType();
     private static final Map<String, ModInfo> MODS = new LinkedHashMap<>();
     private static final Map<String, File> LATE_LOADERS = new TreeMap<>();
@@ -200,6 +202,7 @@ public final class MixinDiscovery {
     }
 
     private static boolean scanClass(byte[] bytes, File source) {
+        if (!MARKERS.matches(bytes)) return false;
         boolean legacyMarker = LoaderEnvironment.contains(bytes, LEGACY);
         boolean configMarker = LoaderEnvironment.contains(bytes, CONFIG);
         boolean loader = legacyMarker && !LoaderEnvironment.hasMixinBooter();

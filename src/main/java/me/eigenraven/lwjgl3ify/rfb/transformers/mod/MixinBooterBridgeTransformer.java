@@ -1,5 +1,7 @@
 package me.eigenraven.lwjgl3ify.rfb.transformers.mod;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.jar.Manifest;
 
 import org.objectweb.asm.Opcodes;
@@ -11,6 +13,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.ClassNodeHandle;
 import com.gtnewhorizons.retrofuturabootstrap.api.ExtensibleClassLoader;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
+import me.eigenraven.lwjgl3ify.compat.ClassMarkers;
 import me.eigenraven.lwjgl3ify.compat.mixinloader.LoaderEnvironment;
 
 public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
@@ -40,12 +43,24 @@ public final class MixinBooterBridgeTransformer implements RfbClassTransformer {
             || name.startsWith("com.llamalad7.mixinextras.")) return false;
         if (METADATA.equals(name) || CONTAINER.equals(name) || LOADER.equals(name)) return true;
         byte[] bytes = handle.getOriginalBytes();
-        return bytes != null
-            && ((!LoaderEnvironment.hasMixinBooter() && LoaderEnvironment.contains(bytes, "mixinbooter"))
-                || (!LoaderEnvironment.hasNativeModDiscoverer()
-                    && (LoaderEnvironment.contains(bytes, "zone/rong/mixinbooter/service/ModDiscoverer")
-                        || LoaderEnvironment.contains(bytes, "zone.rong.mixinbooter.service.ModDiscoverer")))
-                || (!LoaderEnvironment.hasFermiumBooter() && LoaderEnvironment.contains(bytes, "fermiumbooter")));
+        return bytes != null && BridgeMarkers.MISSING != null && BridgeMarkers.MISSING.matches(bytes);
+    }
+
+    private static final class BridgeMarkers {
+
+        static final ClassMarkers MISSING = missingMarkers();
+
+        private static ClassMarkers missingMarkers() {
+            List<String> markers = new ArrayList<>(3);
+            if (!LoaderEnvironment.hasMixinBooter()) {
+                markers.add("mixinbooter");
+            } else if (!LoaderEnvironment.hasNativeModDiscoverer()) {
+                markers.add("zone/rong/mixinbooter/service/ModDiscoverer");
+                markers.add("zone.rong.mixinbooter.service.ModDiscoverer");
+            }
+            if (!LoaderEnvironment.hasFermiumBooter()) markers.add("fermiumbooter");
+            return markers.isEmpty() ? null : new ClassMarkers(markers.toArray(new String[0]));
+        }
     }
 
     public void transformClass(ExtensibleClassLoader loader, Context context, Manifest manifest, String name,

@@ -1,6 +1,5 @@
 package me.eigenraven.lwjgl3ify.rfb.transformers;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.jar.Attributes;
 import java.util.jar.Manifest;
@@ -23,6 +22,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.ExtensibleClassLoader;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 
 import me.eigenraven.lwjgl3ify.api.Lwjgl3Aware;
+import me.eigenraven.lwjgl3ify.compat.ClassMarkers;
 import me.eigenraven.lwjgl3ify.core.Lwjgl3ifyCoremod;
 
 public class LwjglRedirectTransformer extends Remapper implements RfbClassTransformer {
@@ -36,17 +36,6 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
         excludedPackages = Stream.concat(Arrays.stream(fromPrefixes), Arrays.stream(toPrefixes))
             .map(s -> s.replace('/', '.'))
             .toArray(String[]::new);
-        quickScans = Arrays.stream(fromPrefixes)
-            .map(s -> s.getBytes(StandardCharsets.UTF_8))
-            .toArray(byte[][]::new);
-        scanWindow = Arrays.stream(quickScans).mapToInt(prefix -> prefix.length).min().getAsInt();
-        Arrays.fill(pairShifts, scanWindow - 1);
-        for (byte[] prefix : quickScans) {
-            for (int i = 1; i < scanWindow; i++) {
-                int key = pairKey(prefix[i - 1], prefix[i]);
-                pairShifts[key] = Math.min(pairShifts[key], scanWindow - 1 - i);
-            }
-        }
     }
 
     @Override
@@ -91,30 +80,7 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
             return true;
         }
         final byte[] original = nodeHandle.getOriginalBytes();
-        return original != null && containsRedirectPrefix(original);
-    }
-
-    private static int pairKey(byte first, byte second) {
-        return ((first << 5) ^ (second & 0xff)) & 0x3ff;
-    }
-
-    private boolean containsRedirectPrefix(byte[] bytes) {
-        for (int start = 0, limit = bytes.length - scanWindow; start <= limit;) {
-            int end = start + scanWindow - 1;
-            int shift = pairShifts[pairKey(bytes[end - 1], bytes[end])];
-            if (shift != 0) {
-                start += shift;
-                continue;
-            }
-            for (byte[] prefix : quickScans) {
-                if (prefix.length > bytes.length - start) continue;
-                int i = 0;
-                while (i < prefix.length && bytes[start + i] == prefix[i]) i++;
-                if (i == prefix.length) return true;
-            }
-            start++;
-        }
-        return false;
+        return original != null && redirects.matches(original);
     }
 
     @Override
@@ -146,9 +112,7 @@ public class LwjglRedirectTransformer extends Remapper implements RfbClassTransf
         "me/eigenraven/lwjgl3ify/redirects/Pack200", "org/openjdk/nashorn/",
         "me/eigenraven/lwjgl3ify/redirects/InvalidActivityException", "jakarta/activation/", "fakereflect/Reflection",
         "jakarta/xml/ws/", };
-    final byte[][] quickScans;
-    private final int scanWindow;
-    private final int[] pairShifts = new int[1024];
+    private final ClassMarkers redirects = new ClassMarkers(fromPrefixes);
     final String[] excludedPackages;
 
     @Override
