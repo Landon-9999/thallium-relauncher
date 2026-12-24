@@ -27,6 +27,7 @@ final class WelcomeMessage {
         WelcomeMessage message = new WelcomeMessage();
         message.parse(source, SWT.NORMAL, null);
         StyledText view = new StyledText(parent, SWT.READ_ONLY | SWT.WRAP | SWT.MULTI | SWT.V_SCROLL);
+        view.setScrollbarsMode(SWT.NONE);
         view.setAlwaysShowScrollBars(false);
         view.setBackground(parent.getBackground());
         view.setFont(parent.getFont());

@@ -540,8 +540,16 @@ public final class SettingsDialogMain {
             message.setVisible(!text.isEmpty());
             ((GridData) message.getLayoutData()).exclude = text.isEmpty();
             org.eclipse.swt.graphics.Rectangle area = window.getMonitor().getClientArea();
-            int width = Math.min(480, area.width);
-            window.setSize(width, Math.min(window.computeSize(width, SWT.DEFAULT, true).y, area.height));
+            int maxWidth = area.width - window.computeTrim(0, 0, 0, 0).width;
+            int maxHeight = area.height * 9 / 10;
+            int margins = 2 * ((GridLayout) window.getLayout()).marginWidth;
+            int actionWidth = actions.computeSize(SWT.DEFAULT, SWT.DEFAULT).x + margins;
+            int width = Math.min(maxWidth, Math.max(480, actionWidth));
+            var size = window.computeSize(width, SWT.DEFAULT, true);
+            if (size.y > maxHeight && width < Math.min(720, maxWidth)) {
+                size = window.computeSize(Math.min(720, maxWidth), SWT.DEFAULT, true);
+            }
+            window.setSize(size.x, Math.min(size.y, maxHeight));
             window.layout(true, true);
         }
 
