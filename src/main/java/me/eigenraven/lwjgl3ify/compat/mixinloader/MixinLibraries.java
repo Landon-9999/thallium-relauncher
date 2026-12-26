@@ -12,6 +12,8 @@ import me.eigenraven.lwjgl3ify.relauncher.ContainedLibraries;
 
 public final class MixinLibraries {
 
+    private static final String MIXIN_BOOTSTRAP = "org/spongepowered/asm/launch/MixinBootstrap.class";
+
     private MixinLibraries() {}
 
     public static void install() {
@@ -22,24 +24,25 @@ public final class MixinLibraries {
                 "org.spongepowered.asm.util.", "org.objectweb.asm." }) {
                 Launch.classLoader.addClassLoaderExclusion(prefix);
             }
-            File mixinBooter = null;
-            File fermiumBooter = null;
+            URL mixinBooter = null;
+            URL fermiumBooter = null;
+            boolean fermiumProvidesEngine = false;
             for (File source : LoaderEnvironment.sources()) {
                 if (source.isDirectory()) continue;
                 try (ZipFile zip = new ZipFile(source)) {
-                    if (zip.getEntry("zone/rong/mixinbooter/MixinBooterPlugin.class") != null) mixinBooter = source;
-                    if (zip.getEntry(LoaderEnvironment.FERMIUM_REGISTRY_API) != null) fermiumBooter = source;
+                    if (zip.getEntry(LoaderEnvironment.MIXIN_BOOTER_PLUGIN) != null) {
+                        mixinBooter = source.toURI().toURL();
+                    } else if (zip.getEntry("fermiumbooter/FermiumBooter.class") != null) {
+                        fermiumBooter = source.toURI().toURL();
+                        fermiumProvidesEngine = zip.getEntry(MIXIN_BOOTSTRAP) != null;
+                    }
                 }
             }
-            // MixinBooter's engine implements its native extension APIs. Never shadow it with the fallback engine.
-            if (mixinBooter != null) add(
-                mixinBooter.toURI()
-                    .toURL());
-            if (fermiumBooter != null) add(
-                fermiumBooter.toURI()
-                    .toURL());
+            if (fermiumBooter != null && !fermiumProvidesEngine) add(fermiumBooter);
+            if (mixinBooter != null) add(mixinBooter);
+            if (fermiumProvidesEngine) add(fermiumBooter);
             if (RetroFuturaBootstrap.API.compatClassLoader()
-                .getResource("org/spongepowered/asm/mixin/Mixins.class") == null) addBundled("mixin");
+                .getResource(MIXIN_BOOTSTRAP) == null) addBundled("mixin");
             if (RetroFuturaBootstrap.API.compatClassLoader()
                 .getResource("com/llamalad7/mixinextras/MixinExtrasBootstrap.class") == null) addBundled("mixinextras");
         } catch (Exception e) {

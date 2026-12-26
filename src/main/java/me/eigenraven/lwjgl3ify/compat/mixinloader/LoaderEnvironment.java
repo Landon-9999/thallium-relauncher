@@ -11,7 +11,7 @@ import me.eigenraven.lwjgl3ify.Tags;
 
 public final class LoaderEnvironment {
 
-    static final String FERMIUM_REGISTRY_API = "fermiumbooter/FermiumRegistryAPI.class";
+    static final String MIXIN_BOOTER_PLUGIN = "zone/rong/mixinbooter/MixinBooterPlugin.class";
 
     private static Boolean mixinBooter;
     private static Boolean fermiumBooter;
@@ -20,12 +20,12 @@ public final class LoaderEnvironment {
     private LoaderEnvironment() {}
 
     public static boolean hasMixinBooter() {
-        if (mixinBooter == null) mixinBooter = hasPlugin("zone/rong/mixinbooter/MixinBooterPlugin.class");
+        if (mixinBooter == null) mixinBooter = hasPlugin(MIXIN_BOOTER_PLUGIN);
         return mixinBooter;
     }
 
     public static boolean hasFermiumBooter() {
-        if (fermiumBooter == null) fermiumBooter = hasPlugin(FERMIUM_REGISTRY_API);
+        if (fermiumBooter == null) fermiumBooter = hasPlugin("fermiumbooter/FermiumRegistryAPI.class");
         return fermiumBooter;
     }
 
