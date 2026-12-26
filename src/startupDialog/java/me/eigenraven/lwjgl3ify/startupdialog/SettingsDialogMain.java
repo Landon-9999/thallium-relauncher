@@ -427,9 +427,8 @@ public final class SettingsDialogMain {
             cancel.setBackground(new org.eclipse.swt.graphics.Color(192, 38, 45));
             cancel.setForeground(display.getSystemColor(SWT.COLOR_WHITE));
             ConsoleIcons.CANCEL.applyTo(cancel);
-            run = button(actions, "runGame", () -> request("run"));
+            run = launchButton(actions, "runGame", () -> request("run"));
             shell.setDefaultButton(run);
-            ConsoleIcons.PLAY.applyTo(run);
             GridData runData = new GridData(SWT.RIGHT, SWT.CENTER, false, false);
             runData.widthHint = Math.max(96, run.computeSize(SWT.DEFAULT, SWT.DEFAULT).x);
             run.setLayoutData(runData);
@@ -506,9 +505,9 @@ public final class SettingsDialogMain {
             window = new Shell(display, SWT.DIALOG_TRIM);
             window.setText(label("welcomeTitle"));
             window.setLayout(layout(1, 20));
-            textLabel(window, "relauncherIntro", 1);
             String description = values.getProperty("welcomeMessage", "");
-            if (!description.isBlank()) WelcomeMessage.show(window, description);
+            if (description.isBlank()) textLabel(window, "relauncherIntro", 1);
+            else WelcomeMessage.show(window, description);
             textLabel(window, "closeCancelsLaunch", 1);
             message = textLabel(window, "", 1);
             actions = new Composite(window, SWT.NONE);
@@ -520,10 +519,9 @@ public final class SettingsDialogMain {
                 window.dispose();
             });
             settings.setLayoutData(new GridData(skipWelcomeAfterFirstSuccessfulLaunch ? SWT.LEFT : SWT.RIGHT, SWT.CENTER, true, false));
-            primary = skipWelcomeAfterFirstSuccessfulLaunch ? button(actions, "welcomeLaunch", () -> send("launchSaved")) : settings;
+            primary = skipWelcomeAfterFirstSuccessfulLaunch ? launchButton(actions, "welcomeLaunch", () -> send("launchSaved")) : settings;
             window.setDefaultButton(primary);
             ConsoleIcons.SETTINGS.applyTo(settings);
-            if (skipWelcomeAfterFirstSuccessfulLaunch) ConsoleIcons.PLAY.applyTo(primary);
             setStatus(values.getProperty("launchError", ""), false);
         }
 
@@ -1342,6 +1340,14 @@ public final class SettingsDialogMain {
         MenuItem item = new MenuItem(parent, SWT.PUSH);
         item.setText(text);
         item.addListener(SWT.Selection, event -> action.run());
+    }
+
+    private Button launchButton(Composite parent, String key, Runnable action) {
+        Button launch = button(parent, key, action);
+        launch.setBackground(new org.eclipse.swt.graphics.Color(37, 99, 235));
+        launch.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_WHITE));
+        ConsoleIcons.PLAY.applyTo(launch);
+        return launch;
     }
 
     private Button button(Composite parent, String key, Runnable action) {
