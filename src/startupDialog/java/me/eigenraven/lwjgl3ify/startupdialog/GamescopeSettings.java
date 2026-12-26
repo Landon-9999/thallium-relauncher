@@ -22,12 +22,13 @@ public final class GamescopeSettings {
 
     private static final String OPTIONS = """
         [Display and scaling]
+        --nested-unfocused-refresh|Background FPS||Game refresh rate when the Gamescope window loses focus. Requires the SDL backend. This is not a hard FPS cap.
+        --backend|Rendering backend|auto,drm,sdl,openvr,headless,wayland|Select sdl for Background FPS. DRM is for standalone display sessions; OpenVR uses SteamVR.
         --output-width|Output width||Output width in pixels.
         --output-height|Output height||Output height in pixels.
         --nested-width|Game width||Game resolution width in pixels.
         --nested-height|Game height||Game resolution height in pixels.
         --nested-refresh|Game refresh rate||Frames per second.
-        --nested-unfocused-refresh|Unfocused refresh rate||Frames per second while unfocused.
         --framerate-limit|Framerate limit||Divides the refresh rate, rounding down to a supported divisor. 0 disables it.
         --max-scale|Maximum scale||Maximum scale factor.
         --scaler|Scaler|auto,integer,fit,fill,stretch|Scaling mode.
@@ -38,7 +39,6 @@ public final class GamescopeSettings {
         --force-windows-fullscreen|Force game fullscreen|flag|Force game windows to fill the nested display.
         --display-index|Display index||Select a display in nested mode.
         --adaptive-sync|Adaptive sync|flag|Enable variable refresh rate if available.
-        --backend|Rendering backend|auto,drm,sdl,openvr,headless,wayland|DRM is for standalone display sessions; OpenVR uses SteamVR.
         --expose-wayland|Expose Wayland|flag|Allow native Wayland clients using xdg-shell.
         [Input and cursor]
         --grab|Grab keyboard|flag|Grab keyboard input.
@@ -132,7 +132,8 @@ public final class GamescopeSettings {
         enabled.setSelection(Boolean.parseBoolean(values.getProperty("useGamescope", "false")));
         Label explanation = new Label(content, SWT.WRAP);
         explanation.setText("Requires gamescope installed in PATH. Only the game runs inside gamescope.\n"
-            + "Blank fields and unchecked options leave gamescope defaults unchanged. Some options require a newer version or a particular backend.");
+            + "Blank fields and unchecked options leave gamescope defaults unchanged.\n"
+            + "Background FPS requires the sdl rendering backend. It sets the unfocused refresh rate, not a hard FPS cap.");
         explanation.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
         Button help = new Button(content, SWT.PUSH);
         help.setText("Show installed gamescope --help");
@@ -212,6 +213,7 @@ public final class GamescopeSettings {
             int equals = argument.indexOf('=');
             String key = equals < 0 ? argument : argument.substring(0, equals);
             if (key.equals("--fsr-sharpness")) key = "--sharpness";
+            if (key.equals("-o")) key = "--nested-unfocused-refresh";
             Control control = fields.get(key);
             if (control == null || assigned.contains(key) || control instanceof Button && equals >= 0) {
                 extra.add(argument);

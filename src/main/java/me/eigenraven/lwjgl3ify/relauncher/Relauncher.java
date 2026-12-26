@@ -250,6 +250,7 @@ public class Relauncher {
         if (!LaunchHistory.hasReachedMenu(RelauncherConfig.gameDirectory())) {
             cmd.add("-D" + LaunchHistory.TRACK_FIRST_MENU + "=true");
         }
+        cmd.add("-Dthallium.gamescope=" + !gamescope.isEmpty());
         if (!gamescope.isEmpty()) {
             String hostWayland = System.getenv("WAYLAND_DISPLAY");
             String hostX11 = System.getenv("DISPLAY");
