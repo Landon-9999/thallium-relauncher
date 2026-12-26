@@ -29,8 +29,8 @@ tasks.named('compileStartupDialogJava', JavaCompile) {
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/Gamescope.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/Wiki.java'
     source 'src/main/java/me/eigenraven/lwjgl3ify/relauncher/DownloadTask.java'
-    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(21) }
-    options.release = 21
+    javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
+    options.release = 25
     options.compilerArgs = ['-proc:none']
 }
 def helper = tasks.register('startupDialogJar', Jar) {

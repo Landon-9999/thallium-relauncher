@@ -3,7 +3,7 @@
 	"modList": [{
 		"modid": "${modid}",
 		"name": "Thallium Relauncher",
-		"description": "Runs Minecraft 1.12.2 Forge with LWJGL 3 and Java 21+.",
+		"description": "Runs Minecraft 1.12.2 Forge with LWJGL 3 and Java 25+.",
 		"version": "${version}",
 		"mcversion": "${mcversion}",
 		"url": "https://codeberg.org/landon9999/thallium-relauncher",

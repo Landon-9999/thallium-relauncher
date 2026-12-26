@@ -289,7 +289,7 @@ public class RelauncherUserInterface {
         if (JavaRequiredDialog.selectInstallation(installs, selected)) return true;
         if (GraphicsEnvironment.isHeadless()) {
             Relauncher.logger.error(
-                "Java 21 or newer is required. Install Amazon Corretto 25 and configure its Java executable.");
+                "Java 25 or newer is required. Install Amazon Corretto 25 and configure its Java executable.");
             return false;
         }
         AtomicBoolean found = new AtomicBoolean(false);

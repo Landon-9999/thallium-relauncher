@@ -17,7 +17,6 @@ import com.modrinth.minotaur.dependencies.ModDependency
 import com.modrinth.minotaur.dependencies.VersionDependency
 import de.undercouch.gradle.tasks.download.DownloadExtension
 import org.apache.commons.io.FileUtils
-import org.gradle.api.internal.artifacts.configurations.DefaultUnlockedConfiguration
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.gradle.internal.logging.text.StyledTextOutputFactory
@@ -72,7 +71,7 @@ propertyDefaultIfUnset("autoUpdateBuildScript", false)
 propertyDefaultIfUnset("modArchivesBaseName", project.modId)
 propertyDefaultIfUnsetWithEnvVar("developmentEnvironmentUserName", "Developer", "DEV_USERNAME")
 propertyDefaultIfUnset("additionalJavaArguments", "")
-propertyDefaultIfUnset("enableJava17RunTasks", false)
+propertyDefaultIfUnset("enableJava25RunTasks", false)
 propertyDefaultIfUnset("generateGradleTokenClass", "")
 propertyDefaultIfUnset("gradleTokenModId", "")
 propertyDefaultIfUnset("gradleTokenModName", "")
@@ -391,7 +390,7 @@ minecraft {
         extraRunJvmArguments.addAll(additionalJavaArguments.split(';'))
     }
 
-    if (enableJava17RunTasks.toBoolean()) {
+    if (enableJava25RunTasks.toBoolean()) {
         lwjgl3Version = "3.4.3"
     }
 }
@@ -809,7 +808,7 @@ if (usesShadowedDependencies.toBoolean()) {
     }
     for (runTask in ['runClient', 'runServer']) {
         tasks.named(runTask).configure {
-            dependsOn('shadowJar')
+            classpath = (classpath - files(tasks.named('jar'))) + files(tasks.named('shadowJar'))
         }
     }
 }
@@ -834,57 +833,14 @@ def getManifestAttributes() {
 
 
 // LWJGL3ify setup
-if (enableJava17RunTasks.toBoolean()) {
+if (enableJava25RunTasks.toBoolean()) {
 
     apply plugin: 'de.undercouch.download'
 
-    ext.java17Toolchain = (JavaToolchainSpec spec) -> {
-        spec.languageVersion.set(JavaLanguageVersion.of(17))
+    ext.java25Toolchain = (JavaToolchainSpec spec) -> {
+        spec.languageVersion.set(JavaLanguageVersion.of(25))
         spec.vendor.set(JvmVendorSpec.matching("jetbrains"))
     }
-    ext.java21Toolchain = (JavaToolchainSpec spec) -> {
-        spec.languageVersion.set(JavaLanguageVersion.of(21))
-        spec.vendor.set(JvmVendorSpec.matching("jetbrains"))
-    }
-
-    ext.java17DependenciesCfg = (DefaultUnlockedConfiguration) configurations.create("java17Dependencies") {
-        extendsFrom(configurations.getByName("runtimeClasspath")) // Ensure consistent transitive dependency resolution
-        canBeConsumed = false
-    }
-    ext.java17PatchDependenciesCfg = (DefaultUnlockedConfiguration) configurations.create("java17PatchDependencies") {
-        canBeConsumed = false
-    }
-
-    dependencies {
-        if (modId != 'thalliumrelauncher') {
-            java17Dependencies("io.github.twilightflower:lwjgl3ify:1.0.1")
-            java17PatchDependencies("io.github.twilightflower:lwjgl3ify:1.0.1:forgePatches") {
-                transitive = false
-            }
-        }
-    }
-
-    ext.java17JvmArgs = [
-        "-Dfile.encoding=UTF-8",
-        "-Djava.system.class.loader=com.gtnewhorizons.retrofuturabootstrap.RfbSystemClassLoader",
-        "-Djava.security.manager=allow",
-        "--add-opens", "java.base/jdk.internal.loader=ALL-UNNAMED",
-        "--add-opens", "java.base/java.net=ALL-UNNAMED",
-        "--add-opens", "java.base/java.nio=ALL-UNNAMED",
-        "--add-opens", "java.base/java.io=ALL-UNNAMED",
-        "--add-opens", "java.base/java.lang=ALL-UNNAMED",
-        "--add-opens", "java.base/java.lang.reflect=ALL-UNNAMED",
-        "--add-opens", "java.base/java.text=ALL-UNNAMED",
-        "--add-opens", "java.base/java.util=ALL-UNNAMED",
-        "--add-opens", "java.base/jdk.internal.reflect=ALL-UNNAMED",
-        "--add-opens", "java.base/sun.nio.ch=ALL-UNNAMED",
-        "--add-opens", "jdk.naming.dns/com.sun.jndi.dns=ALL-UNNAMED,java.naming",
-        "--add-opens", "java.desktop/sun.awt=ALL-UNNAMED",
-        "--add-opens", "java.desktop/sun.awt.image=ALL-UNNAMED",
-        "--add-opens", "java.desktop/com.sun.imageio.plugins.png=ALL-UNNAMED",
-        "--add-opens", "jdk.dynalink/jdk.dynalink.beans=ALL-UNNAMED",
-        "--add-opens", "java.sql.rowset/javax.sql.rowset.serial=ALL-UNNAMED"
-    ]
 
     ext.hotswapJvmArgs = [
         // DCEVM advanced hot reload
@@ -892,44 +848,22 @@ if (enableJava17RunTasks.toBoolean()) {
         "-XX:HotswapAgent=fatjar"
     ]
 
-    ext.setupHotswapAgent17 = tasks.register("setupHotswapAgent17", SetupHotswapAgentTask, t -> {
-        t.setTargetForToolchain(java17Toolchain)
+    ext.setupHotswapAgent25 = tasks.register("setupHotswapAgent25", SetupHotswapAgentTask, t -> {
+        t.setTargetForToolchain(java25Toolchain)
     })
 
-    ext.setupHotswapAgent21 = tasks.register("setupHotswapAgent21", SetupHotswapAgentTask, t -> {
-        t.setTargetForToolchain(java21Toolchain)
-    })
-
-    def runClient17Task = tasks.register("runClient17", RunHotswappableMinecraftTask, Distribution.CLIENT, "runClient")
-    runClient17Task.configure {
-        dependsOn(setupHotswapAgent17)
-        dependsOn(shadowJar)
+    def runClient25Task = tasks.register("runClient25", RunHotswappableMinecraftTask, Distribution.CLIENT, "runClient")
+    runClient25Task.configure {
+        dependsOn(setupHotswapAgent25)
         setup(project)
-        javaLauncher = project.javaToolchains.launcherFor(project.java17Toolchain)
+        javaLauncher = project.javaToolchains.launcherFor(project.java25Toolchain)
     }
 
-    def runServer17Task = tasks.register("runServer17", RunHotswappableMinecraftTask, Distribution.DEDICATED_SERVER, "runServer")
-    runServer17Task.configure {
-        dependsOn(setupHotswapAgent17)
-        dependsOn(shadowJar)
+    def runServer25Task = tasks.register("runServer25", RunHotswappableMinecraftTask, Distribution.DEDICATED_SERVER, "runServer")
+    runServer25Task.configure {
+        dependsOn(setupHotswapAgent25)
         setup(project)
-        javaLauncher = project.javaToolchains.launcherFor(project.java17Toolchain)
-    }
-
-    def runClient21Task = tasks.register("runClient21", RunHotswappableMinecraftTask, Distribution.CLIENT, "runClient")
-    runClient21Task.configure {
-        dependsOn(setupHotswapAgent21)
-        dependsOn(shadowJar)
-        setup(project)
-        javaLauncher = project.javaToolchains.launcherFor(project.java21Toolchain)
-    }
-
-    def runServer21Task = tasks.register("runServer21", RunHotswappableMinecraftTask, Distribution.DEDICATED_SERVER, "runServer")
-    runServer21Task.configure {
-        dependsOn(setupHotswapAgent21)
-        dependsOn(shadowJar)
-        setup(project)
-        javaLauncher = project.javaToolchains.launcherFor(project.java21Toolchain)
+        javaLauncher = project.javaToolchains.launcherFor(project.java25Toolchain)
     }
 }
 
@@ -967,25 +901,19 @@ abstract class RunHotswappableMinecraftTask extends RunMinecraftTask {
         final MCPTasks mcpTasks = project.getExtensions().getByType(MCPTasks.class)
         final MinecraftTasks mcTasks = project.getExtensions().getByType(MinecraftTasks.class)
 
-        this.getExtraJvmArgs().addAll((List<String>) project.property("java17JvmArgs"))
+        final RunMinecraftTask base = project.tasks.named(superTask, RunMinecraftTask).get()
+        this.getExtraJvmArgs().addAll(base.getExtraJvmArgs())
         if (getEnableHotswap()) {
             this.getExtraJvmArgs().addAll((List<String>) project.property("hotswapJvmArgs"))
         }
 
-        this.classpath(project.property("java17PatchDependenciesCfg"))
-        this.classpath(mcpTasks.getTaskPackageMcLauncher())
-        this.classpath(mcpTasks.getTaskPackagePatchedMc())
-        this.classpath(mcpTasks.getPatchedConfiguration())
-        this.classpath(project.getTasks().named("jar"))
-        this.classpath(project.property("java17DependenciesCfg"))
-
         super.setup(project)
+        setClasspath(base.getClasspath())
 
         dependsOn(
             mcpTasks.getLauncherSources().getClassesTaskName(),
             mcTasks.getTaskDownloadVanillaAssets(),
-            mcpTasks.getTaskPackagePatchedMc(),
-            "jar"
+            mcpTasks.getTaskPackagePatchedMc()
         )
 
         getMainClass().set((side == Distribution.CLIENT) ? "GradleStart" : "GradleStartServer")
@@ -1073,23 +1001,17 @@ idea {
                 '2. Run Client'(Gradle) {
                     taskNames = ['runClient']
                 }
-                if (enableJava17RunTasks.toBoolean()) {
-                    '2a. Run Client (Java 17)'(Gradle) {
-                        taskNames = ['runClient17']
-                    }
-                    '2b. Run Client (Java 21)'(Gradle) {
-                        taskNames = ['runClient21']
+                if (enableJava25RunTasks.toBoolean()) {
+                    '2a. Run Client (Java 25)'(Gradle) {
+                        taskNames = ['runClient25']
                     }
                 }
                 '3. Run Server'(Gradle) {
                     taskNames = ['runServer']
                 }
-                if (enableJava17RunTasks.toBoolean()) {
-                    '3a. Run Server (Java 17)'(Gradle) {
-                        taskNames = ['runServer17']
-                    }
-                    '3b. Run Server (Java 21)'(Gradle) {
-                        taskNames = ['runServer21']
+                if (enableJava25RunTasks.toBoolean()) {
+                    '3a. Run Server (Java 25)'(Gradle) {
+                        taskNames = ['runServer25']
                     }
                 }
                 '4. Run Obfuscated Client'(Gradle) {

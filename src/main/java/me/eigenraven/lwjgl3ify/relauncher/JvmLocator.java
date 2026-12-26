@@ -34,7 +34,6 @@ import org.apache.commons.lang3.SystemUtils;
  */
 public final class JvmLocator {
 
-    private static final int MIN_JAVA_MAJOR = 21;
     private static final Map<String, Integer> JAVA_VERSIONS = new java.util.concurrent.ConcurrentHashMap<>();
     private static final java.util.Set<String> SUPPORTED_FLAGS = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
@@ -98,8 +97,8 @@ public final class JvmLocator {
         final Map<Path, Integer> ranks = new HashMap<>();
         for (Path path : canonical) {
             int major = javaMajor(path.toString());
-            if (major < MIN_JAVA_MAJOR) continue;
-            ranks.put(path, recommendationRank(major));
+            if (major < JvmFlags.MIN_JAVA_MAJOR) continue;
+            ranks.put(path, major == JvmFlags.MIN_JAVA_MAJOR ? 0 : 1);
             out.add(path);
         }
         out.sort(Comparator.<Path>comparingInt(ranks::get).thenComparing(Path::toString));
@@ -120,15 +119,9 @@ public final class JvmLocator {
         return path.toRealPath();
     }
 
-    private static int recommendationRank(int major) {
-        if (major == 25) return 0;
-        if (major == 21) return 1;
-        return 2;
-    }
-
     public static void checkJvmFlags(String executable, List<String> flags) {
         if (executable == null || executable.isEmpty()) {
-            throw new IllegalArgumentException("Select a working Java 21 or newer installation.");
+            throw new IllegalArgumentException("Select a working Java 25 or newer installation.");
         }
         try {
             Path path = resolveExecutable(Paths.get(executable));
@@ -157,13 +150,13 @@ public final class JvmLocator {
                     .close();
             }
             throw new IllegalArgumentException(
-                "This Java installation does not support the selected managed JVM flags. Choose Corretto 21 or 25, or adjust your JVM options.");
+                "This Java installation does not support the selected managed JVM flags. Choose Corretto 25 or adjust your JVM options.");
         } catch (InterruptedException failure) {
             Thread.currentThread()
                 .interrupt();
             throw new IllegalArgumentException("Java detection was interrupted.", failure);
         } catch (IOException | InvalidPathException failure) {
-            throw new IllegalArgumentException("Select a working Java 21 or newer installation.", failure);
+            throw new IllegalArgumentException("Select a working Java 25 or newer installation.", failure);
         }
     }
 
@@ -423,7 +416,7 @@ public final class JvmLocator {
     }
 
     static boolean isSupportedJavaExecutable(String candidate) {
-        return javaMajor(candidate) >= MIN_JAVA_MAJOR;
+        return javaMajor(candidate) >= JvmFlags.MIN_JAVA_MAJOR;
     }
 
     private static String executableKey(Path path) throws IOException {

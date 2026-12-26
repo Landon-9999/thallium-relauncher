@@ -176,7 +176,7 @@ public final class SettingsDialogMain {
                 if (path != null) selectJava(path);
             });
             new MenuItem(javaMenu, SWT.SEPARATOR);
-            for (int version : new int[] { 21, 25, 27 }) {
+            for (int version : new int[] { 25, 27 }) {
                 menuItem(javaMenu, String.format(label("installCorretto"), version), () -> downloadJava(version));
             }
             new MenuItem(javaMenu, SWT.SEPARATOR);
@@ -312,7 +312,7 @@ public final class SettingsDialogMain {
             maximum.setToolTipText(maximumTip);
             updateSystemMemory();
             gc = new Combo(heapControls, SWT.READ_ONLY);
-            gc.setItems("G1GC", "ZGC", "Shenandoah", "GenerationalZGC", "GenerationalShenandoah", "Custom");
+            gc.setItems("G1GC", "ZGC", "Shenandoah", "GenerationalShenandoah", "Custom");
             gc.select(Math.max(0, gc.indexOf(values.getProperty("garbageCollector", "G1GC"))));
             gc.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false));
             gc.setToolTipText(label("collectorTip"));
@@ -1120,7 +1120,7 @@ public final class SettingsDialogMain {
             String path = source.getProperty("java." + i);
             if (path == null) throw new IllegalArgumentException("Missing Java executable in refresh response.");
             paths.add(path);
-            versions.put(path, Integer.parseInt(source.getProperty("java.major." + i, "21")));
+            versions.put(path, Integer.parseInt(source.getProperty("java.major." + i)));
             labels.add(source.getProperty("java.label." + i, "Java installation " + (i + 1)));
         }
         String selected = source.getProperty("java.selected", "");
@@ -1245,7 +1245,7 @@ public final class SettingsDialogMain {
     }
 
     private JvmFlags.EffectiveArguments effectiveArguments() {
-        int major = javaVersions.getOrDefault(selectedJavaPath(), 21);
+        int major = javaVersions.getOrDefault(selectedJavaPath(), 0);
         return JvmFlags.resolve(
             major,
             minimum.getSelection(),
@@ -1324,7 +1324,7 @@ public final class SettingsDialogMain {
     private String label(String key) {
         return values.getProperty("label." + key, switch (key) {
             case "welcomeTitle" -> "Thallium Relauncher";
-            case "relauncherIntro" -> "Thallium Relauncher is installed in this modpack. It relaunches the game with Java 21 or newer and LWJGL 3.";
+            case "relauncherIntro" -> "Thallium Relauncher is installed in this modpack. It relaunches the game with Java 25 or newer and LWJGL 3.";
             case "welcomeContinue" -> "Continue to Settings";
             case "closeCancelsLaunch" -> "Closing this window cancels the launch.";
             case "welcomeSettings" -> "Settings";

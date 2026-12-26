@@ -344,12 +344,9 @@ runComparisonTool.configure {
     args(allArgs)
 }
 
-def veryNewJavaToolchainSpec = {
-    it.vendor = JvmVendorSpec.AZUL
-    it.languageVersion = JavaLanguageVersion.of(24)
+def newJavaLauncher = javaToolchains.launcherFor {
+    languageVersion = JavaLanguageVersion.of(25)
 }
-
-def newJavaLauncher = javaToolchains.launcherFor(veryNewJavaToolchainSpec)
 
 for (jarTask in ["jar", "shadowJar", "forgePatchesJar"]) {
     tasks.named(jarTask, Jar).configure {
@@ -422,12 +419,6 @@ tasks.runObfClient {
 tasks.runObfServer {
     tweakClasses.set([])
 }
-
-// Regular runClient/runServer tasks run in Java 17 in this project.
-//tasks.runClient17 { enabled = false }
-//tasks.runClient21 { enabled = false }
-//tasks.runServer17 { enabled = false }
-//tasks.runServer21 { enabled = false }
 
 tasks.jar {
     archiveBaseName.set('!lwjgl3ify')

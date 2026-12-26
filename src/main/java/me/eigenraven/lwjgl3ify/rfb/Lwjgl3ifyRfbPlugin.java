@@ -15,6 +15,7 @@ import com.gtnewhorizons.retrofuturabootstrap.api.RfbClassTransformer;
 import com.gtnewhorizons.retrofuturabootstrap.api.RfbPlugin;
 
 import me.eigenraven.lwjgl3ify.Tags;
+import me.eigenraven.lwjgl3ify.relauncher.JvmFlags;
 import me.eigenraven.lwjgl3ify.rfb.entry.ServerMain;
 import me.eigenraven.lwjgl3ify.rfb.transformers.*;
 import me.eigenraven.lwjgl3ify.rfb.transformers.mod.*;
@@ -23,6 +24,7 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
 
     @Override
     public void onConstruction(@NotNull PluginContext ctx) {
+        verifyJavaVersion();
         java.io.File gameDirectory = RetroFuturaBootstrap.API.gameDirectory()
             .toFile();
         boolean server = ServerMain.isServerLaunch((java.util.List<?>) Launch.blackboard.get("TweakClasses"));
@@ -46,7 +48,6 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
         } catch (Throwable e) {
             throw Throwables.propagate(e);
         }
-        verifyJavaVersion();
         java.util.Set<String> warnings = ModCompatibilityWarnings.collect(gameDirectory, Launch.classLoader.getURLs());
         if (!warnings.isEmpty()) {
             String message = "Mod compatibility warnings:\n - " + String.join("\n - ", warnings);
@@ -110,8 +111,8 @@ public class Lwjgl3ifyRfbPlugin implements RfbPlugin {
     private void verifyJavaVersion() {
         if (!Boolean.getBoolean("lwjgl3ify.skipjavacheck")) {
             final String specVer = System.getProperty("java.specification.version");
-            if (Integer.parseInt(specVer) < 21)
-                throw new IllegalStateException("Thallium Relauncher requires Java 21 or newer; found " + specVer);
+            if (Integer.parseInt(specVer) < JvmFlags.MIN_JAVA_MAJOR)
+                throw new IllegalStateException("Thallium Relauncher requires Java 25 or newer; found " + specVer);
         }
     }
 }

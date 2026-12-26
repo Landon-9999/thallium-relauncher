@@ -109,7 +109,7 @@ public final class SwtSettingsBridge {
                             } else if ("run".equals(action) || "save".equals(action)) {
                                 if (updated.javaInstallation < 0
                                     || !JvmLocator.isSupportedInstallation(values.getProperty("java.selected")))
-                                    throw new IllegalArgumentException("Select a working Java 21 or newer executable.");
+                                    throw new IllegalArgumentException(translations.getString("javaSetupInvalid"));
                                 if ("run".equals(action) && needsConfirmation(updated, values, response)) {
                                     write(directory.resolve("response"), response);
                                     continue;

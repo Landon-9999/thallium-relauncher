@@ -30,18 +30,11 @@ public class RelauncherConfig {
 
     public enum GCOption {
 
-        G1GC(new String[] { "-XX:+UseG1GC" }),
-        ZGC(new String[] { "-XX:+UseZGC" }),
-        Shenandoah(new String[] { "-XX:+UseShenandoahGC" }),
-        GenerationalShenandoah(new String[] { "-XX:+UseShenandoahGC", "-XX:ShenandoahGCMode=generational" }),
-        GenerationalZGC(new String[] { "-XX:+UseZGC", "-XX:+ZGenerational" }),
-        Custom(new String[] {});
-
-        public final String[] FLAGS;
-
-        GCOption(String[] flags) {
-            FLAGS = flags;
-        }
+        G1GC,
+        ZGC,
+        Shenandoah,
+        GenerationalShenandoah,
+        Custom
     }
 
     public static class ConfigObject {
@@ -234,6 +227,9 @@ public class RelauncherConfig {
     }
 
     public static void migrate(JsonObject stored, ConfigObject loaded) {
+        if (hasValue(stored, "garbageCollector") && "GenerationalZGC".equals(stored.get("garbageCollector").getAsString())) {
+            loaded.garbageCollector = GCOption.ZGC;
+        }
         if (!hasValue(stored, "useRecommendedJvmFlags") && (hasValue(stored, "minMemoryMB")
             || hasValue(stored, "maxMemoryMB") || hasValue(stored, "garbageCollector")
             || hasValue(stored, "customOptions"))) {

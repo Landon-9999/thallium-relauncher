@@ -12,6 +12,7 @@ import java.util.regex.Pattern;
 
 public final class JvmFlags {
 
+    public static final int MIN_JAVA_MAJOR = 25;
     public static final long MIB = 1024L * 1024;
     static final long GIB = 1024L * MIB;
     static final long PRETOUCH_HEAP_LIMIT = 10 * GIB;
@@ -22,7 +23,6 @@ public final class JvmFlags {
                 "MaxGCPauseMillis",
                 "UseStringDeduplication",
                 "ShenandoahGCMode",
-                "ZGenerational",
                 "UseCompactObjectHeaders",
                 "AlwaysPreTouch",
                 "PerfDisableSharedMem",
@@ -57,18 +57,12 @@ public final class JvmFlags {
         }
 
         public boolean highHeapWarning() {
-            return maximumMiB() > 8192 && !collector.equals("ZGC") && !collector.equals("GenerationalZGC")
+            return maximumMiB() > 8192 && !collector.equals("ZGC")
                 && !collector.equals("Shenandoah") && !collector.equals("GenerationalShenandoah");
         }
     }
 
-    public static String recommendedCollector(int major, long maximumBytes) {
-        if (major < 21) throw new IllegalArgumentException("Select a working Java 21 or newer installation.");
-        if (major >= 25) return maximumBytes < 6 * GIB ? "G1GC" : "GenerationalShenandoah";
-        return maximumBytes <= 8 * GIB ? "G1GC" : "GenerationalZGC";
-    }
-
-    public static List<String> collectorArguments(String collector, int major) {
+    private static List<String> collectorArguments(String collector) {
         switch (collector) {
             case "G1GC":
                 return new ArrayList<>(Arrays.asList("-XX:+UseG1GC"));
@@ -76,13 +70,7 @@ public final class JvmFlags {
                 return new ArrayList<>(Arrays.asList("-XX:+UseZGC"));
             case "Shenandoah":
                 return new ArrayList<>(Arrays.asList("-XX:+UseShenandoahGC"));
-            case "GenerationalZGC":
-                if (major < 21) throw new IllegalArgumentException("Generational ZGC requires Java 21+.");
-                return new ArrayList<>(
-                    major < 23 ? Arrays.asList("-XX:+UseZGC", "-XX:+ZGenerational") : Arrays.asList("-XX:+UseZGC"));
             case "GenerationalShenandoah":
-                if (major < 25) throw new IllegalArgumentException(
-                    "Generational Shenandoah requires Java 25+ with Shenandoah support.");
                 return new ArrayList<>(Arrays.asList("-XX:+UseShenandoahGC", "-XX:ShenandoahGCMode=generational"));
             case "Custom":
                 return new ArrayList<>();
@@ -91,31 +79,30 @@ public final class JvmFlags {
         }
     }
 
-    public static List<String> recommendedArguments(int major, long maximumBytes) {
-        String collector = recommendedCollector(major, maximumBytes);
-        List<String> flags = collectorArguments(collector, major);
+    private static List<String> recommendedArguments(long maximumBytes) {
+        String collector = maximumBytes < 6 * GIB ? "G1GC" : "GenerationalShenandoah";
+        List<String> flags = collectorArguments(collector);
         if (collector.equals("G1GC")) {
             flags.add("-XX:MaxGCPauseMillis=50");
             flags.add("-XX:+UseStringDeduplication");
         }
         if (maximumBytes <= PRETOUCH_HEAP_LIMIT) flags.add("-XX:+AlwaysPreTouch");
         flags.add("-XX:+PerfDisableSharedMem");
-        if (major >= 25) flags.add("-XX:+UseCompactObjectHeaders");
+        flags.add("-XX:+UseCompactObjectHeaders");
         return flags;
     }
 
     public static EffectiveArguments resolve(int major, int minimumMiB, int maximumMiB, String manualCollector,
         boolean recommended, boolean deduplicate, boolean recordJfr, String[] custom,
         List<String> additionalArguments) {
+        if (major < MIN_JAVA_MAJOR) throw new IllegalArgumentException("Select a working Java 25 or newer installation.");
         if (minimumMiB < 1 || maximumMiB < 1) {
             throw new IllegalArgumentException("Starting and maximum memory must both be positive.");
         }
-        long configuredMaximum = Math.multiplyExact((long) maximumMiB, MIB);
         List<String> defaults = new ArrayList<>();
         defaults.add("-Xms" + (recommended ? maximumMiB : minimumMiB) + "M");
         defaults.add("-Xmx" + maximumMiB + "M");
-        defaults.addAll(
-            recommended ? recommendedArguments(major, configuredMaximum) : collectorArguments(manualCollector, major));
+        defaults.addAll(recommended ? recommendedArguments(maximumMiB * MIB) : collectorArguments(manualCollector));
         if (recordJfr) {
             defaults.add(
                 "-XX:StartFlightRecording=name=launch,settings=profile,filename=launch.jfr,dumponexit=true,maxsize=256M");
@@ -132,7 +119,7 @@ public final class JvmFlags {
             throw new IllegalArgumentException(
                 "Starting memory must not exceed maximum memory after custom options are applied.");
         }
-        return new EffectiveArguments(merged, initial, maximum, collectorName(merged, major));
+        return new EffectiveArguments(merged, initial, maximum, collectorName(merged));
     }
 
     public static long maximumBytes(int maximumMiB, String[] custom) {
@@ -225,12 +212,11 @@ public final class JvmFlags {
         return i;
     }
 
-    public static String collectorName(List<String> flags, int major) {
+    private static String collectorName(List<String> flags) {
         if (flags.contains("-XX:+UseG1GC")) return "G1GC";
         if (flags.contains("-XX:+UseShenandoahGC"))
             return flags.contains("-XX:ShenandoahGCMode=generational") ? "GenerationalShenandoah" : "Shenandoah";
-        if (flags.contains("-XX:+UseZGC"))
-            return major >= 23 || flags.contains("-XX:+ZGenerational") ? "GenerationalZGC" : "ZGC";
+        if (flags.contains("-XX:+UseZGC")) return "ZGC";
         return "Custom";
     }
 
@@ -254,8 +240,7 @@ public final class JvmFlags {
         if (selectedCollector != null && !flags.contains(selectedCollector)) {
             flags.removeIf(
                 flag -> isCollector(flag) || "MaxGCPauseMillis".equals(key(flag))
-                    || "ShenandoahGCMode".equals(key(flag))
-                    || "ZGenerational".equals(key(flag)));
+                    || "ShenandoahGCMode".equals(key(flag)));
             if (selectedCollector.equals("-XX:+UseZGC"))
                 flags.removeIf(flag -> "UseCompactObjectHeaders".equals(key(flag)));
         }

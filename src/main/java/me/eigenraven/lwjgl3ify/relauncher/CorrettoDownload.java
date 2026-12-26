@@ -44,8 +44,7 @@ public final class CorrettoDownload {
     }
 
     static CorrettoDownload forPlatform(int version, String osName, String architecture) {
-        if (version != 21 && version != 25 && version != 27)
-            throw new IllegalArgumentException("Choose Corretto 21, 25, or 27.");
+        if (version != 25 && version != 27) throw new IllegalArgumentException("Choose Corretto 25 or 27.");
         String arch = architecture.toLowerCase(Locale.ROOT);
         if (arch.equals("amd64") || arch.equals("x86_64")) arch = "x64";
         else if (arch.equals("arm64")) arch = "aarch64";

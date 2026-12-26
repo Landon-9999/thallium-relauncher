@@ -190,7 +190,7 @@ public class Relauncher {
             javaPath = javas[javaIdx];
         }
         if (!JvmLocator.isSupportedJavaExecutable(javaPath)) {
-            throw new IOException("Selected Java executable is missing or is older than Java 21: " + javaPath);
+            throw new IOException("Selected Java executable is missing or is older than Java 25: " + javaPath);
         }
 
         if (useLoadingPopup(RelauncherConfig.config)) {
