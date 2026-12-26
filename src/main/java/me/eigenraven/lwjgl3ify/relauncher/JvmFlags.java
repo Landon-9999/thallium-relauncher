@@ -7,12 +7,17 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class JvmFlags {
 
     public static final int MIN_JAVA_MAJOR = 25;
+    public static final int SHENANDOAH_MIN_PROCESSORS = 6;
+    static final List<String> GENERATIONAL_SHENANDOAH_FLAGS = Collections.unmodifiableList(
+        Arrays.asList("-XX:+UseShenandoahGC", "-XX:ShenandoahGCMode=generational"));
+    private static final int SHENANDOAH_MIN_HEAP_MIB = 4096;
     public static final long MIB = 1024L * 1024;
     static final long GIB = 1024L * MIB;
     static final long PRETOUCH_HEAP_LIMIT = 10 * GIB;
@@ -30,18 +35,46 @@ public final class JvmFlags {
 
     private JvmFlags() {}
 
+    public enum Recommendation {
+        G1_PROCESSORS("G1GC"),
+        G1_HEAP("G1GC"),
+        G1_PACK("G1GC"),
+        G1_JVM("G1GC"),
+        SHENANDOAH("GenerationalShenandoah");
+
+        private final String collector;
+
+        Recommendation(String collector) {
+            this.collector = collector;
+        }
+
+        public static long thresholdMiB(int packMinimumMiB) {
+            return Math.max(SHENANDOAH_MIN_HEAP_MIB, (long) packMinimumMiB + 2048);
+        }
+
+        private static Recommendation select(int processors, int maximumMiB, int packMinimumMiB,
+            BooleanSupplier supportsShenandoah) {
+            if (processors < SHENANDOAH_MIN_PROCESSORS) return G1_PROCESSORS;
+            long threshold = thresholdMiB(packMinimumMiB);
+            if (maximumMiB < threshold) return threshold > SHENANDOAH_MIN_HEAP_MIB ? G1_PACK : G1_HEAP;
+            return supportsShenandoah.getAsBoolean() ? SHENANDOAH : G1_JVM;
+        }
+    }
+
     public static final class EffectiveArguments {
 
         public final List<String> arguments;
         public final long initialBytes;
         public final long maximumBytes;
         public final String collector;
+        public final Recommendation recommendation;
 
-        private EffectiveArguments(List<String> arguments, long initialBytes, long maximumBytes, String collector) {
+        private EffectiveArguments(List<String> arguments, long initialBytes, long maximumBytes, Recommendation recommendation) {
             this.arguments = Collections.unmodifiableList(arguments);
             this.initialBytes = initialBytes;
             this.maximumBytes = maximumBytes;
-            this.collector = collector;
+            this.recommendation = recommendation;
+            this.collector = recommendation == null ? collectorName(arguments) : recommendation.collector;
         }
 
         public int initialMiB() {
@@ -57,7 +90,7 @@ public final class JvmFlags {
         }
 
         public boolean highHeapWarning() {
-            return maximumMiB() > 8192 && !collector.equals("ZGC")
+            return recommendation == null && maximumMiB() > 8192 && !collector.equals("ZGC")
                 && !collector.equals("Shenandoah") && !collector.equals("GenerationalShenandoah");
         }
     }
@@ -71,7 +104,7 @@ public final class JvmFlags {
             case "Shenandoah":
                 return new ArrayList<>(Arrays.asList("-XX:+UseShenandoahGC"));
             case "GenerationalShenandoah":
-                return new ArrayList<>(Arrays.asList("-XX:+UseShenandoahGC", "-XX:ShenandoahGCMode=generational"));
+                return new ArrayList<>(GENERATIONAL_SHENANDOAH_FLAGS);
             case "Custom":
                 return new ArrayList<>();
             default:
@@ -79,10 +112,9 @@ public final class JvmFlags {
         }
     }
 
-    private static List<String> recommendedArguments(long maximumBytes) {
-        String collector = maximumBytes < 6 * GIB ? "G1GC" : "GenerationalShenandoah";
-        List<String> flags = collectorArguments(collector);
-        if (collector.equals("G1GC")) {
+    private static List<String> recommendedArguments(Recommendation recommendation, long maximumBytes) {
+        List<String> flags = collectorArguments(recommendation.collector);
+        if (recommendation != Recommendation.SHENANDOAH) {
             flags.add("-XX:MaxGCPauseMillis=50");
             flags.add("-XX:+UseStringDeduplication");
         }
@@ -93,16 +125,18 @@ public final class JvmFlags {
     }
 
     public static EffectiveArguments resolve(int major, int minimumMiB, int maximumMiB, String manualCollector,
-        boolean recommended, boolean deduplicate, boolean recordJfr, String[] custom,
-        List<String> additionalArguments) {
+        boolean recommended, int processors, int packMinimumMiB, BooleanSupplier supportsShenandoah,
+        boolean deduplicate, boolean recordJfr, String[] custom, List<String> additionalArguments) {
         if (major < MIN_JAVA_MAJOR) throw new IllegalArgumentException("Select a working Java 25 or newer installation.");
         if (minimumMiB < 1 || maximumMiB < 1) {
             throw new IllegalArgumentException("Starting and maximum memory must both be positive.");
         }
+        Recommendation recommendation = recommended
+            ? Recommendation.select(processors, maximumMiB, packMinimumMiB, supportsShenandoah) : null;
         List<String> defaults = new ArrayList<>();
         defaults.add("-Xms" + (recommended ? maximumMiB : minimumMiB) + "M");
         defaults.add("-Xmx" + maximumMiB + "M");
-        defaults.addAll(recommended ? recommendedArguments(maximumMiB * MIB) : collectorArguments(manualCollector));
+        defaults.addAll(recommended ? recommendedArguments(recommendation, maximumMiB * MIB) : collectorArguments(manualCollector));
         if (recordJfr) {
             defaults.add(
                 "-XX:StartFlightRecording=name=launch,settings=profile,filename=launch.jfr,dumponexit=true,maxsize=256M");
@@ -119,7 +153,7 @@ public final class JvmFlags {
             throw new IllegalArgumentException(
                 "Starting memory must not exceed maximum memory after custom options are applied.");
         }
-        return new EffectiveArguments(merged, initial, maximum, collectorName(merged));
+        return new EffectiveArguments(merged, initial, maximum, recommendation);
     }
 
     public static long maximumBytes(int maximumMiB, String[] custom) {

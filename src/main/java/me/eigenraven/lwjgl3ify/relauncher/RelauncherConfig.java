@@ -26,6 +26,7 @@ import com.google.gson.JsonParser;
 public class RelauncherConfig {
 
     private static final int CURRENT_CONFIG_VERSION = 2;
+    static final int AVAILABLE_PROCESSORS = Runtime.getRuntime().availableProcessors();
     private static final String CONFIG_FILE = "thalliumrelauncher.json";
 
     public enum GCOption {
@@ -132,6 +133,9 @@ public class RelauncherConfig {
                 maxMemoryMB,
                 garbageCollector.name(),
                 useRecommendedJvmFlags,
+                AVAILABLE_PROCESSORS,
+                recommendedMinMemoryMB,
+                () -> JvmLocator.supportsGenerationalShenandoah(java),
                 deduplicateJvmOptions,
                 recordJfr,
                 customOptions,

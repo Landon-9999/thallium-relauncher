@@ -34,6 +34,7 @@ public final class SettingsDialogMain {
     private final Path directory;
     private final Properties values;
     private final long estimatedMemoryOverheadBytes;
+    private final int availableProcessors;
     private final int packMinimumMiB;
     private final int packTargetMiB;
     private final String packMemorySummary;
@@ -46,7 +47,10 @@ public final class SettingsDialogMain {
     private final java.util.List<String> javaPaths = new java.util.ArrayList<>();
     private Combo gc;
     private Button recommended;
-    private final Map<String, Integer> javaVersions = new LinkedHashMap<>();
+    private Label recommendedHelp;
+    private JvmFlags.Recommendation displayedRecommendation;
+    private record JavaRuntime(int major, boolean supportsShenandoah) {}
+    private final Map<String, JavaRuntime> runtimes = new LinkedHashMap<>();
     private Spinner minimum;
     private Spinner maximum;
     private Scale maximumSlider;
@@ -94,6 +98,7 @@ public final class SettingsDialogMain {
         values = read(directory.resolve("initial"));
         skipWelcomeAfterFirstSuccessfulLaunch = Boolean.parseBoolean(values.getProperty("skipWelcomeAfterFirstSuccessfulLaunch"));
         estimatedMemoryOverheadBytes = Math.max(0, Integer.parseInt(values.getProperty("estimatedMemoryOverheadMB", "1024"))) * 1024L * 1024;
+        availableProcessors = Integer.parseInt(values.getProperty("availableProcessors"));
         packMinimumMiB = Integer.parseInt(values.getProperty("recommendedMinMemoryMB", "0"));
         int recommendedMiB = Integer.parseInt(values.getProperty("recommendedMemoryMB", "0"));
         packTargetMiB = SystemMemory.recommendedTargetMiB(packMinimumMiB, recommendedMiB);
@@ -266,10 +271,11 @@ public final class SettingsDialogMain {
             ((GridData) modpackRecommendation.getLayoutData()).exclude = packMemorySummary.isEmpty();
             applyRecommendedMemory = button(basic, "packApplyMemory", this::applyPackTarget);
             applyRecommendedMemory.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, false, 3, 1));
-            recommended = new Button(shell, SWT.CHECK);
+            Composite recommendedRow = StartupDialogMain.row(shell, 2);
+            recommended = new Button(recommendedRow, SWT.CHECK);
             recommended.setText(label("useRecommendedJvmFlags"));
             recommended.setSelection(Boolean.parseBoolean(values.getProperty("useRecommendedJvmFlags", "true")));
-            recommended.setLayoutData(fill());
+            recommendedHelp = StartupDialogMain.helpTip(recommendedRow, label("recommendedFlagsTip"));
             flags.put("useRecommendedJvmFlags", recommended);
             recommended.addListener(SWT.Selection, event -> {
                 if (!recommended.getSelection()) {
@@ -621,7 +627,7 @@ public final class SettingsDialogMain {
             return;
         }
         String existing = javaPaths.stream()
-            .filter(path -> javaVersions.getOrDefault(path, 0) == version)
+            .filter(path -> runtimes.get(path).major() == version)
             .findFirst()
             .orElse(null);
         String message = "Download, verify, and install Amazon Corretto " + version
@@ -953,6 +959,7 @@ public final class SettingsDialogMain {
         try {
             effective = effectiveArguments();
         } catch (IllegalArgumentException failure) {
+            updateCollectorReason(null);
             updateMaximumSlider(maximum.getSelection() * JvmFlags.MIB);
             updatePackAction(false);
             updateAllocationWarning(null);
@@ -962,6 +969,7 @@ public final class SettingsDialogMain {
             updateBasicScroll();
             return;
         }
+        updateCollectorReason(effective.recommendation);
         updateMaximumSlider(effective.maximumBytes);
         updateAllocationWarning(effective);
         settingsValid = true;
@@ -992,6 +1000,23 @@ public final class SettingsDialogMain {
         }
         updateActionButtons();
         updateBasicScroll();
+    }
+
+    private void updateCollectorReason(JvmFlags.Recommendation recommendation) {
+        if (displayedRecommendation == recommendation) return;
+        displayedRecommendation = recommendation;
+        if (recommendation == null) {
+            recommendedHelp.setToolTipText(label("recommendedFlagsTip"));
+            return;
+        }
+        String threshold = formatGigabytes(JvmFlags.Recommendation.thresholdMiB(packMinimumMiB) * JvmFlags.MIB);
+        recommendedHelp.setToolTipText(switch (recommendation) {
+            case G1_PROCESSORS -> String.format(label("gcProcessors"), availableProcessors, JvmFlags.SHENANDOAH_MIN_PROCESSORS);
+            case G1_HEAP -> String.format(label("gcHeap"), threshold);
+            case G1_PACK -> String.format(label("gcPack"), threshold);
+            case G1_JVM -> label("gcJvm");
+            case SHENANDOAH -> String.format(label("gcShenandoah"), availableProcessors, threshold);
+        });
     }
 
     private void showGuidance(int level, String heading, String message) {
@@ -1115,12 +1140,13 @@ public final class SettingsDialogMain {
         int count = Integer.parseInt(source.getProperty("java.count", "0"));
         List<String> paths = new ArrayList<>();
         List<String> labels = new ArrayList<>();
-        Map<String, Integer> versions = new LinkedHashMap<>();
+        Map<String, JavaRuntime> detected = new LinkedHashMap<>();
         for (int i = 0; i < count; i++) {
             String path = source.getProperty("java." + i);
             if (path == null) throw new IllegalArgumentException("Missing Java executable in refresh response.");
             paths.add(path);
-            versions.put(path, Integer.parseInt(source.getProperty("java.major." + i)));
+            detected.put(path, new JavaRuntime(Integer.parseInt(source.getProperty("java.major." + i)),
+                Boolean.parseBoolean(source.getProperty("java.shenandoah." + i))));
             labels.add(source.getProperty("java.label." + i, "Java installation " + (i + 1)));
         }
         String selected = source.getProperty("java.selected", "");
@@ -1129,8 +1155,8 @@ public final class SettingsDialogMain {
         java.setItems(labels.toArray(new String[0]));
         javaPaths.clear();
         javaPaths.addAll(paths);
-        javaVersions.clear();
-        javaVersions.putAll(versions);
+        runtimes.clear();
+        runtimes.putAll(detected);
         java.select(javaPaths.indexOf(selected));
         updateGuidance();
     }
@@ -1245,13 +1271,17 @@ public final class SettingsDialogMain {
     }
 
     private JvmFlags.EffectiveArguments effectiveArguments() {
-        int major = javaVersions.getOrDefault(selectedJavaPath(), 0);
+        JavaRuntime runtime = runtimes.get(selectedJavaPath());
+        if (runtime == null) throw new IllegalArgumentException(label("javaSetupInvalid"));
         return JvmFlags.resolve(
-            major,
+            runtime.major(),
             minimum.getSelection(),
             maximum.getSelection(),
             gc.getText(),
             recommended.getSelection(),
+            availableProcessors,
+            packMinimumMiB,
+            runtime::supportsShenandoah,
             flags.get("deduplicateJvmOptions").getSelection(),
             flags.get("recordJfr").getSelection(),
             recommended.getSelection() ? null : JvmFlags.parseOptions(custom.getText()),

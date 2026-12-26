@@ -35,7 +35,7 @@ import org.apache.commons.lang3.SystemUtils;
 public final class JvmLocator {
 
     private static final Map<String, Integer> JAVA_VERSIONS = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final java.util.Set<String> SUPPORTED_FLAGS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Map<String, Boolean> FLAG_SUPPORT = new java.util.concurrent.ConcurrentHashMap<>();
     private static final Pattern JAVA_VERSION_PATTERN = Pattern.compile("\\\"(\\d+)(?:\\.(\\d+))?");
     private static final Pattern MANAGED_BUILD = Pattern.compile("[0-9a-f]{64}");
 
@@ -44,7 +44,7 @@ public final class JvmLocator {
     /** @return List of paths to executable java(w.exe) binaries */
     public static List<Path> detectJavaInstalls(List<String> cache) {
         JAVA_VERSIONS.clear();
-        SUPPORTED_FLAGS.clear();
+        FLAG_SUPPORT.clear();
         final ArrayList<Path> out = new ArrayList<>();
         searchAdditionalHomes(out);
 
@@ -120,13 +120,23 @@ public final class JvmLocator {
     }
 
     public static void checkJvmFlags(String executable, List<String> flags) {
+        if (!supportsJvmFlags(executable, flags)) throw new IllegalArgumentException(
+            "This Java installation does not support the selected managed JVM flags. Choose Corretto 25 or adjust your JVM options.");
+    }
+
+    static boolean supportsGenerationalShenandoah(String executable) {
+        return supportsJvmFlags(executable, JvmFlags.GENERATIONAL_SHENANDOAH_FLAGS);
+    }
+
+    private static boolean supportsJvmFlags(String executable, List<String> flags) {
         if (executable == null || executable.isEmpty()) {
             throw new IllegalArgumentException("Select a working Java 25 or newer installation.");
         }
         try {
             Path path = resolveExecutable(Paths.get(executable));
             String key = executableKey(path) + ":" + flags;
-            if (SUPPORTED_FLAGS.contains(key)) return;
+            Boolean supported = FLAG_SUPPORT.get(key);
+            if (supported != null) return supported;
             List<String> command = new ArrayList<>();
             command.add(path.toString());
             command.add("-Xms16M");
@@ -136,10 +146,11 @@ public final class JvmLocator {
             Process process = new ProcessBuilder(command).redirectErrorStream(true)
                 .start();
             try {
-                if (process.waitFor(10, TimeUnit.SECONDS) && process.exitValue() == 0) {
-                    SUPPORTED_FLAGS.add(key);
-                    return;
-                }
+                if (!process.waitFor(10, TimeUnit.SECONDS))
+                    throw new IllegalArgumentException("Java timed out while checking JVM flags.");
+                boolean accepted = process.exitValue() == 0;
+                FLAG_SUPPORT.put(key, accepted);
+                return accepted;
             } finally {
                 process.destroyForcibly();
                 process.getInputStream()
@@ -149,8 +160,6 @@ public final class JvmLocator {
                 process.getErrorStream()
                     .close();
             }
-            throw new IllegalArgumentException(
-                "This Java installation does not support the selected managed JVM flags. Choose Corretto 25 or adjust your JVM options.");
         } catch (InterruptedException failure) {
             Thread.currentThread()
                 .interrupt();

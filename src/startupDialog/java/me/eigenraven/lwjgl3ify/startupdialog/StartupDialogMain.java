@@ -73,7 +73,7 @@ public final class StartupDialogMain {
         return dialog.open();
     }
 
-    static void helpTip(Composite parent, String tip) {
+    static Label helpTip(Composite parent, String tip) {
         Label help = new Label(parent, SWT.CENTER);
         help.setText(" ? ");
         help.setForeground(parent.getDisplay().getSystemColor(SWT.COLOR_LINK_FOREGROUND));
@@ -82,9 +82,10 @@ public final class StartupDialogMain {
 
             @Override
             public void getName(AccessibleEvent event) {
-                event.result = tip;
+                event.result = help.getToolTipText();
             }
         });
+        return help;
     }
 
     static void wikiButton(Composite parent, String topic, String url) {

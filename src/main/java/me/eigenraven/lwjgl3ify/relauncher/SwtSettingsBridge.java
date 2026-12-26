@@ -265,6 +265,7 @@ public final class SwtSettingsBridge {
                     .isEnum())
                 values.setProperty(field.getName(), String.valueOf(field.get(config)));
         }
+        values.setProperty("availableProcessors", Integer.toString(RelauncherConfig.AVAILABLE_PROCESSORS));
         values.setProperty("customOptions", config.customOptionsToQuotedString());
         if (config.welcomeMessage != null) values.setProperty("welcomeMessage", config.welcomeMessage);
         values.setProperty("gamescopeOptions", config.gamescopeOptions);
@@ -313,17 +314,14 @@ public final class SwtSettingsBridge {
         final String selection = selected;
         values.setProperty("java.count", Integer.toString(installs.size()));
         for (int i = 0; i < installs.size(); i++) {
-            values.setProperty(
-                "java." + i,
-                installs.get(i)
-                    .toString());
+            String executable = installs.get(i).toString();
+            values.setProperty("java." + i, executable);
             values.setProperty("java.label." + i, JvmLocator.installationLabel(installs.get(i)));
-            values.setProperty(
-                "java.major." + i,
-                Integer.toString(
-                    JvmLocator.javaMajor(
-                        installs.get(i)
-                            .toString())));
+            values.setProperty("java.major." + i, Integer.toString(JvmLocator.javaMajor(executable)));
+            if (RelauncherConfig.AVAILABLE_PROCESSORS >= JvmFlags.SHENANDOAH_MIN_PROCESSORS) {
+                values.setProperty("java.shenandoah." + i,
+                    Boolean.toString(JvmLocator.supportsGenerationalShenandoah(executable)));
+            }
         }
         values.setProperty(
             "java.selected",
