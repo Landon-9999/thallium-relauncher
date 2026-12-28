@@ -18,6 +18,8 @@ import java.util.ResourceBundle;
 
 import net.minecraft.launchwrapper.Launch;
 
+import org.apache.commons.lang3.SystemUtils;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
@@ -63,7 +65,7 @@ public class RelauncherConfig {
         public boolean useGamescope = false;
         public String gamescopeOptions = "";
         // Advanced
-        public boolean forwardLogs = false;
+        public boolean forwardLogs = SystemUtils.IS_OS_LINUX;
         public boolean deduplicateJvmOptions = true;
         public boolean recordJfr = false;
         public boolean showLogWindow = true;
@@ -211,8 +213,9 @@ public class RelauncherConfig {
         }
 
         if (config.inheritLauncherXmx && !hasValue(stored, "maxMemoryMB")) {
-            config.maxMemoryMB = JvmFlags.launcherMaximumMiB(
-                ManagementFactory.getRuntimeMXBean().getInputArguments(), config.maxMemoryMB);
+            int maximum = JvmFlags.launcherHeapMiB(
+                ManagementFactory.getRuntimeMXBean().getInputArguments(), false, config.maxMemoryMB);
+            if (maximum > 512) config.maxMemoryMB = maximum;
             if (!hasValue(stored, "minMemoryMB")) {
                 config.minMemoryMB = Math.min(config.minMemoryMB, config.maxMemoryMB);
             }

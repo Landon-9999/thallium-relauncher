@@ -387,6 +387,20 @@ public final class SettingsDialogMain {
             recordJfr.addListener(SWT.Selection, event -> settingsChanged());
             flag(advancedFlags, "forwardLogs", "forwardLogs");
             flag(advancedFlags, "showLogWindow", "showLogWindow");
+            Button forward = flags.get("forwardLogs");
+            Button logWindow = flags.get("showLogWindow");
+            String forwardingWarning = values.getProperty("forwardLogsWarning");
+            forward.setToolTipText(forwardingWarning != null ? forwardingWarning : label("forwardLogsTip"));
+            logWindow.setEnabled(!forward.getSelection());
+            forward.addListener(SWT.Selection, event -> {
+                if (forward.getSelection() && forwardingWarning != null) {
+                    MessageBox warning = new MessageBox(shell, SWT.ICON_WARNING | SWT.YES | SWT.NO);
+                    warning.setText(forward.getText());
+                    warning.setMessage(forwardingWarning + "\n\n" + label("forwardLogsConfirm"));
+                    if (StartupDialogMain.openMessageBox(warning) != SWT.YES) forward.setSelection(false);
+                }
+                logWindow.setEnabled(!forward.getSelection());
+            });
             flag(advancedFlags, "allowDebugger", "allowDebugger");
             flag(advancedFlags, "waitForDebugger", "waitForDebugger");
             flag(advancedFlags, "mixinDebug", "mixinDebug");

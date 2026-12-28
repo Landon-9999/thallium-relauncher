@@ -4,6 +4,8 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.lang.management.ManagementFactory;
+import java.lang.management.MemoryUsage;
 import java.lang.reflect.Field;
 import java.nio.charset.Charset;
 import java.nio.file.Files;
@@ -61,6 +63,7 @@ public final class SwtSettingsBridge {
             ResourceBundle translations = ResourceBundle
                 .getBundle("me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle");
             for (String key : translations.keySet()) initial.setProperty("label." + key, translations.getString(key));
+            if (platform.startsWith("windows")) initial.setProperty("forwardLogsWarning", forwardingWarning(translations));
             write(directory.resolve("initial"), initial);
             List<String> command = new ArrayList<>();
             command.add(java);
@@ -180,6 +183,14 @@ public final class SwtSettingsBridge {
                 } catch (Exception ignored) {}
             }
         }
+    }
+
+    static String forwardingWarning(ResourceBundle translations) {
+        MemoryUsage heap = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage();
+        List<String> arguments = ManagementFactory.getRuntimeMXBean().getInputArguments();
+        return String.format(translations.getString(TranslationsBundle.KEY_FORWARD_LOGS_WINDOWS),
+            JvmFlags.launcherHeapMiB(arguments, true, (int) (heap.getInit() / JvmFlags.MIB)),
+            JvmFlags.launcherHeapMiB(arguments, false, (int) (heap.getMax() / JvmFlags.MIB)));
     }
 
     static void saveWindowSettings(Configuration config, Properties values) throws IOException {

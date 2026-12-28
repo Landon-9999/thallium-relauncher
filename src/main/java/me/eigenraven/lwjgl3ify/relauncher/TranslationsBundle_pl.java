@@ -130,8 +130,10 @@ public class TranslationsBundle_pl extends TranslationsBundle {
             { KEY_SKIP_RESTORE_PACK, "Aby ponownie wyświetlić ustawienia, w pliku config/thalliumrelauncher.json ustaw obie opcje, hideSettingsOnLaunch i skipWelcomeAfterFirstSuccessfulLaunch, na false." },
             { KEY_SKIP_CONFIRM, "Pomijać oba okna przy kolejnych uruchomieniach?" },
 
-            { KEY_FORWARD_LOGS, "Przekaż konsolę gry do programu uruchamiającego (zużywa więcej pamięci)" },
-            { KEY_FORWARD_LOGS_TIP, "Wymaga podtrzymania istniejącej instancji Javy równolegle z nową instancją Javy. Bez zmniejszenia alokacji pamięci w programie uruchamiającym może zużyć podwojoną ilość pamięci, lub więcej." },
+            { KEY_FORWARD_LOGS, "Przekazuj dziennik do launchera" },
+            { KEY_FORWARD_LOGS_TIP, "Wysyłaj komunikaty gry do konsoli launchera zamiast otwierać okno dziennika. W systemie Linux Thallium próbuje zastąpić pierwotny proces Javy. W przeciwnym razie proces ten nadal działa i zużywa dodatkową pamięć RAM." },
+            { KEY_FORWARD_LOGS_WINDOWS, "W systemie Windows przekazywanie dziennika wymaga, aby pierwotny proces Javy działał równolegle z grą. Oba procesy zużywają pamięć RAM.\n\nPamięć pierwotnego procesu Javy: początkowo %1$s MiB, maksymalnie %2$s MiB.\n\nAby zmniejszyć zużycie pamięci RAM, spróbuj ustawić w launcherze dla tej instancji minimum 128 MiB i maksimum 256 MiB. Pamięć dla gry ustaw osobno w Thallium." },
+            { KEY_FORWARD_LOGS_CONFIRM, "Włączyć przekazywanie dziennika?" },
             { KEY_SHOW_LOG_WINDOW, "Pokaż graficzne okno dziennika" },
             { KEY_DEDUPLICATE_JVM_OPTIONS, "Usuwaj powtórzone opcje JVM" },
             { KEY_RECORD_JFR, "Nagrywaj Java Flight Recorder (JFR)" },

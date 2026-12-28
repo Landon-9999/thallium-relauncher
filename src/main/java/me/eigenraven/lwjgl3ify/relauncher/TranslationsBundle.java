@@ -95,6 +95,8 @@ public class TranslationsBundle extends ListResourceBundle {
     public static final String KEY_RFB_DUMP_CLASSES = "rfbDumpClasses";
     public static final String KEY_RFB_DUMP_CLASSES_PER_TRANSFORMER = "rfbDumpClassesPerTransformer";
     public static final String KEY_FORWARD_LOGS_TIP = "forwardLogsTip";
+    static final String KEY_FORWARD_LOGS_WINDOWS = "forwardLogsWindows";
+    static final String KEY_FORWARD_LOGS_CONFIRM = "forwardLogsConfirm";
     public static final String KEY_PREVIEW_JAVA_OPTS = "previewJavaOpts";
 
     @Override
@@ -225,8 +227,10 @@ public class TranslationsBundle extends ListResourceBundle {
             { KEY_SKIP_RESTORE_PACK, "To show Settings again, set both hideSettingsOnLaunch and skipWelcomeAfterFirstSuccessfulLaunch to false in config/thalliumrelauncher.json." },
             { KEY_SKIP_CONFIRM, "Skip both windows on future launches?" },
 
-            { KEY_FORWARD_LOGS, "Forward logs to the parent launcher (uses more memory)" },
-            { KEY_FORWARD_LOGS_TIP, "Requires you to keep running this old java instance in parallel with the new java instance, so if you didn't configure your launcher to use less memory, the game might use double the memory or more." },
+            { KEY_FORWARD_LOGS, "Forward logs to the launcher" },
+            { KEY_FORWARD_LOGS_TIP, "Send game output to the launcher's console instead of opening the graphical log window. On Linux, Thallium tries to replace the original Java process. Otherwise, that process stays open and uses extra RAM." },
+            { KEY_FORWARD_LOGS_WINDOWS, "On Windows, log forwarding keeps the original Java process running alongside Minecraft. Both use RAM.\n\nOriginal Java heap: %1$s MiB initially, %2$s MiB maximum.\n\nTo reduce RAM use, try 128 MiB minimum and 256 MiB maximum in your launcher's instance settings. Set Minecraft's memory separately in Thallium." },
+            { KEY_FORWARD_LOGS_CONFIRM, "Enable log forwarding?" },
             { KEY_SHOW_LOG_WINDOW, "Show graphical log window" },
             { KEY_DEDUPLICATE_JVM_OPTIONS, "Deduplicate JVM options" },
             { KEY_RECORD_JFR, "Record Java Flight Recorder (JFR)" },

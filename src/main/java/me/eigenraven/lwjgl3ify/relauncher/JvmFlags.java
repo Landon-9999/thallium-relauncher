@@ -164,9 +164,9 @@ public final class JvmFlags {
         return heapBytes(Arrays.asList(custom), true, minimumMiB * MIB);
     }
 
-    static int launcherMaximumMiB(List<String> arguments, int fallbackMiB) {
+    static int launcherHeapMiB(List<String> arguments, boolean initial, int fallbackMiB) {
         try {
-            long mib = heapBytes(arguments, false, -1) / MIB;
+            long mib = heapBytes(arguments, initial, -1) / MIB;
             return mib > 0 && mib <= Integer.MAX_VALUE ? (int) mib : fallbackMiB;
         } catch (IllegalArgumentException unsupportedHeapOption) {
             return fallbackMiB;
