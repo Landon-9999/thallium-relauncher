@@ -15,10 +15,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import net.minecraft.launchwrapper.ITweaker;
 import net.minecraft.launchwrapper.Launch;
@@ -207,23 +207,8 @@ public class Relauncher {
             logger.info("All libraries found in the cache at {}", mavenDownloadPath);
         }
         final String gamescope = Gamescope.executable(RelauncherConfig.config.useGamescope);
-        final List<String> gamescopeOptions = gamescope.isEmpty() ? java.util.Collections.emptyList()
+        final List<String> gamescopeOptions = gamescope.isEmpty() ? Collections.emptyList()
             : Gamescope.arguments(RelauncherConfig.config.gamescopeOptions);
-
-        URL myJarUrl = Relauncher.class.getProtectionDomain()
-            .getCodeSource()
-            .getLocation();
-        // In case of broken LW-like classloaders that pass in jar: urls as the code source
-        while ("jar".equalsIgnoreCase(myJarUrl.getProtocol())) {
-            final String str = myJarUrl.toString();
-            myJarUrl = new URL(str.substring(4, str.lastIndexOf('!')));
-        }
-        final Path myJarPath;
-        try {
-            myJarPath = Paths.get(myJarUrl.toURI());
-        } catch (URISyntaxException e) {
-            throw new RuntimeException(e);
-        }
 
         final List<String> cmd = new ArrayList<>();
         cmd.addAll(Arrays.asList(RECOMMENDED_JAVA_ARGS));
@@ -267,63 +252,60 @@ public class Relauncher {
         cmd.add("net.minecraftforge.fml.common.launcher.FMLTweaker");
         cmd.addAll(Arrays.asList(args));
 
-        final List<String> bootstrapCmd = new ArrayList<>();
+        cmd.replaceAll(Relauncher::quoteArgFileEntry);
+        final Charset charset = argFileCharset();
+        final boolean forwardLogs = RelauncherConfig.config.forwardLogs;
+        final ProcessBuilder pb = new ProcessBuilder().inheritIO();
+        final List<String> bootstrapCmd = pb.command();
+        StartupLoadingScreen.forwardTo(pb);
+        if (SystemUtils.IS_OS_LINUX) removeXmclLibraries(pb.environment());
+        if ((!forwardLogs || !gamescope.isEmpty()) && System.getenv("WAYLAND_DISPLAY") != null) {
+            pb.environment().put("GDK_BACKEND", "wayland");
+        }
 
-        final Path argFile = Files.createTempFile("lwjgl3ify-relaunch-", ".arg");
-        Files.write(
-            argFile,
-            cmd.stream()
-                .map(Relauncher::quoteArgFileEntry)
-                .collect(Collectors.toList()),
-            argFileCharset());
-
-        final boolean forwardDirectly = RelauncherConfig.config.forwardLogs && gamescope.isEmpty();
-        bootstrapCmd.add(javaPath);
-        if (forwardDirectly) {
+        final Path argFile;
+        if (forwardLogs) {
+            configureForwarding(pb, javaPath, gamescope, gamescopeOptions);
+            if (SystemUtils.IS_OS_LINUX) {
+                logger.info("Replacing the launcher JVM with {}", bootstrapCmd.get(0));
+                try {
+                    LinuxExec.replace(pb, cmd, charset, !gamescope.isEmpty());
+                } catch (IOException | LinkageError | SecurityException failure) {
+                    logger.warn("Could not replace the launcher JVM; keeping it running to forward logs", failure);
+                }
+            }
+            argFile = writeArguments(cmd, charset);
             bootstrapCmd.add("@" + argFile);
         } else {
+            bootstrapCmd.add(javaPath);
             if (SystemUtils.IS_OS_MAC) bootstrapCmd.add("-XstartOnFirstThread");
             bootstrapCmd.add("-Xms16M");
             bootstrapCmd.add("-Xmx128M");
             bootstrapCmd.add("-XX:+UseSerialGC");
             bootstrapCmd.add("-Dthallium.gameDirectory=" + RelauncherConfig.gameDirectory().toAbsolutePath());
             bootstrapCmd.add("-cp");
-            bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + myJarPath);
+            bootstrapCmd.add(forgePatchesJarPath + File.pathSeparator + relauncherJar());
             bootstrapCmd.add("me.eigenraven.lwjgl3ify.relauncherstub.RelauncherStubMain");
             bootstrapCmd.add(Long.toString(getCurrentPid()));
-            bootstrapCmd.add(RelauncherConfig.config.forwardLogs ? "FORWARD"
-                : RelauncherConfig.config.showLogWindow ? "CONSOLE" : "FILE");
+            bootstrapCmd.add(RelauncherConfig.config.showLogWindow ? "CONSOLE" : "FILE");
             bootstrapCmd.add(javaPath);
+            argFile = writeArguments(cmd, charset);
             bootstrapCmd.add(argFile.toString());
             if (!gamescope.isEmpty()) {
                 bootstrapCmd.add(gamescope);
                 bootstrapCmd.addAll(gamescopeOptions);
             }
-        }
-
-        final ProcessBuilder pb = new ProcessBuilder(bootstrapCmd);
-        StartupLoadingScreen.forwardTo(pb);
-         if (SystemUtils.IS_OS_LINUX) removeXmclLibraries(pb.environment());
-        if (!forwardDirectly && System.getenv("WAYLAND_DISPLAY") != null) {
-            pb.environment()
-                .put("GDK_BACKEND", "wayland");
-        }
-        if (forwardDirectly) {
-            final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
-            if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
-                final String existingPreload = pb.environment().get("LD_PRELOAD");
-                pb.environment().put("LD_PRELOAD",
-                    StringUtils.isBlank(existingPreload) ? renderDocLibrary
-                        : renderDocLibrary + File.pathSeparator + existingPreload);
-            }
-        }
-        pb.inheritIO();
-        if (!RelauncherConfig.config.forwardLogs) {
             pb.redirectOutput(ProcessBuilder.Redirect.PIPE);
         }
         logger.info("Starting relaunched process using args {}", bootstrapCmd);
-        final Process p = pb.start();
-        if (RelauncherConfig.config.forwardLogs) {
+        final Process p;
+        try {
+            p = pb.start();
+        } catch (IOException failure) {
+            Files.deleteIfExists(argFile);
+            throw failure;
+        }
+        if (forwardLogs) {
             while (p.isAlive()) {
                 try {
                     p.waitFor();
@@ -357,6 +339,45 @@ public class Relauncher {
                 throw new IOException("Thallium Relauncher failed before starting the game, exit code " + stubExitCode);
             }
             runtimeExit(0);
+        }
+    }
+
+    static void configureForwarding(ProcessBuilder builder, String javaPath, String gamescope, List<String> options) {
+        List<String> command = builder.command();
+        if (!gamescope.isEmpty()) {
+            command.add(gamescope);
+            command.addAll(options);
+            command.add("--");
+        }
+        command.add(javaPath);
+        String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
+        if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && StringUtils.isNotBlank(renderDocLibrary)) {
+            String existingPreload = builder.environment().get("LD_PRELOAD");
+            builder.environment().put("LD_PRELOAD", StringUtils.isBlank(existingPreload) ? renderDocLibrary
+                : renderDocLibrary + File.pathSeparator + existingPreload);
+        }
+    }
+
+    private static Path relauncherJar() throws IOException {
+        URL url = Relauncher.class.getProtectionDomain().getCodeSource().getLocation();
+        while ("jar".equalsIgnoreCase(url.getProtocol())) {
+            String str = url.toString();
+            url = new URL(str.substring(4, str.lastIndexOf('!')));
+        }
+        try {
+            return Paths.get(url.toURI());
+        } catch (URISyntaxException e) {
+            throw new IOException(e);
+        }
+    }
+
+    private static Path writeArguments(List<String> arguments, Charset charset) throws IOException {
+        Path file = Files.createTempFile("lwjgl3ify-relaunch-", ".arg");
+        try {
+            return Files.write(file, arguments, charset);
+        } catch (IOException failure) {
+            Files.deleteIfExists(file);
+            throw failure;
         }
     }
 }

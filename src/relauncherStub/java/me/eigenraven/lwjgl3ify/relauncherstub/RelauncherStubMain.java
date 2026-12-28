@@ -2,7 +2,6 @@ package me.eigenraven.lwjgl3ify.relauncherstub;
 
 import java.io.File;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -42,20 +41,17 @@ public class RelauncherStubMain {
             javaCmdline[javaCmdline.length - 2] = javaBinary;
             javaCmdline[javaCmdline.length - 1] = "@" + javaArgFile;
         }
-        if (mode != OutputMode.FORWARD) {
-            final ProcessHandle myProcess = ProcessHandle.current();
-            final ProcessHandle parentProcess = ProcessHandle.of(parentPid)
-                .orElse(myProcess.parent().orElse(null));
-            System.out.println("quit");
-            if (parentProcess != null) {
-                parentProcess.onExit().get();
-            } else {
-                Thread.sleep(1000);
-            }
+        final ProcessHandle myProcess = ProcessHandle.current();
+        final ProcessHandle parentProcess = ProcessHandle.of(parentPid)
+            .orElse(myProcess.parent().orElse(null));
+        System.out.println("quit");
+        if (parentProcess != null) {
+            parentProcess.onExit().get();
+        } else {
+            Thread.sleep(1000);
         }
 
         final ProcessBuilder childBuilder = new ProcessBuilder(javaCmdline);
-        if (mode == OutputMode.FORWARD) childBuilder.redirectInput(ProcessBuilder.Redirect.INHERIT);
         final String renderDocLibrary = System.getenv("LWJGL3IFY_RENDERDOC_LIBRARY");
         if ("1".equals(System.getenv("LWJGL3IFY_RENDERDOC")) && renderDocLibrary != null && !renderDocLibrary.isBlank()) {
             final String existingPreload = childBuilder.environment().get("LD_PRELOAD");
@@ -87,8 +83,6 @@ public class RelauncherStubMain {
                 if (mode == OutputMode.FILE) {
                     childBuilder.redirectOutput(ProcessBuilder.Redirect.DISCARD);
                     childBuilder.redirectError(ProcessBuilder.Redirect.DISCARD);
-                } else if (mode == OutputMode.FORWARD) {
-                    childBuilder.inheritIO();
                 }
             }
             if (session != null) {
@@ -96,19 +90,11 @@ public class RelauncherStubMain {
                 childBuilder.environment().put("LWJGL3IFY_SHUTDOWN_REQUEST", shutdown.toString());
             }
             final Process child = childBuilder.start();
-            Thread stdout = null;
-            Thread stderr = null;
             if (mode == OutputMode.CONSOLE) {
                 new GraphicalConsole(child.getInputStream(), child.getErrorStream(), child, gate,
                     () -> requestShutdown(shutdown, log), log);
-            } else if (mode == OutputMode.FORWARD && wrapped) {
-                stdout = forward(child.getInputStream(), System.out, log);
-                stderr = forward(child.getErrorStream(), System.err, log);
             }
-            final int result = child.waitFor();
-            if (stdout != null) stdout.join();
-            if (stderr != null) stderr.join();
-            return result;
+            return child.waitFor();
         } finally {
             if (capture != null) capture.close();
             if (session != null) {
@@ -117,25 +103,6 @@ public class RelauncherStubMain {
                 Files.deleteIfExists(session);
             }
         }
-    }
-
-    private static Thread forward(InputStream input, PrintStream output, PrintStream log) {
-        Thread reader = new Thread(() -> {
-            try (input) {
-                byte[] buffer = new byte[8192];
-                int count;
-                while ((count = input.read(buffer)) >= 0) {
-                    log.write(buffer, 0, count);
-                    output.write(buffer, 0, count);
-                    output.flush();
-                }
-            } catch (IOException failure) {
-                failure.printStackTrace(log);
-            }
-        }, "relauncher forwarded output");
-        reader.setDaemon(true);
-        reader.start();
-        return reader;
     }
 
     private static void requestShutdown(Path request, PrintStream log) {
@@ -149,7 +116,6 @@ public class RelauncherStubMain {
     }
 
     private enum OutputMode {
-        FORWARD,
         CONSOLE,
         FILE
     }
