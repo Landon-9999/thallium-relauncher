@@ -15,8 +15,6 @@ import java.util.zip.*;
 import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.ModMetadata;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
-import net.minecraftforge.fml.common.versioning.DefaultArtifactVersion;
-import net.minecraftforge.fml.common.versioning.VersionRange;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -28,6 +26,9 @@ import org.spongepowered.asm.launch.platform.container.ContainerHandleURI;
 import com.google.common.io.ByteStreams;
 import com.google.gson.*;
 import com.google.gson.reflect.TypeToken;
+import com.gtnewhorizons.retrofuturabootstrap.versioning.DefaultArtifactVersion;
+import com.gtnewhorizons.retrofuturabootstrap.versioning.InvalidVersionSpecificationException;
+import com.gtnewhorizons.retrofuturabootstrap.versioning.VersionRange;
 
 import me.eigenraven.lwjgl3ify.Tags;
 import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
@@ -404,7 +405,7 @@ public final class MixinDiscovery {
                             try {
                                 matches = VersionRange.createFromVersionSpec(range)
                                     .containsVersion(new DefaultArtifactVersion(mod.version));
-                            } catch (net.minecraftforge.fml.common.versioning.InvalidVersionSpecificationException e) {
+                            } catch (InvalidVersionSpecificationException e) {
                                 LOGGER.warn("Ignoring invalid mixin compatibility version range {} in {}", range, file);
                             }
                         }
@@ -458,6 +459,8 @@ public final class MixinDiscovery {
                 .equals("mixinbooter") && !LoaderEnvironment.hasMixinBooter())
                 || (dependency.getLabel()
                     .equals("fermiumbooter") && !LoaderEnvironment.hasFermiumBooter()));
-        if (replaced) dependencies.add(new DefaultArtifactVersion(Tags.MOD_ID, true));
+        if (replaced) {
+            dependencies.add(new net.minecraftforge.fml.common.versioning.DefaultArtifactVersion(Tags.MOD_ID, true));
+        }
     }
 }
