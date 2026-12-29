@@ -27,7 +27,7 @@ public class ExtensibleEnumTransformer implements RfbClassTransformer {
 
     private static final Logger LOGGER = LogManager.getLogger("Thallium Relauncher/Extensible Enums");
     private static final Type MARKER_IFACE = Type.getType("Lme/eigenraven/lwjgl3ify/IExtensibleEnum;");
-    private static final Type MARKER_ANNOTATION = Type.getType("Lme/eigenraven/lwjgl3ify.api/MakeEnumExtensible;");
+    private static final Type MARKER_ANNOTATION = Type.getType("Lme/eigenraven/lwjgl3ify/api/MakeEnumExtensible;");
     private static final Type VALUES_MARKER_ANNOTATION = Type.getType("Lme/eigenraven/lwjgl3ify/EnumValuesField;");
     private static final Type LOOKUP = Type.getType(MethodHandles.Lookup.class);
     private static final Type METHOD_HANDLE = Type.getType(MethodHandle.class);

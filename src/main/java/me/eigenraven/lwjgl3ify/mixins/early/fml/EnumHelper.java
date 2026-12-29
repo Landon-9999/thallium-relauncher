@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.Unique;
 import me.eigenraven.lwjgl3ify.EnumValuesField;
 import me.eigenraven.lwjgl3ify.IExtensibleEnum;
 import me.eigenraven.lwjgl3ify.UnsafeHacks;
+import me.eigenraven.lwjgl3ify.rfb.EarlyConfig;
 
 @Mixin(value = { net.minecraftforge.common.util.EnumHelper.class }, remap = false)
 public class EnumHelper {
@@ -54,8 +55,18 @@ public class EnumHelper {
     private static <T extends Enum<?>> T addEnum(boolean test, final Class<T> enumType, @Nullable String enumName,
         final Class<?>[] paramTypes, @Nullable Object[] paramValues) {
         if (!IExtensibleEnum.class.isAssignableFrom(enumType)) {
-            throw new RuntimeException(
-                "Enum " + enumType.getName() + " was not made extensible, add it to config/thalliumrelauncher-early.json.");
+            String name = enumType.getName();
+            boolean saved;
+            try {
+                saved = EarlyConfig.rememberEnum(name);
+            } catch (RuntimeException e) {
+                throw new IllegalStateException(
+                    "Could not save enum " + name + ". Add it to extensibleEnums in config/thalliumrelauncher-early.json"
+                        + " and restart Minecraft manually.", e);
+            }
+            throw new IllegalStateException(saved
+                ? "Saved enum " + name + " to config/thalliumrelauncher-early.json. Restart Minecraft manually to apply it."
+                : "Enum " + name + " is already configured but was not made extensible. Check for early class loading.");
         }
 
         Class<?>[] actualParamTypes = new Class<?>[paramTypes.length + 2];

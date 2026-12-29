@@ -250,7 +250,10 @@ public class RelauncherConfig {
     }
 
     static void save(ConfigObject settings) {
-        Path path = gameDirectory().resolve("config").resolve(CONFIG_FILE);
+        writeJson(gameDirectory().resolve("config").resolve(CONFIG_FILE), settings);
+    }
+
+    public static void writeJson(Path path, Object settings) {
         try {
             writeConfig(path, StandardCharsets.UTF_8, writer -> gson.toJson(settings, writer));
         } catch (IOException e) {

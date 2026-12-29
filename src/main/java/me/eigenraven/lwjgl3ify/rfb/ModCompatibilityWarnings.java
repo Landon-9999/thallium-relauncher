@@ -23,6 +23,7 @@ import org.apache.logging.log4j.LogManager;
 import org.objectweb.asm.AnnotationVisitor;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.ClassVisitor;
+import org.objectweb.asm.MethodVisitor;
 import org.objectweb.asm.Opcodes;
 
 import com.google.common.io.ByteStreams;
@@ -32,11 +33,15 @@ import com.google.gson.JsonParser;
 import com.google.gson.reflect.TypeToken;
 
 import me.eigenraven.lwjgl3ify.compat.ArchiveScanCache;
+import me.eigenraven.lwjgl3ify.compat.ClassMarkers;
+import me.eigenraven.lwjgl3ify.compat.mixinloader.LoaderEnvironment;
 import me.eigenraven.lwjgl3ify.relauncher.TranslationsBundle;
 
 public final class ModCompatibilityWarnings {
 
     private static final Type CACHE_TYPE = new TypeToken<Map<String, CompatibilityFindings>>() {}.getType();
+    private static final String MOD = "Lnet/minecraftforge/fml/common/Mod;";
+    private static final ClassMarkers MARKERS = new ClassMarkers(MOD, EnumExtensionTargets.HELPER);
     private static final String ESSENTIAL_MOD = "gg/essential/Essential.class";
     private static final String ESSENTIAL_TWEAKER = "gg/essential/loader/stage0/EssentialSetupTweaker.class";
 
@@ -60,7 +65,7 @@ public final class ModCompatibilityWarnings {
                     .warn("Could not inspect classpath entry {}", url, e);
             }
         }
-        Path cacheFile = gameDirectory.toPath().resolve("cache/thalliumrelauncher/mod-compatibility-v3.json");
+        Path cacheFile = gameDirectory.toPath().resolve("cache/thalliumrelauncher/mod-compatibility-v4.json");
         Map<String, CompatibilityFindings> previous = ArchiveScanCache.read(cacheFile, CACHE_TYPE);
         Map<String, CompatibilityFindings> current = new HashMap<>();
         for (File candidate : candidates) {
@@ -75,7 +80,8 @@ public final class ModCompatibilityWarnings {
                     String key = ArchiveScanCache.key(candidate, attributes);
                     findings = previous.get(key);
                     if (findings == null || findings.cleanroomDependents == null
-                        || findings.cleanroomDependents.contains(null)) {
+                        || findings.cleanroomDependents.contains(null) || findings.enumTargets == null
+                        || findings.enumTargets.contains(null)) {
                         findings = new CompatibilityFindings();
                         if (inspectArchive(candidate, findings)) current.put(key, findings);
                     } else {
@@ -89,6 +95,7 @@ public final class ModCompatibilityWarnings {
                     .warn("Could not check compatibility for {}; continuing startup", candidate, e);
             }
             if (findings != null) {
+                EarlyConfig.EXTENSIBLE_ENUMS.addAll(findings.enumTargets);
                 if (findings.essential) {
                     warnings.add(candidate + " : " + TranslationsBundle.REPORT_ESSENTIAL);
                 }
@@ -113,7 +120,7 @@ public final class ModCompatibilityWarnings {
         }
         try (Stream<Path> files = Files.walk(root)) {
             for (Path file : (Iterable<Path>) files.filter(path -> path.toString().endsWith(".class"))::iterator) {
-                inspectClass(Files.readAllBytes(file), findings.cleanroomDependents);
+                inspectClass(Files.readAllBytes(file), findings, file.toString());
             }
         }
     }
@@ -131,7 +138,7 @@ public final class ModCompatibilityWarnings {
                     if (entry.getName().equals("mcmod.info")) {
                         complete &= inspectMetadata(input, source, findings.cleanroomDependents);
                     } else {
-                        inspectClass(ByteStreams.toByteArray(input), findings.cleanroomDependents);
+                        inspectClass(ByteStreams.toByteArray(input), findings, entry.getName());
                     }
                 }
             }
@@ -162,13 +169,32 @@ public final class ModCompatibilityWarnings {
         }
     }
 
-    private static void inspectClass(byte[] bytes, Set<String> ids) {
-        if (!new String(bytes, StandardCharsets.ISO_8859_1).contains("Lnet/minecraftforge/fml/common/Mod;")) return;
-        new ClassReader(bytes).accept(new ClassVisitor(Opcodes.ASM9) {
+    private static void inspectClass(byte[] bytes, CompatibilityFindings findings, String entry) {
+        if (!MARKERS.matches(bytes)) return;
+        boolean enums = EnumExtensionTargets.CALL_NAMES.matches(bytes)
+            && LoaderEnvironment.contains(bytes, EnumExtensionTargets.HELPER);
+        if (!enums && !LoaderEnvironment.contains(bytes, MOD)) return;
+        try {
+            inspectClass(new ClassReader(bytes), findings, enums);
+        } catch (IllegalArgumentException | IndexOutOfBoundsException | NegativeArraySizeException e) {
+            LogManager.getLogger("Thallium Relauncher/Compatibility")
+                .warn("Skipping unsupported or malformed class {}: {}", entry, e.getMessage());
+        }
+    }
+
+    private static void inspectClass(ClassReader reader, CompatibilityFindings findings, boolean enums) {
+        reader.accept(new ClassVisitor(Opcodes.ASM9) {
+
+            @Override
+            public MethodVisitor visitMethod(int access, String name, String descriptor, String signature,
+                String[] exceptions) {
+                if (!enums || (access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_NATIVE)) != 0) return null;
+                return new EnumExtensionTargets(reader.getClassName(), access, name, descriptor, findings.enumTargets);
+            }
 
             @Override
             public AnnotationVisitor visitAnnotation(String descriptor, boolean visible) {
-                if (!"Lnet/minecraftforge/fml/common/Mod;".equals(descriptor)) return null;
+                if (!MOD.equals(descriptor)) return null;
                 return new AnnotationVisitor(Opcodes.ASM9) {
 
                     private String id = TranslationsBundle.REPORT_UNKNOWN_MOD;
@@ -186,12 +212,12 @@ public final class ModCompatibilityWarnings {
                             String[] parts = dependency.trim().split(":", 2);
                             if (parts.length == 2
                                 && ("required-after".equals(parts[0].trim()) || "required-before".equals(parts[0].trim()))
-                                && isCleanroom(parts[1])) ids.add(id);
+                                && isCleanroom(parts[1])) findings.cleanroomDependents.add(id);
                         }
                     }
                 };
             }
-        }, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+        }, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES | (enums ? 0 : ClassReader.SKIP_CODE));
     }
 
     private static boolean isCleanroom(String dependency) {
@@ -201,6 +227,7 @@ public final class ModCompatibilityWarnings {
     private static final class CompatibilityFindings {
 
         private final Set<String> cleanroomDependents = new LinkedHashSet<>();
+        private final Set<String> enumTargets = new LinkedHashSet<>();
         private boolean essential;
     }
 }
